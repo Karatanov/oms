@@ -166,7 +166,10 @@
     const uk = ["З поверненням", "Будь ласка, увійдіть до свого облікового запису.", "Логін або електронна пошта", "Пароль", "Запам’ятати мене", "Забули пароль?", "Увійти", "Продовжити як гість"];
     const en = ["Welcome back", "Please sign in to your account.", "Username or email", "Password", "Remember me", "Forgot password?", "Sign in", "Continue as guest"];
     const translated = ["welcome", "hint", "username-label", "password-label", "remember-label", "forgot", "submit", "guest"];
+    const heading = document.querySelector(".brand h1");
+    const headingUk = heading.textContent;
     byId("language").onclick = () => {
+        heading.textContent = english ? headingUk : (heading.dataset.en || headingUk);
         english = !english;
         document.documentElement.lang = english ? "en" : "uk";
         byId("language").textContent = english ? "UA" : "EN";

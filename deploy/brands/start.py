@@ -35,7 +35,7 @@ def render_page(source, config, origin, theme):
     page = page.replace("<strong>UR III</strong><small>TA to the implementation<br>of UR III Programme</small>",
                         f"<strong>{title}</strong>")
     page = page.replace("<strong>UR III OMS</strong>", f"<strong>{title}</strong>")
-    page = re.sub(r'<h1>(?:OMS — )?Система онлайн-моніторингу\.?</h1>',
+    page = re.sub(r'<h1>(?:OMS|(?:OMS — )?Система онлайн-моніторингу\.?)</h1>',
                   f'<h1 data-en="{en}">{uk}</h1>', page)
     page = page.replace("<p>Єдина система для відстеження проєктів, інспекцій і фінансового контролю.</p>",
                         f'<p data-en="{english_desc}">{desc}</p>')
