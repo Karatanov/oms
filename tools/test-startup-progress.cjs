@@ -49,7 +49,9 @@ const app = fs.readFileSync('composeApp/src/webMain/resources/index.html', 'utf8
     await page.goto(`${origin}/`);
     await page.evaluate(() => { window.progressPromise = beginOmsStartup('en'); });
     await page.goto(`${origin}/app.html`);
-    await page.getByText('Online Monitoring System', { exact: true }).waitFor();
+    const heading = page.locator('.oms-startup-brand h1');
+    await heading.waitFor();
+    assert.equal(await heading.textContent(), 'OMS');
     assert.match(await page.locator('#oms-startup-timer').textContent(), /^Loading time:/);
     console.log('PASS startup progress: login backdrop, real asset progress, timer and Compose handoff');
   } finally { await browser.close(); }
