@@ -29,7 +29,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
-import oms.components.FeatureItem
 import oms.components.AutocompleteField
 import oms.components.WasmSafeOverlay
 import oms.components.safeTextInput
@@ -169,27 +168,10 @@ fun LoginScreen(
 
                 // 🔥 ГОЛОВНИЙ АКЦЕНТ (hero text)
                 Text(
-                    text = LocalizationManager.t("login_hero_title"),
+                    text = "OMS",
                     style = MaterialTheme.typography.displayMedium.copy(fontSize = 44.sp, lineHeight = 52.sp),
                     color = androidx.compose.ui.graphics.Color.White
                 )
-
-                // 🔹 Підзаголовок
-                Text(
-                    text = LocalizationManager.t("login_hero_subtitle"),
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, lineHeight = 30.sp),
-                    color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.9f)
-                )
-
-                Spacer(Modifier.height(16.dp))
-
-                // 🔹 Невеликий список переваг (дуже сильно піднімає UX)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-
-                    FeatureItem(LocalizationManager.t("feature_realtime_monitoring"))
-                    FeatureItem(LocalizationManager.t("feature_inspection_reports"))
-                    FeatureItem(LocalizationManager.t("feature_financial_tools"))
-                }
             }
         }
 

@@ -214,6 +214,7 @@ fun FinancialScreen(
         filterResetRevision++
     }
     var tableTopInRootPx by remember { mutableStateOf(0f) }
+    var registerRequest by remember { mutableStateOf(0) }
     var paymentMonitoringTopInRootPx by remember { mutableStateOf(0f) }
     val deletion = oms.components.LocalDeleteConfirmation.current
     val scope = rememberCoroutineScope()
@@ -443,8 +444,12 @@ fun FinancialScreen(
     fun selectChartMonth(month: String, purpose: String) {
         chartMonthFilter = month
         paymentPurposeFilter = purpose
-        scope.launch {
-            delay(16)
+        registerRequest++
+    }
+    LaunchedEffect(registerRequest) {
+        if (registerRequest > 0) {
+            withFrameNanos { }
+            withFrameNanos { }
             // Monthly source charts belong to the read-only payment-monitoring
             // source, not to the retired editable financial-record registry.
             val tableTop = if (useLedger) tableTopInRootPx else paymentMonitoringTopInRootPx
@@ -666,8 +671,10 @@ fun FinancialScreen(
         // Keep the update action available even when the last source snapshot
         // cannot be read, so an administrator can repair it without leaving
         // Financial Monitoring.
-        if (!useLedger) Box(Modifier.onGloballyPositioned { paymentMonitoringTopInRootPx = it.positionInRoot().y }) {
+        if (!useLedger) Box {
             PaymentMonitoringCard(
+                registerRequest = registerRequest,
+                onRegisterPosition = { paymentMonitoringTopInRootPx = it },
                 snapshot = paymentMonitoring ?: ApiPaymentMonitoring(refreshedAt = ""),
                 selectedMonth = chartMonthFilter,
                 projects = paymentProjects,
@@ -1417,6 +1424,8 @@ private fun financialProgressLabel(label: String, titleKey: String): String = wh
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PaymentMonitoringCard(
+    registerRequest: Int,
+    onRegisterPosition: (Float) -> Unit,
     snapshot: ApiPaymentMonitoring,
     selectedMonth: String?,
     projects: List<PaymentProjectContext>,
@@ -1430,7 +1439,7 @@ private fun PaymentMonitoringCard(
     // This is an independent source table, not an optional chart. Keep it
     // visible on opening Financial Monitoring so users can immediately see
     // the UR III subproject payment-monitoring data above financial records.
-    var expanded by remember { mutableStateOf(true) }
+    var expanded by remember(registerRequest) { mutableStateOf(true) }
     var page by remember(snapshot.items, resetRevision) { mutableStateOf(0) }
     var sort by rememberTableSetting("financial.monitoring.sort", PaymentMonitoringSort.Code) { PaymentMonitoringSort.valueOf(it) }
     var ascending by rememberTableSetting("financial.monitoring.ascending", true) { it.toBooleanStrict() }
@@ -1531,9 +1540,11 @@ private fun PaymentMonitoringCard(
                                 .replace("{total}", rows.size.toString()),
                         onPage = { page = it.coerceIn(0, pageCount - 1) })
                 }
-                PaymentMonitoringTransactionTable(scopePaymentTransactions(snapshot.transactions, projects, context), selectedMonth, codeQuery,
-                    title = paymentMonitoringTitle(context.copy(month = selectedMonth ?: context.month), projects, codeQuery, includePeriod = true),
-                    resetRevision = resetRevision)
+                Box(Modifier.fillMaxWidth().onGloballyPositioned { onRegisterPosition(it.positionInRoot().y) }) {
+                    PaymentMonitoringTransactionTable(scopePaymentTransactions(snapshot.transactions, projects, context), selectedMonth, codeQuery,
+                        title = paymentMonitoringTitle(context.copy(month = selectedMonth ?: context.month), projects, codeQuery, includePeriod = true),
+                        resetRevision = resetRevision)
+                }
             }
         }
     }

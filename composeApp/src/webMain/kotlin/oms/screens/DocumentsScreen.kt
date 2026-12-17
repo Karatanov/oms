@@ -112,7 +112,10 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
             val ancestry = generateSequence(project) { current -> current.parentProjectUuid?.let(projectsById::get) }.toList().asReversed()
             val subproject = ancestry.firstOrNull { it.projectType == "subproject" }
             val partCode = ancestry.firstOrNull { it.projectType == "subproject_part" }?.siteNumber
-            return (subproject?.localizedName() ?: project.localizedName()) to partCode
+            val owner = subproject ?: project
+            val label = listOf(owner.siteNumber, owner.localizedName())
+                .filter(String::isNotBlank).distinct().joinToString(" — ")
+            return label to partCode
         }
         val projectDocumentRows = loadedDocuments.mapNotNull { item ->
             projectsById[item.projectUuid]?.let { project ->
@@ -463,7 +466,10 @@ private fun ProjectDocumentUploadDialog(
     val roots = availableProjects.filter { it.projectType == "project" }
     val subprojects = availableProjects.filter { it.projectType == "subproject" && it.parentProjectUuid == rootUuid }
     val parts = availableProjects.filter { it.projectType == "subproject_part" && it.parentProjectUuid == subprojectUuid }
-    val targetUuid = partUuid ?: subprojectUuid
+    // Resolve the visible destination from the current hierarchy before uploading.
+    val destination = if (partUuid != null) parts.firstOrNull { it.id == partUuid }
+        else subprojects.firstOrNull { it.id == subprojectUuid }
+    val targetUuid = destination?.id
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
         val compact = maxWidth < 400.dp
         Card(Modifier.widthIn(max = 720.dp).fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
@@ -480,6 +486,12 @@ private fun ProjectDocumentUploadDialog(
                     itemLabel = { it.localizedName() },
                     loadOptionsOnOpen = {
                         val loaded = loadProjectsOnOpen()
+                        if (subprojectUuid != null && loaded.none {
+                                it.id == subprojectUuid && it.parentProjectUuid == rootUuid && it.projectType == "subproject"
+                            }) {
+                            subprojectUuid = null
+                            partUuid = null
+                        }
                         availableProjects = loaded
                         loaded.filter { it.projectType == "project" }
                     }
@@ -515,7 +527,6 @@ private fun ProjectDocumentUploadDialog(
                     onSelect = { docType = it },
                     itemLabel = { type -> LocalizationManager.t(if (type == "invoice" || type == "act") "record_type_$type" else type) }
                 )
-                val destination = parts.firstOrNull { it.id == partUuid } ?: subprojects.firstOrNull { it.id == subprojectUuid }
                 destination?.let {
                     val name = listOf(it.siteNumber, it.localizedName()).filter(String::isNotBlank).distinct().joinToString(" — ")
                     Text(LocalizationManager.t("upload_destination").replace("{name}", name),

@@ -62,9 +62,7 @@ fun RouteContentHost(request: RouteContent, revision: Int, content: @Composable 
     var retry by remember(revision) { mutableStateOf(0) }
     var displayed by remember { mutableStateOf<RouteEntry?>(null) }
     val candidate = remember(revision, retry) {
-        // Returning to the still-visible route abandons the pending transition
-        // without throwing away that route's form inputs or scroll position.
-        displayed?.takeIf { retry == 0 && it.route == request } ?: RouteEntry(request)
+        RouteEntry(request)
     }
     val transitioning = displayed !== candidate
     val failed = transitioning && candidate.outcome == false

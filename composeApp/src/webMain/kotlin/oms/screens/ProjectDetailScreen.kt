@@ -840,7 +840,6 @@ private fun String.toProjectProzorroUrl(): String =
 
 @Composable
 private fun ProjectDocumentsTab(projectUuid: String, documents: List<ApiProjectDocument>) {
-    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     // An act is a financial record (and may have an auxiliary generated PDF),
     // so it must not be duplicated in the project document register.
     val projectDocuments = documents.filterNot {
@@ -851,7 +850,8 @@ private fun ProjectDocumentsTab(projectUuid: String, documents: List<ApiProjectD
             if (projectDocuments.isEmpty()) Text(LocalizationManager.t("no_project_documents"))
             projectDocuments.forEach { document ->
                 Text(document.fileName, style = MaterialTheme.typography.titleMedium)
-                Text("${document.docType} • ${document.fileSizeBytes} ${LocalizationManager.t("bytes")}")
+                oms.components.DocumentTypeChip(document.docType)
+                Text("${document.fileSizeBytes} ${LocalizationManager.t("bytes")}")
                 oms.components.WorkspaceButton(
                     onClick = { oms.data.openOmsDownload(oms.data.omsApiUrl("/projects/$projectUuid/documents/${document.uuid}/download")) },
                     modifier = Modifier.pointerHoverIcon(PointerIcon.Hand, overrideDescendants = true)

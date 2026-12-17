@@ -68,7 +68,15 @@ fun AppLayout(appState: AppState) {
                 onNavigate = {
                     navigationOpen = false
                     if (it == Screen.Map && appState.currentScreen == Screen.Map) resetMapToUkraine()
-                    else appState.navigate(it)
+                    val page = when (it) {
+                        Screen.Dashboard -> "dashboard"
+                        Screen.Financial -> "financial"
+                        Screen.Projects -> "projects"
+                        Screen.Procurement -> "procurement"
+                        else -> null
+                    }
+                    if (page != null) oms.components.TableSettingsSession.clearFilters("${appState.roleCode}:${appState.username}", page)
+                    appState.navigate(it)
                 },
                 onLogout = { appState.logout() },
                 username = appState.username,
@@ -92,7 +100,7 @@ fun AppLayout(appState: AppState) {
             IconButton(onClick = { optionOverlay.menu = null; navigationOpen = true }, modifier = Modifier.semantics { testTag = "mobile-navigation-toggle" }) {
                 Icon(Icons.Default.Menu, oms.localization.LocalizationManager.t("expand_navigation"))
             }
-            Text(WorkspaceBrand.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(WorkspaceBrand.title, Modifier.weight(1f).clickable { appState.navigate(Screen.Dashboard) }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             IconButton(onClick = { oms.components.switchWorkspaceLanguage() }) {
                 Icon(Icons.Default.Language, oms.localization.LocalizationManager.t("language"))
             }

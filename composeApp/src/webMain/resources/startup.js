@@ -67,14 +67,6 @@
         const brand = document.querySelector(".oms-startup-brand");
         if (!brand) return;
         const english = locale === "en";
-        brand.querySelector("h1").textContent = english ? "Online Monitoring System" : "Система онлайн-моніторингу.";
-        brand.querySelector("p").textContent = english
-            ? "A unified system for project tracking, inspections and financial control."
-            : "Єдина система для відстеження проєктів, інспекцій і фінансового контролю.";
-        const features = english
-            ? ["Real-time project monitoring", "Inspection reports and work control", "Financial monitoring"]
-            : ["Моніторинг проєктів у реальному часі", "Інспекційні звіти та контроль робіт", "Фінансовий моніторинг"];
-        brand.querySelectorAll("li").forEach((item, index) => { item.textContent = features[index]; });
         const ghost = document.querySelector(".oms-startup-auth-ghost");
         if (ghost) {
             ghost.querySelector("h2").textContent = english ? "Welcome back" : "З поверненням";

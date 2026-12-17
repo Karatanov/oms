@@ -13,6 +13,14 @@ object TableSettingsSession {
     private val values = mutableMapOf<String, String>()
     fun read(key: String): String? = values[key]
     fun write(key: String, value: String) { values[key] = value }
+    fun clearFilters(user: String, page: String) {
+        val prefix = "oms.table.v1.${user.length}:$user.$page."
+        values.keys.filter { key ->
+            val setting = key.removePrefix(prefix)
+            key.startsWith(prefix) && setting.substringAfterLast('.') !in
+                setOf("sort", "ascending", "pageSize", "currency")
+        }.forEach { values.remove(it) }
+    }
     fun reset() { values.clear() }
 }
 

@@ -598,6 +598,15 @@
                     iconAnchor: L.point(26, 26)
                 })
             }).addTo(urp3LeafletMap);
+            const legend = L.control({ position: "bottomright" });
+            legend.onAdd = () => {
+                const panel = L.DomUtil.create("div", "oms-status-legend");
+                panel.style.cssText = "background:white;color:#17374a;border-radius:8px;padding:8px 12px;box-shadow:0 1px 6px #0003;max-width:min(230px,55vw);max-height:25vh;overflow:auto";
+                L.DomEvent.disableClickPropagation(panel);
+                L.DomEvent.disableScrollPropagation(panel);
+                return panel;
+            };
+            legend.addTo(urp3LeafletMap);
             const FullscreenControl = L.Control.extend({
                 options: { position: "topright" },
                 onAdd: () => {
@@ -1704,6 +1713,23 @@
             urp3MarkersLayer.clearLayers();
 
             const projects = JSON.parse(projectsJson);
+            const legend = urp3LeafletMap.getContainer().querySelector(".oms-status-legend");
+            if (legend) {
+                legend.replaceChildren();
+                legend.hidden = !projects.length;
+                const statuses = new Map(projects.map(p => [p.statusText, p.statusColor]));
+                for (const [label, color] of statuses) {
+                    const row = L.DomUtil.create("div", "", legend);
+                    const dot = L.DomUtil.create("span", "", row);
+                    dot.style.cssText = "display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px";
+                    dot.style.backgroundColor = color;
+                    row.append(label);
+                }
+                if (projects.length > 1) {
+                    const group = L.DomUtil.create("div", "", legend);
+                    group.textContent = omsLanguage === "en" ? "① Number of subprojects" : "① Кількість субпроєктів";
+                }
+            }
 
             if (!projects.length) {
                 return;
@@ -1858,7 +1884,7 @@
 <div id="oms-loading-overlay" class="visible" role="status" aria-live="polite">
     <main class="oms-startup-login">
         <section class="oms-startup-brand">
-            <div><span class="oms-startup-badge"><strong>UR III</strong><small>TA to the implementation<br>of UR III Programme</small></span><h1>Система онлайн-моніторингу.</h1><p>Єдина система для відстеження проєктів, інспекцій і фінансового контролю.</p><ul class="oms-startup-features"><li>Моніторинг проєктів у реальному часі</li><li>Інспекційні звіти та контроль робіт</li><li>Фінансовий моніторинг</li></ul></div>
+            <div><span class="oms-startup-badge"><strong>UR III</strong><small>TA to the implementation<br>of UR III Programme</small></span><h1>OMS</h1></div>
             <span class="oms-startup-language">EN</span>
         </section>
         <section class="oms-startup-form">

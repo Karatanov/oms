@@ -1,5 +1,6 @@
 package oms.layout
 
+import androidx.compose.foundation.clickable
 import oms.data.WorkspaceBrand
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -37,9 +38,8 @@ fun Sidebar(currentScreen: Screen, onNavigate: (Screen) -> Unit, onLogout: () ->
             Row(Modifier.fillMaxWidth().height(if (compact) 52.dp else 76.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = if (compact) Arrangement.Center else Arrangement.Start) {
                 if (!compact) {
-                    Icon(Icons.Default.AccountBalance, null, tint = MaterialTheme.colorScheme.primary)
                     Column(
-                        Modifier.weight(1f).padding(horizontal = 6.dp),
+                        Modifier.weight(1f).clickable { onNavigate(Screen.Dashboard) }.padding(horizontal = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
