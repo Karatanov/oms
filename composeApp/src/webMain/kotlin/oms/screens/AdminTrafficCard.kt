@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import oms.components.*
 import oms.data.*
@@ -15,9 +16,11 @@ internal fun AdminTrafficCard() {
     var snapshot by remember { mutableStateOf<ApiTrafficStats?>(null) }
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableStateOf(0) }
-    LaunchedEffect(attempt) {
+    val language = LocalizationManager.currentLanguage
+    val uriHandler = LocalUriHandler.current
+    LaunchedEffect(attempt, language) {
         failed = false
-        try { snapshot = OmsApiClient.trafficStats() }
+        try { snapshot = OmsApiClient.trafficStats(if (language == oms.localization.Language.EN) "en" else "uk") }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { failed = true }
     }
@@ -29,6 +32,9 @@ internal fun AdminTrafficCard() {
             if (failed) ContentState(LocalizationManager.t("activity_load_failed"), error = true, onRetry = { attempt++ })
             else if (snapshot == null) CircularProgressIndicator()
             snapshot?.let { data ->
+                Text(LocalizationManager.t(if (data.geoipAvailable) "admin_geoip_ready" else "admin_geoip_unavailable") +
+                    data.geoipBuildDate?.let { " · $it" }.orEmpty(), style = MaterialTheme.typography.bodySmall)
+                WorkspaceTextButton(onClick = { uriHandler.openUri("https://db-ip.com") }) { Text("IP Geolocation by DB-IP") }
                 Text("${LocalizationManager.t("admin_workspace_visits")}: ${data.visits} · ${LocalizationManager.t("admin_successful_logins")}: ${data.logins} (${data.days})")
                 data.events.take(100).forEach { event ->
                     Text(listOf(event.createdAt.toOmsDateTime(), event.user ?: "—",

@@ -78,6 +78,7 @@ fun Application.module(
      * Реєструємо HTTP-маршрути застосунку.
      */
     configureRouting()
+    environment.monitor.subscribe(ApplicationStopped) { oms.urp3.service.GeoIpCountries.close() }
 }
 
 /** Approved procurement data are imported periodically.  It is deliberately

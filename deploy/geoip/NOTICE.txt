@@ -1,0 +1,12 @@
+IP Geolocation by DB-IP: https://db-ip.com
+DB-IP Country Lite, December 2026.
+Source: https://db-ip.com/db/download/ip-to-country-lite
+License: Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+The source MMDB dataset is unmodified; the downloaded gzip archive is
+decompressed during image construction. Its results are approximate IP
+locations, not verified locations of people and not VPN determinations.
+
+The country database is distributed inside the server image. Visitors' IP
+addresses are looked up locally and are not submitted to DB-IP or MaxMind.

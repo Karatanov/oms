@@ -96,6 +96,14 @@ ARG OMS_GIT_SHA=local
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libreoffice-calc fonts-crosextra-carlito python3 \
     && rm -rf /var/lib/apt/lists/*
+# GeoIP data are independent of application sources, so normal releases reuse
+# this verified, offline lookup layer instead of downloading at startup.
+COPY deploy/geoip/ /opt/oms/geoip/
+RUN python3 /opt/oms/geoip/download.py --destination /opt/oms/geoip/country.mmdb
+ENV OMS_GEOIP_DATABASE="/opt/oms/geoip/country.mmdb"
+# The image is reached through Traefik on an unexposed Docker bridge. Only
+# trust private proxy peers; walk XFF right-to-left to reject injected prefixes.
+ENV OMS_TRUSTED_PROXY_CIDRS="10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7"
 COPY --from=server-build /workspace/server/build/install/server/ ./
 COPY --from=web-build /workspace/web/ ./web/
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70.0"

@@ -11,6 +11,8 @@ import kotlinx.serialization.Serializable
 import oms.urp3.config.AppContainer
 import oms.urp3.database.tables.AuditLogTable
 import oms.urp3.database.tables.UserTable
+import oms.urp3.service.GeoIpCountries
+import oms.urp3.service.TrafficClientAddresses
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -21,11 +23,12 @@ import java.time.Clock
 data class TrafficEventResponse(val user: String?, val action: String, val ip: String?, val createdAt: String,
     val country: String? = null, val vpn: Boolean? = null)
 @Serializable
-data class TrafficStatsResponse(val visits: Long, val logins: Long, val events: List<TrafficEventResponse>, val days: Int = 30)
+data class TrafficStatsResponse(val visits: Long, val logins: Long, val events: List<TrafficEventResponse>, val days: Int = 30,
+    val geoipAvailable: Boolean = false, val geoipBuildDate: String? = null)
 
 /** Store connection metadata locally; never trust a caller-supplied forwarding/country header. */
 internal suspend fun ApplicationCall.recordTraffic(userId: Long, action: String) {
-    val ip = request.local.remoteHost
+    val ip = TrafficClientAddresses.resolve(request.local.remoteHost, request.headers["X-Forwarded-For"])
     withContext(Dispatchers.IO) {
         runCatching { AppContainer.auditLogService.record(userId.takeIf { it > 0 }, action, "website", 0L, ipAddress = ip) }
             .onFailure { application.log.warn("Could not persist website traffic metadata", it) }
@@ -40,7 +43,9 @@ fun Route.trafficRoutes() {
     }
     get("/api/v1/admin/traffic") {
         call.requireRole("ADMIN") ?: return@get
+        val english = call.request.queryParameters["lang"] == "en"
         val stats = withContext(Dispatchers.IO) { transaction {
+            val geoip = GeoIpCountries.current()
             val since = LocalDateTime.now(Clock.systemUTC()).minusDays(30)
             fun entries(action: String) = AuditLogTable.selectAll().where {
                 (AuditLogTable.action eq action) and (AuditLogTable.createdAt greaterEq since)
@@ -53,8 +58,9 @@ fun Route.trafficRoutes() {
                 .associate { it[UserTable.id].value to it[UserTable.username] }
             TrafficStatsResponse(entries("workspace_visit"), entries("login_success"), rows.map {
                 TrafficEventResponse(it[AuditLogTable.userId]?.value?.let(users::get), it[AuditLogTable.action],
-                    it[AuditLogTable.ipAddress], it[AuditLogTable.createdAt].toString())
-            })
+                    it[AuditLogTable.ipAddress], it[AuditLogTable.createdAt].toString(),
+                    country = geoip.countryName(it[AuditLogTable.ipAddress], english))
+            }, geoipAvailable = geoip.available, geoipBuildDate = geoip.buildDate)
         } }
         call.response.header("Cache-Control", "no-store")
         call.respond(stats)

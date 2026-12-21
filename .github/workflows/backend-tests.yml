@@ -40,12 +40,25 @@ jobs:
         run: python3 -m unittest discover -s tools -p test_financial_execution_bases.py
       - name: Source payment rollup coverage regressions (offline)
         run: python3 -m unittest discover -s tools -p test_payment_rollup_cutoffs.py
+      - name: GeoIP archive integrity regressions (offline)
+        run: python3 -m unittest discover -s tools -p test_geoip_download.py
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v6
+      - name: Cache verified local GeoIP database
+        id: geoip-cache
+        uses: actions/cache@v4
+        with:
+          path: build/geoip/country.mmdb
+          key: geoip-country-${{ hashFiles('deploy/geoip/source.json', 'deploy/geoip/download.py') }}
+      - name: Prepare pinned GeoIP integration data
+        if: steps.geoip-cache.outputs.cache-hit != 'true'
+        run: python3 deploy/geoip/download.py --destination build/geoip/country.mmdb
       - run: bash gradlew :shared:jvmTest :server:test --no-daemon --max-workers=2
+        env:
+          OMS_GEOIP_TEST_DATABASE: ${{ github.workspace }}/build/geoip/country.mmdb
       - name: Preserve test results and benchmark output
         if: always()
         uses: actions/upload-artifact@v6

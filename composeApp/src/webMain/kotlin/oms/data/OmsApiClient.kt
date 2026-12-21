@@ -301,7 +301,7 @@ object OmsApiClient {
         (tranche?.let { "&tranche=$it" } ?: "")
 
     suspend fun recordWorkspaceVisit() { client.post("$baseUrl/visits") }
-    suspend fun trafficStats(): ApiTrafficStats = client.get("$baseUrl/admin/traffic").body()
+    suspend fun trafficStats(language: String): ApiTrafficStats = client.get("$baseUrl/admin/traffic?lang=${language.encodeURLParameter()}").body()
 
     suspend fun dashboard(trancheNumber: Int? = null): ApiDashboard = client.get("$baseUrl/dashboard") {
         trancheNumber?.let { parameter("tranche", it) }
@@ -990,7 +990,8 @@ data class ApiMonthlyActPayment(val month: String, val amountEurCents: Long, val
 @Serializable data class ApiDashboardRegionalInvestment(val region: String, val total: Long?, val eib: Long?, val local: Long?)
 @Serializable data class ApiTrafficEvent(val user: String?, val action: String, val ip: String?, val createdAt: String,
     val country: String? = null, val vpn: Boolean? = null)
-@Serializable data class ApiTrafficStats(val visits: Long, val logins: Long, val events: List<ApiTrafficEvent>, val days: Int = 30)
+@Serializable data class ApiTrafficStats(val visits: Long, val logins: Long, val events: List<ApiTrafficEvent>, val days: Int = 30,
+    val geoipAvailable: Boolean = false, val geoipBuildDate: String? = null)
 @Serializable data class ApiDashboardContractTypeMetric(
     val type: String,
     val contractsCount: Long,
