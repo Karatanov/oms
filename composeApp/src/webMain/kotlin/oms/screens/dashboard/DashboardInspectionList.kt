@@ -61,7 +61,7 @@ internal fun DashboardInspectionList(tranche: Int?, canOpen: Boolean, fallback: 
                             if (canOpen) {
                                 WorkspaceFilterChip(selected = region == null, onClick = { region = null },
                                     label = { Text("${LocalizationManager.t("all")}: ${rows.size}") })
-                                rows.groupingBy { it.region }.eachCount().toSortedMap().forEach { (key, count) ->
+                                rows.groupingBy { it.region }.eachCount().entries.sortedBy { it.key }.forEach { (key, count) ->
                                     WorkspaceFilterChip(selected = region == key, onClick = { region = key },
                                         label = { Text("${localizedUkraineRegion(key)}: $count") })
                                 }
