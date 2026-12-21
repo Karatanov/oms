@@ -13,6 +13,7 @@ import oms.urp3.database.tables.AuditLogTable
 import oms.urp3.database.tables.UserTable
 import oms.urp3.service.GeoIpCountries
 import oms.urp3.service.TrafficClientAddresses
+import oms.urp3.service.VpnNetworks
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -24,7 +25,8 @@ data class TrafficEventResponse(val user: String?, val action: String, val ip: S
     val country: String? = null, val vpn: Boolean? = null)
 @Serializable
 data class TrafficStatsResponse(val visits: Long, val logins: Long, val events: List<TrafficEventResponse>, val days: Int = 30,
-    val geoipAvailable: Boolean = false, val geoipBuildDate: String? = null)
+    val geoipAvailable: Boolean = false, val geoipBuildDate: String? = null,
+    val vpnAvailable: Boolean = false, val vpnBuildDate: String? = null)
 
 /** Store connection metadata locally; never trust a caller-supplied forwarding/country header. */
 internal suspend fun ApplicationCall.recordTraffic(userId: Long, action: String) {
@@ -46,6 +48,7 @@ fun Route.trafficRoutes() {
         val english = call.request.queryParameters["lang"] == "en"
         val stats = withContext(Dispatchers.IO) { transaction {
             val geoip = GeoIpCountries.current()
+            val vpn = VpnNetworks.current
             val since = LocalDateTime.now(Clock.systemUTC()).minusDays(30)
             fun entries(action: String) = AuditLogTable.selectAll().where {
                 (AuditLogTable.action eq action) and (AuditLogTable.createdAt greaterEq since)
@@ -59,8 +62,10 @@ fun Route.trafficRoutes() {
             TrafficStatsResponse(entries("workspace_visit"), entries("login_success"), rows.map {
                 TrafficEventResponse(it[AuditLogTable.userId]?.value?.let(users::get), it[AuditLogTable.action],
                     it[AuditLogTable.ipAddress], it[AuditLogTable.createdAt].toString(),
-                    country = geoip.countryName(it[AuditLogTable.ipAddress], english))
-            }, geoipAvailable = geoip.available, geoipBuildDate = geoip.buildDate)
+                    country = geoip.countryName(it[AuditLogTable.ipAddress], english),
+                    vpn = vpn.indication(it[AuditLogTable.ipAddress]))
+            }, geoipAvailable = geoip.available, geoipBuildDate = geoip.buildDate,
+                vpnAvailable = vpn.available, vpnBuildDate = vpn.buildDate)
         } }
         call.response.header("Cache-Control", "no-store")
         call.respond(stats)

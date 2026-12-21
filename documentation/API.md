@@ -14,7 +14,15 @@ The API base is `/api/v1`; JSON is the default representation. `server/requests.
 `events[].country` is a localized country estimate obtained from the locally
 packaged DB-IP Country Lite database, not a remote lookup; private or unknown
 addresses remain null. `geoipAvailable` and `geoipBuildDate` describe the loaded
-database. `events[].vpn` remains null: country data do not detect VPN usage.
+database. Country data do not detect VPN usage.
+`events[].vpn` is evaluated separately against the current locally packaged
+known-VPN IPv4/IPv6 network snapshot: true means a list match (an indication,
+not proof), false means no match (not proof of absence), null means uncheckable.
+Missing/corrupt VPN data, snapshots older than 90 days or future-dated snapshots,
+and private/invalid addresses yield null. `vpnAvailable` and `vpnBuildDate`
+describe this dataset. This is a current-list assessment of logged IPs, not a
+claim about VPN use at the historical event time. It is Administrator-only,
+uses no remote lookup, and never gates authentication or authorization.
 `POST /visits` stores authenticated workspace opens, resolving forwarded client
 addresses only from configured trusted proxy peers. Historical proxy IPs are
 not reconstructed. See `deploy/vps/README.md` for trust and database updates.

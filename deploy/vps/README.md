@@ -36,6 +36,35 @@ Historical logs containing only an internal proxy address cannot be repaired.
 The database and reader licenses are documented in `deploy/geoip/NOTICE.txt`.
 DB-IP Lite is approximate and its monthly releases are not automatically bumped.
 
+## Local VPN indications
+
+The image packages only the known-VPN IPv4 and IPv6 lists from
+[X4BNet/lists_vpn](https://github.com/X4BNet/lists_vpn), not its broader
+datacenter lists. The immutable source revision, snapshot date and SHA256
+checksums are in `deploy/vpn/source.json`. `deploy/vpn/download.py` validates
+both families and installs an atomic, normalized snapshot during image build.
+No per-user network request, additional account, API key or runtime download is
+needed. No new runtime dependency or database migration is introduced.
+
+`OMS_VPN_DATABASE` optionally overrides `/opt/oms/vpn/networks.txt`. Lists are
+loaded once when an administrator opens traffic statistics; lookups use an
+in-memory interval index on the IO dispatcher, not the login path. True is only
+an indication of a known VPN network; false means no list match, not "no VPN".
+This dataset does not cover all VPNs, proxies or Tor nodes. Private/invalid IPs
+and missing/corrupt/future-dated/over-90-day-old snapshots return unknown. A
+failure never prevents login. The UI displays the snapshot date and status.
+Logged historical IPs are checked against the current snapshot, not historical
+VPN attribution. Old internal proxy addresses cannot be reconstructed.
+
+For updates, inspect the source changes and license, choose an immutable
+revision, download both `output/vpn/ipv4.txt` and `ipv6.txt`, update revision,
+snapshot date and SHA256 in `source.json`, and run downloader/Kotlin tests before
+rebuilding and deploying. Monthly review is recommended; the pinned source is
+not silently auto-updated. Restart/redeploy after replacing the file.
+Attribution and redistribution licenses are retained in `deploy/vpn/NOTICE.txt`
+(X4BNet MIT; upstream IPLocate ASN data CC BY-SA 4.0). Normalization only merges
+equivalent address ranges. The source manifest/notices remain inside the image.
+
 ## Automatic production deployment
 
 

@@ -101,6 +101,9 @@ RUN apt-get update \
 COPY deploy/geoip/ /opt/oms/geoip/
 RUN python3 /opt/oms/geoip/download.py --destination /opt/oms/geoip/country.mmdb
 ENV OMS_GEOIP_DATABASE="/opt/oms/geoip/country.mmdb"
+COPY deploy/vpn/ /opt/oms/vpn/
+RUN python3 /opt/oms/vpn/download.py --destination /opt/oms/vpn/networks.txt
+ENV OMS_VPN_DATABASE="/opt/oms/vpn/networks.txt"
 # The image is reached through Traefik on an unexposed Docker bridge. Only
 # trust private proxy peers; walk XFF right-to-left to reject injected prefixes.
 ENV OMS_TRUSTED_PROXY_CIDRS="10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7"

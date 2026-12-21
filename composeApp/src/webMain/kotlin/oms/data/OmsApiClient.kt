@@ -991,7 +991,8 @@ data class ApiMonthlyActPayment(val month: String, val amountEurCents: Long, val
 @Serializable data class ApiTrafficEvent(val user: String?, val action: String, val ip: String?, val createdAt: String,
     val country: String? = null, val vpn: Boolean? = null)
 @Serializable data class ApiTrafficStats(val visits: Long, val logins: Long, val events: List<ApiTrafficEvent>, val days: Int = 30,
-    val geoipAvailable: Boolean = false, val geoipBuildDate: String? = null)
+    val geoipAvailable: Boolean = false, val geoipBuildDate: String? = null,
+    val vpnAvailable: Boolean = false, val vpnBuildDate: String? = null)
 @Serializable data class ApiDashboardContractTypeMetric(
     val type: String,
     val contractsCount: Long,

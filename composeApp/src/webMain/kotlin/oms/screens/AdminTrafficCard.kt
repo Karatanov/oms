@@ -35,11 +35,18 @@ internal fun AdminTrafficCard() {
                 Text(LocalizationManager.t(if (data.geoipAvailable) "admin_geoip_ready" else "admin_geoip_unavailable") +
                     data.geoipBuildDate?.let { " · $it" }.orEmpty(), style = MaterialTheme.typography.bodySmall)
                 WorkspaceTextButton(onClick = { uriHandler.openUri("https://db-ip.com") }) { Text("IP Geolocation by DB-IP") }
+                Text(LocalizationManager.t(if (data.vpnAvailable) "admin_vpn_ready" else "admin_vpn_unavailable") +
+                    data.vpnBuildDate?.let { " · $it" }.orEmpty(), style = MaterialTheme.typography.bodySmall)
+                WorkspaceTextButton(onClick = { uriHandler.openUri("https://github.com/X4BNet/lists_vpn") }) { Text("VPN ranges: X4BNet") }
                 Text("${LocalizationManager.t("admin_workspace_visits")}: ${data.visits} · ${LocalizationManager.t("admin_successful_logins")}: ${data.logins} (${data.days})")
                 data.events.take(100).forEach { event ->
                     Text(listOf(event.createdAt.toOmsDateTime(), event.user ?: "—",
                         LocalizationManager.t(if (event.action == "login_success") "admin_successful_logins" else "admin_workspace_visits"),
-                        event.ip ?: "—", event.country ?: "—", event.vpn?.toString() ?: "—").joinToString(" · "),
+                        event.ip ?: "—", event.country ?: "—", LocalizationManager.t(when (event.vpn) {
+                            true -> "admin_vpn_indication"
+                            false -> "admin_vpn_no_match"
+                            null -> "admin_vpn_unknown"
+                        })).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall)
                 }
             }

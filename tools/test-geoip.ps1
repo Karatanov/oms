@@ -1,4 +1,5 @@
-param([string]$ReaderJar = 'build/geoip/maxmind-db-4.2.0.jar', [string]$Database = 'build/geoip/country.mmdb')
+param([string]$ReaderJar = 'build/geoip/maxmind-db-4.2.0.jar', [string]$Database = 'build/geoip/country.mmdb',
+    [string]$VpnDatabase = 'build/vpn/networks.txt')
 $ErrorActionPreference = 'Stop'
 $taskCache = Join-Path $env:USERPROFILE '.gradle/caches/modules-2/files-2.1'
 function GeoJars([string[]]$paths) {
@@ -16,13 +17,20 @@ $taskDependencies = @($taskOutput, (Resolve-Path $ReaderJar).Path) +
 $taskJava = Join-Path $env:USERPROFILE '.jdks/jbr-21.0.11/bin/java.exe'
 $taskSources = @('server/src/main/kotlin/oms/urp3/service/TrafficClientAddress.kt',
     'server/src/main/kotlin/oms/urp3/service/GeoIpCountryDatabase.kt',
+    'server/src/main/kotlin/oms/urp3/service/VpnNetworkDatabase.kt',
     'server/src/test/kotlin/oms/urp3/service/TrafficClientAddressTest.kt',
-    'server/src/test/kotlin/oms/urp3/service/GeoIpCountryDatabaseTest.kt')
+    'server/src/test/kotlin/oms/urp3/service/GeoIpCountryDatabaseTest.kt',
+    'server/src/test/kotlin/oms/urp3/service/VpnNetworkDatabaseTest.kt')
 & $taskJava -cp ($taskCompiler -join ';') org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -classpath ($taskDependencies -join ';') -d $taskOutput @taskSources
 if ($LASTEXITCODE -ne 0) { throw 'GeoIP Kotlin compilation failed' }
 $taskPreviousDatabase = $env:OMS_GEOIP_TEST_DATABASE
+$taskPreviousVpnDatabase = $env:OMS_VPN_TEST_DATABASE
 try {
     $env:OMS_GEOIP_TEST_DATABASE = (Resolve-Path $Database).Path
-    & $taskJava '-Dstdout.encoding=UTF-8' -cp ($taskDependencies -join ';') org.junit.runner.JUnitCore oms.urp3.service.TrafficClientAddressTest oms.urp3.service.GeoIpCountryDatabaseTest
+    $env:OMS_VPN_TEST_DATABASE = (Resolve-Path $VpnDatabase).Path
+    & $taskJava '-Dstdout.encoding=UTF-8' -cp ($taskDependencies -join ';') org.junit.runner.JUnitCore oms.urp3.service.TrafficClientAddressTest oms.urp3.service.GeoIpCountryDatabaseTest oms.urp3.service.VpnNetworkDatabaseTest
     if ($LASTEXITCODE -ne 0) { throw 'GeoIP tests failed' }
-} finally { $env:OMS_GEOIP_TEST_DATABASE = $taskPreviousDatabase }
+} finally {
+    $env:OMS_GEOIP_TEST_DATABASE = $taskPreviousDatabase
+    $env:OMS_VPN_TEST_DATABASE = $taskPreviousVpnDatabase
+}

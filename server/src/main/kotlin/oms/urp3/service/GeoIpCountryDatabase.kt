@@ -34,7 +34,7 @@ internal class GeoIpCountryDatabase(file: File) : Closeable {
     override fun close() { reader?.close() }
 }
 
-private fun publicGeoIpAddress(ip: InetAddress): Boolean {
+internal fun publicGeoIpAddress(ip: InetAddress): Boolean {
     if (ip.isAnyLocalAddress || ip.isLoopbackAddress || ip.isSiteLocalAddress || ip.isLinkLocalAddress || ip.isMulticastAddress) return false
     val b = ip.address.map { it.toInt() and 255 }
     return if (b.size == 16) (b[0] and 254) != 252 // IPv6 unique-local addresses.

@@ -42,6 +42,8 @@ jobs:
         run: python3 -m unittest discover -s tools -p test_payment_rollup_cutoffs.py
       - name: GeoIP archive integrity regressions (offline)
         run: python3 -m unittest discover -s tools -p test_geoip_download.py
+      - name: VPN list integrity regressions (offline)
+        run: python3 -m unittest discover -s tools -p test_vpn_download.py
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -56,9 +58,19 @@ jobs:
       - name: Prepare pinned GeoIP integration data
         if: steps.geoip-cache.outputs.cache-hit != 'true'
         run: python3 deploy/geoip/download.py --destination build/geoip/country.mmdb
+      - name: Cache verified local VPN database
+        id: vpn-cache
+        uses: actions/cache@v4
+        with:
+          path: build/vpn/networks.txt
+          key: known-vpn-${{ hashFiles('deploy/vpn/source.json', 'deploy/vpn/download.py') }}
+      - name: Prepare pinned VPN integration data
+        if: steps.vpn-cache.outputs.cache-hit != 'true'
+        run: python3 deploy/vpn/download.py --destination build/vpn/networks.txt
       - run: bash gradlew :shared:jvmTest :server:test --no-daemon --max-workers=2
         env:
           OMS_GEOIP_TEST_DATABASE: ${{ github.workspace }}/build/geoip/country.mmdb
+          OMS_VPN_TEST_DATABASE: ${{ github.workspace }}/build/vpn/networks.txt
       - name: Preserve test results and benchmark output
         if: always()
         uses: actions/upload-artifact@v6

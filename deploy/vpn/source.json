@@ -1,0 +1,10 @@
+{
+  "snapshotDate": "2026-12-21",
+  "repository": "https://github.com/X4BNet/lists_vpn",
+  "revision": "e931f3d7158f69d4aff769988c4ac4aacee0321f",
+  "license": "MIT; upstream ASN data CC BY-SA 4.0",
+  "files": [
+    {"name": "ipv4.txt", "sha256": "a8d972f38578eba02b89cd3101e8f2d60598dff2da099e127d271c9f178b032b"},
+    {"name": "ipv6.txt", "sha256": "941096d7b53be182724ce690f1c307686ede60f5ef88711d87feee42c8079ee0"}
+  ]
+}
