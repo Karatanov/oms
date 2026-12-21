@@ -19,7 +19,8 @@ class AuditLogService {
         entityType: String,
         entityId: Long,
         oldValues: String? = null,
-        newValues: String? = null
+        newValues: String? = null,
+        ipAddress: String? = null
     ) = transaction {
         AuditLogTable.insert {
             it[AuditLogTable.userId] = userId
@@ -28,6 +29,7 @@ class AuditLogService {
             it[AuditLogTable.entityId] = entityId
             it[AuditLogTable.oldValues] = oldValues
             it[AuditLogTable.newValues] = newValues
+            it[AuditLogTable.ipAddress] = ipAddress?.take(45)
             it[AuditLogTable.createdAt] = LocalDateTime.now(Clock.systemUTC())
         }
     }

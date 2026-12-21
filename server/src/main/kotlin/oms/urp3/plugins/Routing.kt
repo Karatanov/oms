@@ -42,6 +42,7 @@ fun Application.configureRouting() {
 
         // Маршрути роботи з користувачами.
         userRoutes()
+        trafficRoutes()
 
         // Маршрути автентифікації.
         authRoutes()

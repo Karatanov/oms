@@ -162,6 +162,8 @@ private fun String.toActivityLabel(): String = when (this) {
     "financial_record_created" -> LocalizationManager.t("activity_financial_created")
     "financial_records_imported" -> LocalizationManager.t("activity_financial_imported")
     "payment_monitoring_imported" -> LocalizationManager.t("activity_payment_monitoring_imported")
+    "login_success" -> LocalizationManager.t("admin_successful_logins")
+    "workspace_visit" -> LocalizationManager.t("admin_workspace_visits")
     "financial_record_moved" -> LocalizationManager.t("activity_financial_moved")
     "projects_bulk_status_updated" -> LocalizationManager.t("activity_projects_bulk_status_updated")
     "projects_bulk_reassigned" -> LocalizationManager.t("activity_projects_bulk_reassigned")

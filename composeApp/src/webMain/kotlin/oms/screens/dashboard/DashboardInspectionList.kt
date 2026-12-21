@@ -1,0 +1,100 @@
+package oms.screens.dashboard
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import oms.components.*
+import oms.data.*
+import oms.localization.LocalizationManager
+import kotlinx.coroutines.CancellationException
+
+private data class DashboardReportRow(val report: ApiInspectionReport, val code: String, val region: String)
+
+/** Read-only report metadata replaces the photo download/slider on the Dashboard. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun DashboardInspectionList(tranche: Int?, canOpen: Boolean, fallback: List<ApiInspectionReport>, onOpen: (String) -> Unit) {
+    var rows by remember(tranche, canOpen) { mutableStateOf<List<DashboardReportRow>>(emptyList()) }
+    var loading by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    var retry by remember { mutableStateOf(0) }
+    var region by remember(tranche) { mutableStateOf<String?>(null) }
+    var page by remember(tranche, region) { mutableStateOf(0) }
+    LaunchedEffect(tranche, canOpen, fallback, retry) {
+        loading = true; failed = false
+        try {
+            if (!canOpen) rows = fallback.map { DashboardReportRow(it, it.subprojectCode.orEmpty(), "—") }
+            else {
+                val reports = OmsApiClient.inspectionReports()
+                if (reports.isNotEmpty()) {
+                    ProjectRepository.refresh()
+                    check(ProjectRepository.errorMessage == null) { "Project context unavailable" }
+                }
+                val projects = ProjectRepository.projects.associateBy { it.id }
+                rows = reports.mapNotNull { item ->
+                    val project = projects[item.projectUuid]
+                    if (tranche != null && project?.trancheNumber !in (if (tranche == 1) setOf(1, 8) else setOf(2, 9))) null
+                    else DashboardReportRow(item.report, item.report.subprojectCode ?: project?.siteNumber.orEmpty(),
+                        project?.region?.let(::canonicalUkraineRegion) ?: "—")
+                }
+            }
+            page = 0
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { failed = true }
+        finally { loading = false }
+    }
+    val ordered = remember(rows, region) { rows.filter { region == null || it.region == region }
+        .sortedWith(compareByDescending<DashboardReportRow> { it.report.inspectionDate }.thenBy { it.report.uuid }) }
+    val pages = ((ordered.size + 4) / 5).coerceAtLeast(1)
+    val current = page.coerceIn(0, pages - 1)
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(LocalizationManager.t("dashboard_latest_reports"), style = MaterialTheme.typography.titleMedium)
+            when {
+                loading -> ContentState(LocalizationManager.t("loading_dashboard"), loading = true)
+                failed -> ContentState(LocalizationManager.t("error_load_dashboard"), error = true, onRetry = { retry++ })
+                else -> {
+                    @Composable fun Regions(modifier: Modifier) {
+                        Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (canOpen) {
+                                WorkspaceFilterChip(selected = region == null, onClick = { region = null },
+                                    label = { Text("${LocalizationManager.t("all")}: ${rows.size}") })
+                                rows.groupingBy { it.region }.eachCount().toSortedMap().forEach { (key, count) ->
+                                    WorkspaceFilterChip(selected = region == key, onClick = { region = key },
+                                        label = { Text("${localizedUkraineRegion(key)}: $count") })
+                                }
+                            }
+                        }
+                    }
+                    @Composable fun Reports(modifier: Modifier) {
+                        Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (ordered.isEmpty()) Text(LocalizationManager.t("no_search_results"))
+                            ordered.drop(current * 5).take(5).forEach { row ->
+                                WorkspaceOutlinedButton(onClick = { onOpen(row.report.uuid) }, enabled = canOpen, modifier = Modifier.fillMaxWidth()) {
+                                    Column(Modifier.fillMaxWidth()) {
+                                        Text("${row.code.ifBlank { row.report.inspectionCode }} · ${row.report.inspectionDate.toOmsDate()}")
+                                        row.report.summary?.takeIf(String::isNotBlank)?.let { Text(it, maxLines = 2, style = MaterialTheme.typography.bodySmall) }
+                                    }
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                PageArrow(forward = false, enabled = current > 0) { page = current - 1 }
+                                Text("${current + 1} / $pages · ${ordered.size}")
+                                PageArrow(forward = true, enabled = current < pages - 1) { page = current + 1 }
+                            }
+                        }
+                    }
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        if (maxWidth >= 720.dp) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Regions(Modifier.width(230.dp)); Reports(Modifier.weight(1f))
+                        } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Regions(Modifier.fillMaxWidth()); Reports(Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

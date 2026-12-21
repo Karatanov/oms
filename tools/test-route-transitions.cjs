@@ -156,12 +156,12 @@ const origin = 'http://127.0.0.1:18088';
     assert.ok(releaseAnalytics, 'Analytics request should still be pending when the registry is ready');
     releaseAnalytics();
 
-    let releasePhotos;
+    let releaseReports;
     let releaseOverview;
     let overviewRequested;
     const overviewRequestStarted = new Promise(resolve => { overviewRequested = resolve; });
-    let photoRequested;
-    const photoRequestStarted = new Promise(resolve => { photoRequested = resolve; });
+    let reportsRequested;
+    const reportsRequestStarted = new Promise(resolve => { reportsRequested = resolve; });
     const awaitRequest = async (request, name) => {
       let timer;
       try {
@@ -174,25 +174,26 @@ const origin = 'http://127.0.0.1:18088';
       await new Promise(resolve => { releaseOverview = resolve; pendingResponses.push(resolve); overviewRequested(); });
       await route.fulfill({
       contentType: 'application/json', body: JSON.stringify({ recentInspections: [
-        { uuid: 'pending-photo', inspectionCode: 'PHOTO-TEST', inspectionDate: '2026-09-01', status: 'draft' }
+        { uuid: 'pending-report', inspectionCode: 'REPORT-TEST', inspectionDate: '2026-09-01', status: 'draft' }
       ] })
       }).catch(() => {});
     });
-    await page.route('**/api/v1/inspection-reports/pending-photo/photos**', async route => {
-      await new Promise(resolve => { releasePhotos = resolve; pendingResponses.push(resolve); photoRequested(); });
+    await page.route('**/api/v1/inspection-reports', async route => {
+      await new Promise(resolve => { releaseReports = resolve; pendingResponses.push(resolve); reportsRequested(); });
       await route.fulfill({ contentType: 'application/json', body: '[]' }).catch(() => {});
     });
     await navigate('dashboard'); await ready('Dashboard');
-    // Dashboard is usable before either overview data or its photos arrive.
+    // Dashboard stays usable while the independent report metadata is pending.
     // Await request events, not arbitrary delays or the old readiness timing.
     await awaitRequest(overviewRequestStarted, 'overview');
     assert.ok(releaseOverview, 'Dashboard must render while overview is pending');
     releaseOverview();
-    await awaitRequest(photoRequestStarted, 'photos');
+    await page.keyboard.press('End'); // Compose the report card even on a short viewport.
+    await awaitRequest(reportsRequestStarted, 'report list');
     await ready('Dashboard');
-    assert.ok(releasePhotos, 'Dashboard must render without waiting for photos');
+    assert.ok(releaseReports, 'Dashboard must render without waiting for report metadata');
     assert.equal(await page.locator('#oms-loading-overlay.visible').count(), 0);
-    releasePhotos();
+    releaseReports();
     assert.deepEqual(errors, []);
     console.log('PASS actual Compose routes: slow/error/retry/race/history/fast/local loading');
   } catch (error) {

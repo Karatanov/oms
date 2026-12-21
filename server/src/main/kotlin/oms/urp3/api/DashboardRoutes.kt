@@ -20,6 +20,51 @@ import oms.urp3.dto.DashboardNationalSummaryResponse
 import java.time.ZoneOffset
 
 fun Route.dashboardRoutes() {
+    get("/api/v1/dashboard/export-pdf") {
+        call.requireRole("ADMIN", "PROJECT_MANAGER", "INSPECTOR", "VIEWER", "GUEST") ?: return@get
+        val rawTranche = call.request.queryParameters["tranche"]
+        val tranche = rawTranche?.toIntOrNull()
+        if (rawTranche != null && (tranche == null || tranche !in 1..2)) {
+            call.respond(io.ktor.http.HttpStatusCode.BadRequest); return@get
+        }
+        val en = call.request.queryParameters["lang"] == "en"
+        fun label(uk: String, eng: String) = if (en) eng else uk
+        fun amount(value: Long?) = value?.let { java.math.BigDecimal.valueOf(it, 2).toPlainString() } ?: "—"
+        val bytes = withContext(Dispatchers.IO) {
+            val data = AppContainer.dashboardService.getOverview(null, tranche)
+            val summary = data.nationalSummary
+            val sections = listOf(
+                oms.urp3.service.DashboardPdfExportService.Section(label("Головна панель", "Dashboard"), listOf(label("Показник", "Indicator"), label("Значення", "Value")), listOf(
+                    listOf(label("Субпроєкти", "Subprojects"), summary.subprojectsCount.toString()),
+                    listOf(label("Області", "Oblasts"), summary.regionsCount.toString()),
+                    listOf(label("Громади", "Communities"), summary.municipalitiesCount.toString()),
+                    listOf(label("Населені пункти", "Settlements"), summary.settlementsCount.toString()),
+                    listOf(label("Затверджене фінансування, грн", "Approved financing, UAH"), summary.approvedFundingUah.toString()),
+                    listOf(label("Підписані контракти", "Signed contracts"), summary.signedContractsCount.toString()),
+                    listOf(label("Загальна вартість підписаних контрактів, грн", "Total signed contract value, UAH"), summary.signedContractsAmountUah.toString()),
+                    listOf(label("Накопичено сплачено за послуги, грн", "Cumulative service payments, UAH"), amount(summary.servicesPaidUahCents))
+                )),
+                oms.urp3.service.DashboardPdfExportService.Section(label("Структура фінансування за областями", "Financing structure by oblast"),
+                    listOf(label("Область", "Oblast"), label("Загальна вартість, грн", "Total cost, UAH"), label("Без місцевого співфінансування, грн", "Excluding local co-financing, UAH"), label("Місцеве співфінансування, грн", "Local co-financing, UAH")),
+                    data.regionalInvestment.map { row -> listOf(if (en) oms.urp3.ukraineRegionNames.firstOrNull { it.ukrainianName == row.region }?.englishName ?: row.region else row.region,
+                        amount(row.total), amount(row.eib), amount(row.local)) }),
+                oms.urp3.service.DashboardPdfExportService.Section(label("Виконання субпроєктів", "Subproject completion"), listOf(label("Код субпроєкту", "Subproject code"), "%"),
+                    data.subprojectProgress.map { listOf(it.code, if (it.hasCompleteAmounts) it.completionPct.toString() else "—") }),
+                oms.urp3.service.DashboardPdfExportService.Section(label("Сплачені кошти за договорами (частка ЄІБ)", "Contract payments (EIB share)"),
+                    listOf(label("Код субпроєкту", "Subproject code"), label("Сплачено, грн", "Paid, UAH"), label("Вартість без місцевого співфінансування, грн", "Eligible cost, UAH"), "%"),
+                    data.subprojectPaymentProgress.map { listOf(it.code, it.paidAmountUah?.toString() ?: "—", it.eligibleContractValueUah?.toString() ?: "—", it.paymentPct?.toString() ?: "—") }),
+                oms.urp3.service.DashboardPdfExportService.Section(label("Статус закупівель", "Procurement status"), listOf(label("Статус", "Status"), label("Кількість", "Count")),
+                    data.procurementStatusCounts.map { listOf(if (en) it.label.substringAfter('/').trim() else it.label.substringBefore('/').trim(), it.value.toString()) }),
+                oms.urp3.service.DashboardPdfExportService.Section(label("Щомісячні виплати", "Monthly payments"), listOf(label("Місяць", "Month"), "UAH", "EUR"),
+                    data.monthlyActPayments.map { listOf(it.month, amount(it.amountUahCents), if (it.hasCompleteEurAmounts) amount(it.amountEurCents) else "—") }),
+                oms.urp3.service.DashboardPdfExportService.Section(label("Підписані контракти за типом", "Signed contracts by type"), listOf(label("Тип", "Type"), label("Кількість", "Count"), "UAH"),
+                    data.signedContractsByType.map { listOf(label(when(it.type) { "works" -> "Роботи"; "technical_supervision" -> "Технічний нагляд"; "engineer_consultant" -> "Інженер-консультант"; else -> it.type }, it.type.replace('_', ' ')), it.contractsCount.toString(), it.contractAmountUah.toString()) })
+            )
+            oms.urp3.service.DashboardPdfExportService().export(en, tranche, sections)
+        }
+        call.response.header(io.ktor.http.HttpHeaders.ContentDisposition, "attachment; filename=oms-dashboard.pdf")
+        call.respondBytes(bytes, io.ktor.http.ContentType.Application.Pdf)
+    }
     get("/api/v1/dashboard/overview") {
         val session = call.requireRole("ADMIN", "PROJECT_MANAGER", "INSPECTOR", "VIEWER", "GUEST") ?: return@get
         val trancheNumber = call.request.queryParameters["tranche"]?.toIntOrNull()?.takeIf { it in 1..2 }
@@ -41,6 +86,7 @@ fun Route.dashboardRoutes() {
                     )
                 },
                 procurementStatusCounts = overview.procurementStatusCounts.map { DashboardMetricResponse(it.label, it.value, it.subprojectCodes) },
+                regionalInvestment = overview.regionalInvestment.map { oms.urp3.dto.DashboardRegionalInvestmentResponse(it.region, it.total, it.eib, it.local) },
                 signedContractsByType = overview.signedContractsByType.map {
                     DashboardContractTypeMetricResponse(it.type, it.contractsCount, it.contractAmountUah)
                 },

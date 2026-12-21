@@ -5,6 +5,12 @@ import oms.data.WorkspaceBrand
 object Strings {
 
     val uk = mapOf(
+        "dashboard_latest_reports" to "Останні інспекційні звіти",
+        "admin_traffic_title" to "Входи та відвідування за останні 30 днів",
+        "admin_traffic_refresh" to "Оновити журнал",
+        "admin_traffic_hint" to "Локальний журнал: дата · користувач · подія · IP підключення · країна · VPN. Показано останні 100 подій. За проксі IP може належати проксі-серверу. Країна й VPN не визначаються без перевіреного джерела. Анонімні відвідування сторінки входу не враховуються.",
+        "admin_workspace_visits" to "Відкриття робочого простору",
+        "admin_successful_logins" to "Успішні входи",
         "admin_roles_loading" to "Завантаження ролей…",
         "admin_roles_failed" to "Не вдалося завантажити ролі.",
         "admin_roles_empty" to "Немає доступних ролей.",
@@ -1056,6 +1062,12 @@ object Strings {
     )
 
     val en = mapOf(
+        "dashboard_latest_reports" to "Latest inspection reports",
+        "admin_traffic_title" to "Logins and workspace visits in the last 30 days",
+        "admin_traffic_refresh" to "Refresh log",
+        "admin_traffic_hint" to "Local log: date · user · event · connection IP · country · VPN. Latest 100 events shown. Behind a proxy, the IP may identify the proxy. Country and VPN remain unknown without a verified source. Anonymous login-page visits are not counted.",
+        "admin_workspace_visits" to "Workspace opens",
+        "admin_successful_logins" to "Successful logins",
         "admin_roles_loading" to "Loading roles…",
         "admin_roles_failed" to "Could not load roles.",
         "admin_roles_empty" to "No roles are available.",

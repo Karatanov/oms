@@ -33,7 +33,8 @@ data class DashboardOverviewResponse(
     val subprojectPaymentProgress: List<SubprojectPaymentProgressResponse> = emptyList(),
     val procurementStatusCounts: List<DashboardMetricResponse> = emptyList(),
     val signedContractsByType: List<DashboardContractTypeMetricResponse> = emptyList(),
-    val nationalSummary: DashboardNationalSummaryResponse? = null
+    val nationalSummary: DashboardNationalSummaryResponse? = null,
+    val regionalInvestment: List<DashboardRegionalInvestmentResponse> = emptyList()
 )
 
 @Serializable
@@ -71,6 +72,7 @@ data class MonthlyActPaymentResponse(
     val paymentPct: Double? = null
 )
 @Serializable data class DashboardMetricResponse(val label: String, val value: Long, val subprojectCodes: List<String> = emptyList())
+@Serializable data class DashboardRegionalInvestmentResponse(val region: String, val total: Long?, val eib: Long?, val local: Long?)
 @Serializable data class DashboardContractTypeMetricResponse(
     val type: String,
     val contractsCount: Long,

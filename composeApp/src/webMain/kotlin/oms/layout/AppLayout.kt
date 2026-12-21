@@ -40,6 +40,9 @@ import kotlin.js.JsName
 // 🔹 Відповідає spec 7.2 (Sidebar layout) :contentReference[oaicite:0]{index=0}
 @Composable
 fun AppLayout(appState: AppState) {
+    LaunchedEffect(appState.username, appState.roleCode) {
+        runCatching { oms.data.OmsApiClient.recordWorkspaceVisit() }
+    }
     // A select menu is hosted above the entire Compose tree.  If navigation
     // happens while one is open, its transparent dismiss layer would otherwise
     // remain over the new screen and make every control appear unresponsive.
@@ -142,7 +145,8 @@ fun AppLayout(appState: AppState) {
                     onOpenSubprojects = if (appState.roleCode == "GUEST") ({}) else appState::openSubprojects,
                     onOpenMap = appState::openMap,
                     onOpenFinancial = if (appState.roleCode == "GUEST") ({}) else appState::openFinancial,
-                    onOpenInspectionPreview = if (appState.roleCode == "GUEST") ({}) else appState::openInspectionPreview
+                    onOpenInspectionPreview = if (appState.roleCode == "GUEST") ({}) else appState::openInspectionPreview,
+                    canViewInspectionReports = appState.roleCode != "GUEST"
                 )
 
                 is Screen.Projects -> ProjectsScreen(

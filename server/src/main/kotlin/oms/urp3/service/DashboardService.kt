@@ -82,7 +82,8 @@ data class DashboardOverviewData(
     val subprojectPaymentProgress: List<DashboardSubprojectPaymentProgress>,
     val procurementStatusCounts: List<DashboardMetric>,
     val signedContractsByType: List<DashboardContractTypeMetric>,
-    val nationalSummary: DashboardNationalSummary
+    val nationalSummary: DashboardNationalSummary,
+    val regionalInvestment: List<DashboardRegionalInvestment> = emptyList()
 )
 
 /**
@@ -628,7 +629,9 @@ class DashboardService(
                     subprojectFor(inspection.projectId)?.let { projectsById[it]?.get(ProjectTable.siteNumber) }
                 )
             },
-            monthlyActPayments, subprojectFunding, subprojectProgress, subprojectPaymentProgress, procurementStatusCounts, signedContractsByType, nationalSummary
+            monthlyActPayments, subprojectFunding, subprojectProgress, subprojectPaymentProgress, procurementStatusCounts, signedContractsByType, nationalSummary,
+            dashboardRegionalInvestment(sourcedSnapshot?.items.orEmpty(), projects.filter { it[ProjectTable.projectType] == "subproject" }
+                .associate { it[ProjectTable.siteNumber].orEmpty() to it[ProjectTable.region].orEmpty() })
         )
         }
     }

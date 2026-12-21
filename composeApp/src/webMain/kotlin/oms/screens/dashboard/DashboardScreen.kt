@@ -54,7 +54,8 @@ fun DashboardScreen(
     onOpenSubprojects: (Int?) -> Unit = {},
     onOpenMap: (Int?) -> Unit = {},
     onOpenFinancial: (Int?) -> Unit = {},
-    onOpenInspectionPreview: (String) -> Unit = {}
+    onOpenInspectionPreview: (String) -> Unit = {},
+    canViewInspectionReports: Boolean = false
 ) {
     var dashboard by remember { mutableStateOf<ApiDashboardOverview?>(null) }
     var loading by remember { mutableStateOf(true) }
@@ -65,10 +66,6 @@ fun DashboardScreen(
     // render the charts' own updating state until the request completes.
     oms.navigation.ReportRouteReadiness(loading = false)
     var reload by remember { mutableStateOf(0) }
-    var latestPhotos by remember { mutableStateOf<List<ApiInspectionPhoto>?>(null) }
-    var latestPhotosLoading by remember { mutableStateOf(false) }
-    var latestPhotosFailed by remember { mutableStateOf(false) }
-    var photosReload by remember { mutableStateOf(0) }
     var chartOrientation by remember {
         val savedOrientation = runCatching { localStorage.getItem("oms.dashboard.chartOrientation") }.getOrNull()
         mutableStateOf(
@@ -101,35 +98,6 @@ fun DashboardScreen(
             loading = false
         }
     }
-    // The overview deliberately returns only a compact recent-inspections list.
-    // Keep navigation local to this list so browsing reports never re-fetches the
-    // complete dashboard or loses the currently selected dashboard filters.
-    val recentInspections = dashboard?.recentInspections
-        .orEmpty()
-        .sortedByDescending { it.inspectionDate }
-    var selectedInspectionUuid by remember(dashboard?.recentInspections) {
-        mutableStateOf<String?>(null)
-    }
-    val selectedInspectionIndex = recentInspections.indexOfFirst { it.uuid == selectedInspectionUuid }
-        .takeIf { it >= 0 }
-        ?: 0
-    val selectedInspection = recentInspections.getOrNull(selectedInspectionIndex)
-    LaunchedEffect(selectedInspection?.uuid, photosReload) {
-        latestPhotos = null
-        latestPhotosFailed = false
-        latestPhotosLoading = selectedInspection != null
-        try {
-            latestPhotos = selectedInspection?.let {
-                OmsApiClient.inspectionPhotos(it.uuid)
-            } ?: emptyList()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            latestPhotosFailed = true
-        } finally {
-            latestPhotosLoading = false
-        }
-    }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(state = scrollState, modifier = Modifier.fillMaxSize().onKeyEvent { event ->
             val viewport = scrollState.layoutInfo
@@ -146,7 +114,11 @@ fun DashboardScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 PageHeading(LocalizationManager.t("dashboard"), Icons.Default.Dashboard,
-                    LocalizationManager.t("portfolio_overview"))
+                    LocalizationManager.t("portfolio_overview")) {
+                    WorkspaceOutlinedButton(onClick = { openOmsDownload(OmsApiClient.dashboardPdfExportUrl(
+                        if (LocalizationManager.currentLanguage == oms.localization.Language.EN) "en" else "uk", trancheNumber)) },
+                        enabled = !loading && !error && dashboard != null) { Text(LocalizationManager.t("export_pdf")) }
+                }
             }
             item {
                 FlowRow(
@@ -199,8 +171,12 @@ fun DashboardScreen(
             else if (error) item { ContentState(LocalizationManager.t("error_load_dashboard"), error = true, onRetry = { reload++ }) }
             else {
                 item {
+                    RegionalInvestmentChart(dashboard?.regionalInvestment.orEmpty().map { RegionalInvestment(it.region, it.total, it.eib, it.local) },
+                        loading = false, failed = false, onRetry = { reload++ })
+                }
+                item {
                     AdaptiveChartRow(
-                        first = { FundingByOblastChart(dashboard?.subprojectFunding.orEmpty(), { onOpenProjectsByRegion(it, trancheNumber) }, chartOrientation) },
+                        first = { SubprojectCompletionChart(dashboard?.subprojectProgress.orEmpty(), chartOrientation) },
                         second = {
                             SubprojectEibPaymentChart(
                                 dashboard?.subprojectPaymentProgress.orEmpty(),
@@ -208,12 +184,6 @@ fun DashboardScreen(
                                 chartOrientation
                             )
                         }
-                    )
-                }
-                item {
-                    SubprojectCompletionChart(
-                        dashboard?.subprojectProgress.orEmpty(),
-                        chartOrientation
                     )
                 }
                 item {
@@ -252,28 +222,8 @@ fun DashboardScreen(
                     )
                 }
                 item {
-                    DashboardPhotoSlider(
-                        reportUuid = selectedInspection?.uuid,
-                        inspectionDate = selectedInspection?.inspectionDate,
-                        subprojectCode = selectedInspection?.subprojectCode,
-                        photos = latestPhotos,
-                        photosLoading = latestPhotosLoading,
-                        photosFailed = latestPhotosFailed,
-                        onRetryPhotos = { photosReload++ },
-                        hasNewerInspection = selectedInspectionIndex > 0,
-                        hasOlderInspection = selectedInspectionIndex < recentInspections.lastIndex,
-                        onOpenNewerInspection = {
-                            recentInspections.getOrNull(selectedInspectionIndex - 1)?.let {
-                                selectedInspectionUuid = it.uuid
-                            }
-                        },
-                        onOpenOlderInspection = {
-                            recentInspections.getOrNull(selectedInspectionIndex + 1)?.let {
-                                selectedInspectionUuid = it.uuid
-                            }
-                        },
-                        onOpenReport = onOpenInspectionPreview
-                    )
+                    DashboardInspectionList(trancheNumber, canViewInspectionReports,
+                        dashboard?.recentInspections.orEmpty(), onOpenInspectionPreview)
                 }
             }
         }

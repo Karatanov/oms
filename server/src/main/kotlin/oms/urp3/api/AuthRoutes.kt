@@ -55,6 +55,7 @@ fun Route.authRoutes() {
             )
 
             call.sessions.set(UserSession(user.id, user.role.code))
+            call.recordTraffic(user.id, "login_success")
 
             call.respond(
                 LoginResponse(

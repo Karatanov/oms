@@ -297,6 +297,12 @@ object OmsApiClient {
         return "$baseUrl/financials/export-table-pdf?${parameters.joinToString("&")}"
     }
 
+    fun dashboardPdfExportUrl(language: String, tranche: Int?): String = "$baseUrl/dashboard/export-pdf?lang=${language.encodeURLParameter()}" +
+        (tranche?.let { "&tranche=$it" } ?: "")
+
+    suspend fun recordWorkspaceVisit() { client.post("$baseUrl/visits") }
+    suspend fun trafficStats(): ApiTrafficStats = client.get("$baseUrl/admin/traffic").body()
+
     suspend fun dashboard(trancheNumber: Int? = null): ApiDashboard = client.get("$baseUrl/dashboard") {
         trancheNumber?.let { parameter("tranche", it) }
     }.body()
@@ -941,7 +947,8 @@ data class ApiDashboardOverview(
     val subprojectPaymentProgress: List<ApiSubprojectPaymentProgress> = emptyList(),
     val procurementStatusCounts: List<ApiDashboardMetric> = emptyList(),
     val signedContractsByType: List<ApiDashboardContractTypeMetric> = emptyList(),
-    val nationalSummary: ApiDashboardNationalSummary? = null
+    val nationalSummary: ApiDashboardNationalSummary? = null,
+    val regionalInvestment: List<ApiDashboardRegionalInvestment> = emptyList()
 )
 
 private fun ApiDashboard.toOverview() = ApiDashboardOverview(
@@ -980,6 +987,10 @@ data class ApiMonthlyActPayment(val month: String, val amountEurCents: Long, val
     val hasCompleteAmounts: Boolean = true
 )
 @Serializable data class ApiDashboardMetric(val label: String, val value: Long, val subprojectCodes: List<String> = emptyList())
+@Serializable data class ApiDashboardRegionalInvestment(val region: String, val total: Long?, val eib: Long?, val local: Long?)
+@Serializable data class ApiTrafficEvent(val user: String?, val action: String, val ip: String?, val createdAt: String,
+    val country: String? = null, val vpn: Boolean? = null)
+@Serializable data class ApiTrafficStats(val visits: Long, val logins: Long, val events: List<ApiTrafficEvent>, val days: Int = 30)
 @Serializable data class ApiDashboardContractTypeMetric(
     val type: String,
     val contractsCount: Long,

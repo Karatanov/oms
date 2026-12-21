@@ -340,6 +340,7 @@ fun AdminScreen() {
             }
         }
         ActivitySection(activities, users, loading = activitiesLoading, loadFailed = activityLoadFailed, onRetry = ::refreshActivities)
+        AdminTrafficCard()
 
         Text(
             buildMarker,
