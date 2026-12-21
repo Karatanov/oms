@@ -165,6 +165,16 @@ fun FeedbackDialog(currentScreen: Screen, onDismiss: () -> Unit) {
                         oms.components.WorkspaceButton(onClick = dismiss, modifier = Modifier.align(Alignment.End).focusRequester(closeFocus)) { Text(t("close")) }
                     } else {
                         Text(t("feedback_hint"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (oms.data.WorkspaceBrand.legacySources) {
+                            SelectionContainer {
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text("Email: omsadmin@umitaf.eu", style = MaterialTheme.typography.bodyMedium)
+                                    Text("${t("feedback_phone_example")}: +380 00 000 00 00",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
                         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(t("feedback_page"), style = MaterialTheme.typography.labelLarge)
                             InlineOptionPicker(FeedbackOptions.pages, page, t("feedback_page"), { page = it },

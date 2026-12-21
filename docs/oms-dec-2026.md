@@ -1,0 +1,13 @@
+# OMS requests, 7–8 December 2026
+- [x] Login in both languages, including startup HTML — UR III / TA and OMS only.
+- [x] Sidebar brand opens Dashboard without icon. Renew route even on repeat selection.
+- [x] Procurement reset already clears search, tranche, oblast, subproject, type, method, status and chart month. Check visibility.
+- [x] Finance chart selection should scroll to payment register.
+- [x] Map legend bottom right. Other map changes await discussion.
+- [ ] Dashboard financing by oblast (UAH) from Finance, paid EIB next to completion.
+- [ ] Dashboard PDF download.
+- [ ] Latest inspection reports instead of photos, five per view, left oblast counts and filter.
+- [x] 16 December clarification — Spot Check PDFs are ordinary Documents attached directly to the subproject. Select Other and leave the optional part blank. No SIR import or template changes. See the Documents tab on the subproject.
+- [ ] When uploading, verify the SP codes against the target register. KM08_01, KM08_03, KS08_03, PL05A_03, ZP08_05. Upload only one copy of ZP08_05.
+- [ ] Admin-only recent logons and website visit statistics with IP, country and optional VPN indication. Prefer local storage, evaluate free options.
+- [x] OMS feedback form shows omsadmin@umitaf.eu and a placeholder phone marked as an example in Ukrainian and English. Replace the placeholder when a real number is supplied.
