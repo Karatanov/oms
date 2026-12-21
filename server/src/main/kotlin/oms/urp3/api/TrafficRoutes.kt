@@ -28,7 +28,7 @@ data class TrafficStatsResponse(val visits: Long, val logins: Long, val events: 
 
 /** Store connection metadata locally; never trust a caller-supplied forwarding/country header. */
 internal suspend fun ApplicationCall.recordTraffic(userId: Long, action: String) {
-    val ip = TrafficClientAddresses.resolve(request.local.remoteHost, request.headers["X-Forwarded-For"])
+    val ip = TrafficClientAddresses.resolve(request.local.remoteHost, request.headers.getAll("X-Forwarded-For")?.joinToString(","))
     withContext(Dispatchers.IO) {
         runCatching { AppContainer.auditLogService.record(userId.takeIf { it > 0 }, action, "website", 0L, ipAddress = ip) }
             .onFailure { application.log.warn("Could not persist website traffic metadata", it) }

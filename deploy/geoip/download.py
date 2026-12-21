@@ -33,6 +33,7 @@ def install(source, destination, archive=None):
         temporary = Path(output.name)
         output.write(database)
     try:
+        os.chmod(temporary, 0o644)  # Public country data must also be readable by a non-root runtime.
         os.replace(temporary, destination)
     finally:
         temporary.unlink(missing_ok=True)

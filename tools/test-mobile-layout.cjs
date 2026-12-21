@@ -56,14 +56,21 @@ const origin = 'http://127.0.0.1:18088';
           const control = page.locator('#' + id);
           const deadline = Date.now() + 10000;
           let previous;
+          let unchangedSince = 0;
           while (Date.now() < deadline) {
             const rect = await control.boundingBox({ timeout: 10000 });
             if (rect && rect.width > 0 && rect.height > 0 &&
                 previous && rect.x === previous.x && rect.y === previous.y &&
                 rect.width === previous.width && rect.height === previous.height) {
-              await page.mouse.click(rect.x + rect.width / 2, rect.y + rect.height / 2);
-              return;
-            }
+              // On short landscape drawers, BringIntoView animates the active
+              // Map row after opening. Two equal frames can precede that scroll;
+              // wait for genuinely settled bounds before tapping a real target.
+              unchangedSince ||= Date.now();
+              if (Date.now() - unchangedSince >= 1000) {
+                await page.mouse.click(rect.x + rect.width / 2, rect.y + rect.height / 2);
+                return;
+              }
+            } else unchangedSince = 0;
             previous = rect;
             await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
           }

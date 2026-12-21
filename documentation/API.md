@@ -8,6 +8,17 @@ No API schema or authorization change is needed for the regional investment char
 
 The API base is `/api/v1`; JSON is the default representation. `server/requests.http` contains development examples. There is no generated OpenAPI endpoint in Phase 1, so routes and DTOs in `server/src/main/kotlin/oms/urp3` are the code-level source of truth.
 
+## Local traffic country lookup
+
+`GET /admin/traffic?lang=uk|en` remains Administrator-only and `no-store`.
+`events[].country` is a localized country estimate obtained from the locally
+packaged DB-IP Country Lite database, not a remote lookup; private or unknown
+addresses remain null. `geoipAvailable` and `geoipBuildDate` describe the loaded
+database. `events[].vpn` remains null: country data do not detect VPN usage.
+`POST /visits` stores authenticated workspace opens, resolving forwarded client
+addresses only from configured trusted proxy peers. Historical proxy IPs are
+not reconstructed. See `deploy/vps/README.md` for trust and database updates.
+
 ## Procurement chart drill-down
 
 Dashboard overview procurement-status metrics include additive `subprojectCodes` metadata for the supporting unique subproject list. Codes are drawn from the same tranche-scoped procurement rows as the existing metric; no additional registry request is needed. Older responses without this field remain readable by the client. Procurement chart selection clears conflicting local table filters before showing the matching rows.
