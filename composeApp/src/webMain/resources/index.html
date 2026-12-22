@@ -38,6 +38,7 @@
     <link type="text/css" rel="stylesheet" href="styles.css?v=20261002-content-navigation">
     <script src="auth.js?v=20260925-safari"></script>
     <script src="chart-export.js?v=20261015-chart-png"></script>
+    <script src="map-regions.js?v=20261222"></script>
     <script src="startup.js?v=20261030-retry-cache-bust"></script>
     <script>
         // Values are replaced during the immutable production/Pages build.
@@ -516,7 +517,7 @@
             urp3MapLayerControl = L.control.layers({
                 [urp3MapLayerLabels.openStreetMap]: urp3MapBaseLayers.openStreetMap,
                 [urp3MapLayerLabels.satellite]: urp3MapBaseLayers.satellite
-            }, null, { position: "topright", collapsed: true });
+            }, window.omsRegionMap ? window.omsRegionMap.overlays(omsLanguage) : null, { position: "topright", collapsed: true });
             urp3MapLayerControl.addTo(urp3LeafletMap);
             const controlElement = urp3MapLayerControl.getContainer();
             if (controlElement) {
@@ -584,6 +585,7 @@
             );
             urp3MapBaseLayers = { openStreetMap: openStreetMapLayer, satellite: satelliteLayer };
             openStreetMapLayer.addTo(urp3LeafletMap);
+            if (window.omsRegionMap) window.omsRegionMap.attach(urp3LeafletMap, () => omsLanguage);
             refreshLeafletLayerControl();
 
             urp3MarkersLayer = L.markerClusterGroup({
@@ -1713,6 +1715,7 @@
             urp3MarkersLayer.clearLayers();
 
             const projects = JSON.parse(projectsJson);
+            if (window.omsRegionMap) window.omsRegionMap.update(projects);
             const legend = urp3LeafletMap.getContainer().querySelector(".oms-status-legend");
             if (legend) {
                 legend.replaceChildren();
@@ -1736,14 +1739,10 @@
             }
 
             const markerBounds = [];
-            const coordinateUsage = new Map();
             projects.forEach(project => {
                 const lat = project.latitude;
                 const lng = project.longitude;
                 const color = project.statusColor;
-                const coordinateKey = `${lat.toFixed(6)},${lng.toFixed(6)}`;
-                const duplicateIndex = coordinateUsage.get(coordinateKey) || 0;
-                coordinateUsage.set(coordinateKey, duplicateIndex + 1);
 
                 // User-provided names must be text, never interpreted as HTML.
                 const popupHtml = document.createElement("div");
@@ -1783,15 +1782,16 @@
                 open.textContent = omsText("details");
                 open.onclick = () => urp3OnProjectClick && urp3OnProjectClick(project.id);
                 popupHtml.append(name, subprojectCode, region, beneficiary, projectCost, financingAmount, financingDisbursed, status, open);
+                if (project.locationWarning) {
+                    const warning = document.createElement("p");
+                    warning.className = "oms-map-location-warning";
+                    warning.textContent = project.locationWarning;
+                    popupHtml.insertBefore(warning, open);
+                }
 
-                // Several facilities may share one postal address. Spread only
-                // overlapping markers visually; their persisted GPS data remains exact.
-                const radius = duplicateIndex === 0 ? 0 : 0.00018 * (1 + Math.floor((duplicateIndex - 1) / 6));
-                const angle = duplicateIndex * (Math.PI * 2 / 6);
-                const coordinates = [
-                    lat + radius * Math.sin(angle),
-                    lng + (radius * Math.cos(angle) / Math.cos(lat * Math.PI / 180))
-                ];
+                // Preserve the supplied location. MarkerCluster's spiderfy
+                // separates coincident facilities without inventing GPS offsets.
+                const coordinates = [lat, lng];
                 markerBounds.push(coordinates);
                 L.marker(coordinates, {
                     icon: L.divIcon({

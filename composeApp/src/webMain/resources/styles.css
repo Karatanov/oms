@@ -320,7 +320,6 @@ button {
 #map-host .leaflet-tile,
 #map-host .leaflet-marker-icon,
 #map-host .leaflet-marker-shadow,
-#map-host .leaflet-control,
 #map-host .leaflet-top,
 #map-host .leaflet-bottom {
     position: absolute;
@@ -343,7 +342,8 @@ button {
 #map-host .leaflet-bottom { bottom: 0; }
 #map-host .leaflet-left { left: 0; }
 #map-host .leaflet-right { right: 0; }
-#map-host .leaflet-control { pointer-events: auto; }
+#map-host .leaflet-control { position: relative; float: left; clear: both; pointer-events: auto; }
+#map-host .leaflet-right .leaflet-control { float: right; }
 #map-host .leaflet-top .leaflet-control { margin-top: 10px; }
 #map-host .leaflet-bottom .leaflet-control { margin-bottom: 10px; }
 #map-host .leaflet-left .leaflet-control { margin-left: 10px; }
@@ -396,6 +396,9 @@ button {
 }
 .oms-map-preview { min-width: 0; max-width: 340px; color: #20313c; line-height: 1.5; }
 .oms-map-preview p { margin: 8px 0; color: #536571; }
+.oms-map-preview .oms-map-location-warning { color: #845600; background: #fff5d6; padding: 6px 8px; border-radius: 6px; }
+.oms-map-geometry-retry { background: white; color: #17374a; border: 1px solid #b8cbd4; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+.oms-map-spending-label { font-weight: 700; font-size: 11px; padding: 2px 5px; }
 .oms-map-status-badge { display: inline-block; padding: 3px 7px; border-radius: 4px; font-size: .82rem; font-weight: 500; line-height: 1.2; }
 .oms-map-preview button { width: 100%; padding: 10px 12px; border: 0; border-radius: 6px; background: #278DAD; color: white; font: inherit; cursor: pointer; }
 

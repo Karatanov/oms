@@ -1540,7 +1540,8 @@ private fun PaymentMonitoringCard(
                                 .replace("{total}", rows.size.toString()),
                         onPage = { page = it.coerceIn(0, pageCount - 1) })
                 }
-                Box(Modifier.fillMaxWidth().onGloballyPositioned { onRegisterPosition(it.positionInRoot().y) }) {
+                Column(Modifier.fillMaxWidth().onGloballyPositioned { onRegisterPosition(it.positionInRoot().y) },
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     PaymentMonitoringTransactionTable(scopePaymentTransactions(snapshot.transactions, projects, context), selectedMonth, codeQuery,
                         title = paymentMonitoringTitle(context.copy(month = selectedMonth ?: context.month), projects, codeQuery, includePeriod = true),
                         resetRevision = resetRevision)

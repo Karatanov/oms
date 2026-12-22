@@ -367,11 +367,11 @@ fun ProcurementScreen(
                         Text(LocalizationManager.t("export_pdf"))
                     }
                     if (maxWidth >= 1000.dp) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        SearchField(Modifier.weight(1f).widthIn(min = 280.dp)); ExportPdf(); Pagination()
+                        SearchField(Modifier.weight(1f).widthIn(min = 280.dp)); ProcurementResetFiltersButton(hasActiveFilters, ::resetFilters); ExportPdf(); Pagination()
                     } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SearchField(Modifier.fillMaxWidth())
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)) { ExportPdf(); Pagination() }
+                            verticalArrangement = Arrangement.spacedBy(4.dp)) { ProcurementResetFiltersButton(hasActiveFilters, ::resetFilters); ExportPdf(); Pagination() }
                     }
                 }
                 signedContractMonthFilter?.let { month ->
@@ -386,7 +386,6 @@ fun ProcurementScreen(
                     ProcurementTable(
                         pageRecords, records.orEmpty(), trancheFilter, { trancheFilter = it }, oblastFilter, { oblastFilter = it }, subprojectFilter, { subprojectFilter = it },
                         contractTypeFilter, { contractTypeFilter = it }, procurementMethodFilter, { procurementMethodFilter = it }, statusFilter, { statusFilter = it },
-                        hasActiveFilters, ::resetFilters,
                         contentScrollState, sortColumnIndex, sortAscending, ::selectSort
                     )
                 }
@@ -539,8 +538,6 @@ private fun ProcurementTable(
     onProcurementMethodChange: (String?) -> Unit,
     statusFilter: String?,
     onStatusChange: (String?) -> Unit,
-    canResetFilters: Boolean,
-    onResetFilters: () -> Unit,
     pageScrollState: ScrollState,
     sortColumnIndex: Int,
     sortAscending: Boolean,
@@ -569,8 +566,7 @@ private fun ProcurementTable(
             },
             header = {
                 ProcurementFilters(allRecords, trancheFilter, onTrancheChange, oblastFilter, onOblastChange, subprojectFilter, onSubprojectChange,
-                    contractTypeFilter, onContractTypeChange, procurementMethodFilter, onProcurementMethodChange, statusFilter, onStatusChange,
-                    canResetFilters, onResetFilters)
+                    contractTypeFilter, onContractTypeChange, procurementMethodFilter, onProcurementMethodChange, statusFilter, onStatusChange)
                 ProcurementRow(procurementTableHeaderLabels(), isHeader = true,
                     sortColumnIndex = sortColumnIndex, sortAscending = sortAscending, onSort = onSort)
                 HorizontalDivider()
@@ -667,9 +663,7 @@ private fun ProcurementFilters(
     procurementMethodFilter: String?,
     onProcurementMethodChange: (String?) -> Unit,
     statusFilter: String?,
-    onStatusChange: (String?) -> Unit,
-    canResetFilters: Boolean,
-    onResetFilters: () -> Unit
+    onStatusChange: (String?) -> Unit
 ) {
     Row(
         Modifier.width(procurementTableWidth).height(procurementFilterHeight).padding(vertical = 2.dp),
@@ -696,10 +690,6 @@ private fun ProcurementFilters(
                         itemLabel = { if (it == 8 || it == 1) LocalizationManager.t("tranche_a") else if (it == 9 || it == 2) LocalizationManager.t("tranche_b") else it.toString() },
                         clearLabel = LocalizationManager.t("all"), onClear = { onTrancheChange(null) }
                     )
-                    // Keep the reset action over the Subproject name column:
-                    // it stays close to filtering controls without competing
-                    // with the key subproject-code selector on the left.
-                    3 -> ProcurementResetFiltersButton(canResetFilters, onResetFilters)
                     5 -> InlineOptionPicker(
                         records.mapNotNull { it.procurementMethod?.takeIf(String::isNotBlank) }.distinct().sorted(),
                         procurementMethodFilter, LocalizationManager.t("proc_method"), onProcurementMethodChange,

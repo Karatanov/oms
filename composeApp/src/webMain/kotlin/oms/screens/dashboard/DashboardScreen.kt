@@ -171,8 +171,11 @@ fun DashboardScreen(
             else if (error) item { ContentState(LocalizationManager.t("error_load_dashboard"), error = true, onRetry = { reload++ }) }
             else {
                 item {
-                    RegionalInvestmentChart(dashboard?.regionalInvestment.orEmpty().map { RegionalInvestment(it.region, it.total, it.eib, it.local) },
-                        loading = false, failed = false, onRetry = { reload++ })
+                    AdaptiveChartRow(
+                        first = { FundingByOblastChart(dashboard?.subprojectFunding.orEmpty(), { onOpenProjectsByRegion(it, trancheNumber) }, chartOrientation) },
+                        second = { RegionalInvestmentChart(dashboard?.regionalInvestment.orEmpty().map { RegionalInvestment(it.region, it.total, it.eib, it.local) },
+                            loading = false, failed = false, onRetry = { reload++ }) }
+                    )
                 }
                 item {
                     AdaptiveChartRow(

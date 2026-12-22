@@ -22,6 +22,8 @@ jobs:
         run: node --test tools/test-priority-chip-colors.cjs
       - name: Native chart label collation (offline)
         run: node --test tools/test-chart-collation.cjs
+      - name: Regional map data and workspace layout regressions (offline)
+        run: node --test tools/test-map-regions.cjs
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -51,7 +53,7 @@ jobs:
 
       - name: Install isolated browser test tools
         run: |
-          npm install --prefix build/date-picker-test playwright@1.63.0
+          npm install --prefix build/date-picker-test playwright@1.63.0 leaflet@1.9.4
           # The browser cache contains executables, not the shared libraries
           # required by WebKit on a fresh GitHub runner. Keep --with-deps so
           # the Safari-compatible test actually starts; cached binaries still
@@ -59,6 +61,8 @@ jobs:
           build/date-picker-test/node_modules/.bin/playwright install --with-deps chromium webkit firefox
       - name: Date overlay in Chromium and WebKit
         run: node tools/test-date-picker.cjs
+      - name: Regional map and legend in Chromium
+        run: node tools/test-map-regions-browser.cjs
       - name: Chart collation in Chromium WebKit and Firefox
         run: node tools/test-chart-collation-browsers.cjs
       - name: Cookie-free authentication in Chromium, WebKit and Firefox

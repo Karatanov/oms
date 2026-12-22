@@ -8,6 +8,7 @@ import oms.model.ProjectStatus
 import oms.model.localizedName
 import oms.model.localizedBeneficiary
 import oms.components.localizedUkraineRegion
+import oms.components.canonicalUkraineRegion
 import oms.components.formatGroupedNumber
 import kotlin.js.JsName
 import kotlin.math.abs
@@ -91,6 +92,10 @@ private fun List<Project>.toLeafletJson(allProjects: List<Project>): String {
                   "id": "${project.id.escapeJson()}",
                   "name": "${project.localizedName().escapeJson()}",
                   "region": "${localizedUkraineRegion(project.region).escapeJson()}",
+                  "regionKey": "${canonicalUkraineRegion(project.region).escapeJson()}",
+                  "parentId": "${project.parentProjectUuid.orEmpty().escapeJson()}",
+                  "disbursedEurCents": ${project.financingDisbursedEurCents},
+                  "locationWarning": "${project.mapLocationWarning().escapeJson()}",
                   "regionLabel": "${LocalizationManager.t("region").escapeJson()}",
                   "subprojectCode": "${project.subprojectCode().orEmpty().escapeJson()}",
                   "subprojectCodeLabel": "${LocalizationManager.t("subproject_code").escapeJson()}",
@@ -126,6 +131,13 @@ private fun Project.mapFinancingAmount(): String =
 
 private fun Project.mapFinancingDisbursed(): String =
     financingDisbursedEurCents?.let { formatMapMoney((it / 100.0).toString(), "EUR") } ?: "—"
+
+private fun Project.mapLocationWarning(): String {
+    // The source geocoder resolved KM08_05 only to Krasyliv (settlement), not
+    // the boiler-house site. Do not keep this warning after an actual GPS edit.
+    val cityOnly = siteNumber == "KM08_05" && abs(latitude - 49.6544431) < 0.000001 && abs(longitude - 26.9709084) < 0.000001
+    return if (cityOnly) LocalizationManager.t("map_location_settlement") else ""
+}
 
 private fun formatMapMoney(raw: String, currency: String): String {
     val label = LocalizationManager.currencyLabel(currency)

@@ -50,7 +50,7 @@ internal fun DashboardInspectionList(tranche: Int?, canOpen: Boolean, fallback: 
     val pages = ((ordered.size + 4) / 5).coerceAtLeast(1)
     val current = page.coerceIn(0, pages - 1)
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(LocalizationManager.t("dashboard_latest_reports"), style = MaterialTheme.typography.titleMedium)
             when {
                 loading -> ContentState(LocalizationManager.t("loading_dashboard"), loading = true)
@@ -69,20 +69,19 @@ internal fun DashboardInspectionList(tranche: Int?, canOpen: Boolean, fallback: 
                         }
                     }
                     @Composable fun Reports(modifier: Modifier) {
-                        Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             if (ordered.isEmpty()) Text(LocalizationManager.t("no_search_results"))
                             ordered.drop(current * 5).take(5).forEach { row ->
-                                WorkspaceOutlinedButton(onClick = { onOpen(row.report.uuid) }, enabled = canOpen, modifier = Modifier.fillMaxWidth()) {
-                                    Column(Modifier.fillMaxWidth()) {
-                                        Text("${row.code.ifBlank { row.report.inspectionCode }} · ${row.report.inspectionDate.toOmsDate()}")
-                                        row.report.summary?.takeIf(String::isNotBlank)?.let { Text(it, maxLines = 2, style = MaterialTheme.typography.bodySmall) }
-                                    }
+                                WorkspaceTextButton(onClick = { onOpen(row.report.uuid) }, enabled = canOpen,
+                                    modifier = Modifier.fillMaxWidth().height(32.dp), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) {
+                                    Text("${row.code.ifBlank { row.report.inspectionCode }} · ${row.report.inspectionDate.toOmsDate()}",
+                                        modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium)
                                 }
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                PageArrow(forward = false, enabled = current > 0) { page = current - 1 }
-                                Text("${current + 1} / $pages · ${ordered.size}")
-                                PageArrow(forward = true, enabled = current < pages - 1) { page = current + 1 }
+                            if (pages > 1) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                WorkspaceTextButton(onClick = { page = current - 1 }, enabled = current > 0) { Text(LocalizationManager.t("previous_page")) }
+                                Text("${current + 1} / $pages", style = MaterialTheme.typography.labelSmall)
+                                WorkspaceTextButton(onClick = { page = current + 1 }, enabled = current < pages - 1) { Text(LocalizationManager.t("next_page")) }
                             }
                         }
                     }
