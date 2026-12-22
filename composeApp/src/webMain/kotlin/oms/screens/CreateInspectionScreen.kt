@@ -367,7 +367,7 @@ fun CreateInspectionScreen(
 
         if (!isManualEdit) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             oms.components.WorkspaceFilterChip(entryMode == "manual", { entryMode = "manual"; errorMessage = null }, label = { Text(LocalizationManager.t("manual_sir_entry")) }, modifier = Modifier.buttonHandCursor())
-            oms.components.WorkspaceFilterChip(entryMode == "import", { entryMode = "import"; errorMessage = null }, label = { Text(LocalizationManager.t("import_sir_xlsx")) }, modifier = Modifier.buttonHandCursor())
+            oms.components.WorkspaceFilterChip(entryMode == "import", { entryMode = "import"; errorMessage = null }, label = { Text(LocalizationManager.t("upload_inspection_source")) }, modifier = Modifier.buttonHandCursor())
         }
 
         if (rejectedReason != null) {
@@ -554,7 +554,7 @@ fun CreateInspectionScreen(
                     }
                 }
             }) {
-                Text(LocalizationManager.t("upload_xls"))
+                Text(LocalizationManager.t("upload_inspection_source"))
             }
 
             oms.components.WorkspaceButton(

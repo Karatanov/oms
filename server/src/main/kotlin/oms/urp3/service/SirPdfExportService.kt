@@ -24,9 +24,10 @@ class SirPdfExportService(
         val file = reportFileService.getFile(report.id)
             ?: throw IllegalArgumentException("Original SIR file not found.")
         val extension = file.originalName.substringAfterLast('.', "").lowercase()
-        require(extension in setOf("xls", "xlsx")) { "Only XLS and XLSX SIR files can be exported as PDF." }
+        require(extension in setOf("xls", "xlsx", "pdf")) { "Unsupported inspection source format." }
         val source = reportFileService.resolveFile(file)
             ?: throw IllegalArgumentException("Original SIR file is unavailable.")
+        if (extension == "pdf") return ExportedSirPdf("${safeFileComponent(fileBaseName)}.pdf", Files.readAllBytes(source))
 
         val workDirectory = Files.createTempDirectory("oms-sir-pdf-")
         try {

@@ -106,7 +106,7 @@ fun Route.inspectionRoutes() {
                     // them lazily on the first edit/preview instead.
                     imported = withContext(Dispatchers.IO) {
                         AppContainer.inspectionReportFileService
-                            .import(project.id, name, part.contentType?.toString(), java.io.ByteArrayInputStream(bytes), session.userId)
+                            .import(project.id, name, part.contentType?.toString(), java.io.ByteArrayInputStream(bytes), session.userId, project.siteNumber)
                     }
                 }
                 part.dispose()
@@ -122,14 +122,21 @@ fun Route.inspectionRoutes() {
                     .healthSafetyObservations(report.id)
                     .map { ManualHseObservation(it.observation, it.answer, it.comment) }
             }
-            withContext(Dispatchers.IO) {
-                synchronizeManualHseFindings(report.id, importedHse)
+            if (AppContainer.inspectionReportFileService.getFile(report.id)?.originalName?.endsWith(".pdf", true) != true) {
+                withContext(Dispatchers.IO) { synchronizeManualHseFindings(report.id, importedHse) }
             }
             AppContainer.auditLogService.record(session.userId, "inspection_imported", "inspection_report", report.id)
             call.respond(HttpStatusCode.Created, report.toResponse())
         } catch (exception: IllegalArgumentException) {
             call.validationError(exception)
         }
+    }
+
+    get("/api/v1/inspection-reports/{reportUuid}/source-info") {
+        val report = call.findReport() ?: return@get
+        val file = AppContainer.inspectionReportFileService.getFile(report.id) ?: return@get call.notFound("Original report file not found.")
+        call.response.header(HttpHeaders.CacheControl, "no-store")
+        call.respond(InspectionReportPreviewResponse(file.originalName, emptyList()))
     }
 
     get("/api/v1/inspection-reports/{reportUuid}/source-file") {
@@ -342,6 +349,9 @@ fun Route.inspectionRoutes() {
                 ?: return@put call.notFound("Target project not found.")
             if (!call.requireProjectAccess(session, targetProject.uuid.toString())) return@put
             try {
+                require(AppContainer.inspectionReportFileService.getFile(report.id)?.originalName?.endsWith(".pdf", true) != true) {
+                    "PDF inspections are read-only and cannot be rewritten as SIR workbooks."
+                }
                 val moved = if (report.projectId == targetProject.id) report else {
                     AppContainer.inspectionReportService.moveToProject(report.uuid.toString(), targetProject.id)
                         ?: return@put call.notFound("Inspection report not found.")

@@ -703,7 +703,7 @@
         function openSirImportDialog(projectUuid, onComplete) {
             const input = document.createElement("input");
             input.type = "file";
-            input.accept = ".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            input.accept = ".pdf,.xls,.xlsx,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
             input.style.display = "none";
             document.body.appendChild(input);
             input.onchange = async () => {

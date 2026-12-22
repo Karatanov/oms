@@ -191,7 +191,7 @@ fun AppLayout(appState: AppState) {
                     }
                 }
 
-                is Screen.CreateInspection -> if (appState.roleCode in setOf("ADMIN", "PROJECT_MANAGER", "INSPECTOR") || target.viewingInspection) CreateInspectionScreen(
+                is Screen.CreateInspection -> if (appState.roleCode in setOf("ADMIN", "PROJECT_MANAGER", "INSPECTOR") || target.viewingInspection) InspectionSourceGate(target.inspectionUuid, { appState.navigate(Screen.Inspections) }) { CreateInspectionScreen(
                     onSaveDraft = { invalidateInspectionReportsScreenCache(); ifCurrent { appState.navigate(Screen.Inspections) } },
                     onSubmit = { invalidateInspectionReportsScreenCache(); ifCurrent { appState.navigate(Screen.Inspections) } },
                     onImportXls = { invalidateInspectionReportsScreenCache(); ifCurrent { appState.navigate(Screen.Inspections) } },
@@ -201,7 +201,7 @@ fun AppLayout(appState: AppState) {
                     canChangeReportStatus = appState.roleCode in setOf("ADMIN", "PROJECT_MANAGER"),
                     editingReportUuid = target.inspectionUuid,
                     readOnly = target.viewingInspection
-                )
+                ) }
 
                 is Screen.Map -> MapScreen(
                     requestedTrancheFilter = target.analyticsTranche,

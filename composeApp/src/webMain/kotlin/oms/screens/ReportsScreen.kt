@@ -554,7 +554,12 @@ private fun ReportPreviewDialog(report: ReportRow, onDismiss: () -> Unit) {
                 failed -> oms.components.ContentState(LocalizationManager.t("report_preview_failed"), error = true)
                 else -> {
                     val loaded = requireNotNull(preview)
-                    if (loaded.manual != null) {
+                    if (loaded.fileName.endsWith(".pdf", true)) {
+                        Text(LocalizationManager.t("inspection_pdf_readonly"))
+                        oms.components.WorkspaceOutlinedButton(onClick = {
+                            oms.data.openOmsDownload(OmsApiClient.inspectionReportPdfUrl(report.report.uuid))
+                        }) { Text(LocalizationManager.t("download_report_pdf")) }
+                    } else if (loaded.manual != null) {
                         ReadOnlySirReport(requireNotNull(loaded.manual), photos)
                     } else if (loaded.sheets.isEmpty()) {
                         Text(LocalizationManager.t("report_preview_empty"))

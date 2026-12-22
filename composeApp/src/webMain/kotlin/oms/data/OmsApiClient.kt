@@ -444,6 +444,11 @@ object OmsApiClient {
         }
     }
 
+    suspend fun inspectionSourceInfo(reportUuid: String): ApiInspectionReportPreview =
+        client.get("$baseUrl/inspection-reports/$reportUuid/source-info").body()
+
+    fun inspectionReportPdfUrl(reportUuid: String): String = "$baseUrl/inspection-reports/$reportUuid/export-pdf"
+
     suspend fun manualInspectionReport(reportUuid: String): ApiManualInspectionEditor =
         // Parsing an XLSX belongs to the report screen's inline loader. A
         // global blocking overlay here made every navigation button appear

@@ -8,6 +8,21 @@ No API schema or authorization change is needed for the regional investment char
 
 The API base is `/api/v1`; JSON is the default representation. `server/requests.http` contains development examples. There is no generated OpenAPI endpoint in Phase 1, so routes and DTOs in `server/src/main/kotlin/oms/urp3` are the code-level source of truth.
 
+## Native PDF inspection reports
+
+`POST /projects/{uuid}/inspection-reports/import` accepts existing XLS/XLSX SIRs
+and readable UNDP Spot Check / Regular Site Monitoring PDFs (20 MB maximum).
+PDFs must identify one subproject code matching the selected project and one
+visit date (`DD-MMM-YYYY`) on page one; filenames do not override source dates.
+Original bytes are retained in inspection-report file storage, not Documents.
+An identical PDF on the same project/date returns the existing inspection.
+PDF export returns original bytes, without Office conversion. Read-only viewing
+from the registry, Dashboard and subproject routes offers the original PDF;
+SIR form editing is blocked. HSE findings/structured SIR fields are not inferred.
+`GET /inspection-reports/{uuid}/source-info` returns protected lightweight source
+filename metadata without parsing the workbook; normal report access checks apply.
+New imports do not delete or replace historical inspections automatically.
+
 ## Local traffic country lookup
 
 `GET /admin/traffic?lang=uk|en` remains Administrator-only and `no-store`.

@@ -271,6 +271,7 @@ class InspectionReportFileService(
     /** Reads the fields of a generated manual SIR back from its workbook. */
     fun readManual(report: InspectionReport): CreateManualInspectionReportRequest {
         val source = getFile(report.id) ?: throw IllegalArgumentException("Original SIR file not found.")
+        require(!source.originalName.endsWith(".pdf", true)) { "PDF inspections are read-only. Download the original PDF to view the complete report." }
         val path = resolveFile(source) ?: throw IllegalArgumentException("Original SIR file is unavailable.")
         val key = cacheKey(report, source, path)
         synchronized(previewCache) { manualCache[key] }?.let { return it }
@@ -1023,8 +1024,11 @@ class InspectionReportFileService(
             sheet.getRow(headerRow - 1).getCell(index * 3).setCellValue(label)
         }
     }
-    fun import(projectId: Long, originalName: String, contentType: String?, input: java.io.InputStream, createdBy: Long): InspectionReport {
+    fun import(projectId: Long, originalName: String, contentType: String?, input: java.io.InputStream, createdBy: Long,
+        expectedSubprojectCode: String? = null): InspectionReport {
         val extension = originalName.substringAfterLast('.', "").lowercase()
+        if (extension == "pdf") return importPdf(projectId, originalName, input, createdBy,
+            requireNotNull(expectedSubprojectCode) { "Select a subproject for the PDF." })
         require(extension in setOf("xls", "xlsx")) { "Only XLS or XLSX inspection reports are supported." }
         val (storedName, date) = normalizedImportName(originalName)
         val report = reportService.createReport(projectId, date.toString(), "Imported SIR: $storedName", createdBy)
@@ -1048,6 +1052,38 @@ class InspectionReportFileService(
         } catch (exception: Exception) {
             runCatching { DurableFileStorage.delete(target.toString()) }
             throw exception
+        }
+    }
+
+    private fun importPdf(projectId: Long, originalName: String, input: java.io.InputStream, createdBy: Long, expectedCode: String): InspectionReport {
+        val safeName = originalName.replace(Regex("[\\r\\n\\u0000]"), "").trim()
+        require(safeName.length in 1..255 && safeName.substringAfterLast('.').equals("pdf", true)) { "Invalid PDF filename." }
+        val bytes = input.readNBytes(20_000_001)
+        val metadata = readPdfInspectionMetadata(bytes, expectedCode)
+        // A retry of the same file must not create a second inspection.
+        reportService.getProjectReports(projectId).filter { it.inspectionDate == metadata.date }.forEach { existing ->
+            val file = getFile(existing.id)
+            if (file?.originalName?.endsWith(".pdf", true) == true && file.fileSizeBytes == bytes.size.toLong()) {
+                val path = resolveFile(file)
+                if (path != null && Files.readAllBytes(path).contentEquals(bytes)) return existing
+            }
+        }
+        val directory = uploadDirectory("inspection-reports")
+        Files.createDirectories(directory)
+        val report = reportService.createReport(projectId, metadata.date.toString(),
+            "Imported PDF: ${metadata.title} · ${metadata.code} · ${metadata.date}", createdBy)
+        val target = directory.resolve("${report.uuid}.pdf")
+        try {
+            Files.write(target, bytes)
+            DurableFileStorage.persist(target)
+            fileRepository.create(InspectionReportFile(report.id, safeName, target.toString(), "application/pdf", bytes.size.toLong()))
+            return reportService.submitReport(report.uuid.toString())?.let {
+                reportService.reviewReport(it.uuid.toString(), "approve", null)
+            } ?: error("Could not finalize imported inspection PDF.")
+        } catch (failure: Exception) {
+            runCatching { reportService.deleteReport(report.uuid.toString()) }
+            runCatching { DurableFileStorage.delete(target.toString()) }
+            throw failure
         }
     }
 
@@ -1172,6 +1208,7 @@ class InspectionReportFileService(
     fun preview(report: InspectionReport): InspectionReportPreviewResponse {
         val file = getFile(report.id) ?: throw IllegalArgumentException("Original SIR file not found.")
         val path = resolveFile(file) ?: throw IllegalArgumentException("Original SIR file is unavailable.")
+        if (file.originalName.endsWith(".pdf", true)) return InspectionReportPreviewResponse(file.originalName, emptyList())
         val key = cacheKey(report, file, path)
         synchronized(previewCache) { previewCache[key] }?.let { return it }
         // Manual reports are rendered by ReadOnlySirReport, not by the generic
@@ -1276,6 +1313,7 @@ class InspectionReportFileService(
      */
     fun healthSafetyObservations(reportId: Long): List<HealthSafetyObservation> {
         val file = getFile(reportId) ?: return emptyList()
+        if (file.originalName.endsWith(".pdf", true)) return emptyList()
         val path = resolveFile(file) ?: return emptyList()
         return try {
             Files.newInputStream(path).use { input ->

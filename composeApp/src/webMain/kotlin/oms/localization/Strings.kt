@@ -5,6 +5,8 @@ import oms.data.WorkspaceBrand
 object Strings {
 
     val uk = mapOf(
+        "inspection_pdf_readonly" to "Оригінальний PDF інспекційного звіту. Завантажте файл для перегляду всіх сторінок. Редагування PDF як форми SIR не підтримується; показники та порушення з нього автоматично не обчислюються.",
+        "upload_inspection_source" to "Завантажити PDF / XLS / XLSX",
         "dashboard_latest_reports" to "Останні інспекційні звіти",
         "admin_traffic_title" to "Входи та відвідування за останні 30 днів",
         "admin_traffic_refresh" to "Оновити журнал",
@@ -1069,6 +1071,8 @@ object Strings {
     )
 
     val en = mapOf(
+        "inspection_pdf_readonly" to "Original inspection report PDF. Download it to view all pages. PDF sources cannot be edited as SIR forms; metrics and findings are not automatically extracted.",
+        "upload_inspection_source" to "Upload PDF / XLS / XLSX",
         "dashboard_latest_reports" to "Latest inspection reports",
         "admin_traffic_title" to "Logins and workspace visits in the last 30 days",
         "admin_traffic_refresh" to "Refresh log",
