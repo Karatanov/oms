@@ -1,4 +1,35 @@
 # OMS requests, 7–8 December 2026
+
+## Dashboard and map corrections, 22 December
+
+- Implemented in `84c78ae4`: approved-financing Ukraine map restored to the
+  left of the regional financing-structure chart; responsive stacking retained.
+- Latest inspection reports now use compact code/date links, five per page,
+  simple previous/next controls (hidden for a single page), no descriptions or
+  carousel arrows. Region filtering and counts remain available.
+- Confirmed the production legend bug with browser DOM measurements: the
+  legend was absolutely positioned outside the map rectangle. Restored
+  Leaflet's relative/floated control layout and verified it in Chromium at
+  desktop and mobile widths.
+- Payment transaction title/table/pagination now use a vertical Column rather
+  than an overlapping Box. Procurement reset moved from the wide table header
+  to the top toolbar in both responsive layouts.
+- Added locally packaged, attributed geoBoundaries/OSM oblast boundaries and
+  an optional EUR disbursement bubble layer in the existing layer selector.
+  Filtered source amounts are reused without conversion or parent/lot double
+  counting. Missing currency data remain unknown. MapLibre Compose was
+  evaluated, not introduced: its web target is currently Alpha.
+- Removed artificial marker-coordinate offsets; clustering/spiderfy still
+  handles overlapping points. KM08_05 is **not** claimed precisely located:
+  source match is only Krasyliv settlement centre. The card now warns while
+  those source coordinates remain in use. Approved facility GPS is required
+  before changing the stored location. Hromada boundaries are not included.
+- Local verification: 188 pure-source Kotlin/JUnit financial/PDF tests, 5 map
+  data/layout tests, real Leaflet Chromium desktop/mobile checks, 14 packaging
+  and release tests, 44 Kotlin/JS regex checks and button-cursor policy passed.
+  Full local Gradle remains blocked before compilation by the loopback error;
+  complete builds and automatic VPS deployment are tracked separately in CI.
+
 - [x] Login in both languages, including startup HTML — UR III / TA and OMS only.
 - [x] Sidebar brand opens Dashboard without icon. Renew route even on repeat selection.
 - [x] Procurement reset already clears search, tranche, oblast, subproject, type, method, status and chart month. Check visibility.

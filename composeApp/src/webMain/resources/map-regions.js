@@ -78,6 +78,7 @@
                 if (value && value.cents !== null) {
                     const point = layer.getBounds().getCenter();
                     L.circleMarker(point, {
+                        pane: 'oms-region-spending',
                         radius: 8 + 24 * Math.sqrt(Math.max(0, value.cents) / maximum),
                         color: '#fff', weight: 2, fillColor: '#188aa8', fillOpacity: .8
                     }).bindTooltip(format(value.cents), { permanent: true, direction: 'top', className: 'oms-map-spending-label' })
@@ -121,6 +122,9 @@
         attach(instance, getLanguage) {
             if (map) return;
             map = instance; language = getLanguage;
+            // Keep financial circles above polygon hit areas but below project
+            // markers, regardless of asynchronous geometry/filter update order.
+            map.createPane('oms-region-spending').style.zIndex = '450';
             boundaries = L.layerGroup().addTo(map);
             spending = L.layerGroup();
             map.attributionControl.addAttribution('<a href="https://www.geoboundaries.org/">geoBoundaries</a> / <a href="https://www.openstreetmap.org/copyright">OSM · ODbL</a>');

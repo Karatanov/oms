@@ -53,12 +53,14 @@ const resources = path.resolve('composeApp/src/webMain/resources');
             const count = boundaries.getLayers()[0].getLayers().length;
             for (let i = 0; i < 10; i++) { mapTest.addLayer(spending); mapTest.removeLayer(spending); }
             mapTest.addLayer(spending);
+            const aboveBoundaries = Number(getComputedStyle(mapTest.getPane('oms-region-spending')).zIndex) >
+                Number(getComputedStyle(mapTest.getPane('overlayPane')).zIndex);
             const amount = spending.getLayers()[0].getTooltip().getContent();
             omsRegionMap.update([]);
             const empty = spending.getLayers().length;
             mapLanguage = 'en';
             omsRegionMap.update([{ id: 'p', regionKey: 'Хмельницька область', disbursedEurCents: null }]);
-            return { count, amount, empty, missing: spending.getLayers().length,
+            return { count, amount, empty, aboveBoundaries, missing: spending.getLayers().length,
                 english: Object.keys(omsRegionMap.overlays()), unchanged: before.zoom === mapTest.getZoom() && before.center.equals(mapTest.getCenter()) };
         });
         assert.equal(result.count, 27);
@@ -66,6 +68,7 @@ const resources = path.resolve('composeApp/src/webMain/resources');
         assert.equal(result.empty, 0);
         assert.equal(result.missing, 0);
         assert.equal(result.unchanged, true);
+        assert.equal(result.aboveBoundaries, true);
         assert.ok(result.english.includes('Oblast boundaries'));
         assert.deepEqual(errors, []);
         console.log('PASS: real Leaflet, 27 boundaries, visible legend at desktop/mobile widths, financial layer, filter refresh, UA/EN, repeated toggles, no browser errors');
