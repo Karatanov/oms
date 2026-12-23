@@ -101,22 +101,24 @@ fun TooltipOverlayHost(content: @Composable () -> Unit) {
                     contentColor = MaterialTheme.colorScheme.inverseOnSurface,
                     shadowElevation = 4.dp
                 ) {
-                    Column {
-                        tooltip.onDismiss?.let { dismiss ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
-                                    WorkspaceIconButton(onClick = dismiss,
-                                        modifier = Modifier.size(28.dp).chartControlFocus()) {
-                                        Icon(Icons.Default.Close, LocalizationManager.t("close"), Modifier.size(16.dp))
-                                    }
-                                }
-                            }
-                        }
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.Top) {
                         Box(
-                            Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                            Modifier.weight(1f, fill = false)
+                                .padding(start = 10.dp, end = if (tooltip.onDismiss == null) 10.dp else 0.dp)
                                 .verticalScroll(textScroll)
+                                .padding(vertical = 8.dp)
                         ) {
                             ProvideTextStyle(MaterialTheme.typography.bodySmall) { tooltip.content() }
+                        }
+                        tooltip.onDismiss?.let { dismiss ->
+                            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+                                WorkspaceIconButton(
+                                    onClick = dismiss,
+                                    modifier = Modifier.size(40.dp).chartControlFocus()
+                                ) {
+                                    Icon(Icons.Default.Close, LocalizationManager.t("close"), Modifier.size(18.dp))
+                                }
+                            }
                         }
                     }
                 }
