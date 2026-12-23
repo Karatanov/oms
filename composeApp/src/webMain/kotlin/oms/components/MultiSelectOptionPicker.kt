@@ -10,7 +10,7 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ArrowDropUp
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -107,7 +107,7 @@ fun <T> MultiSelectOptionPicker(
     val displayLabel = when (selected.size) {
         0 -> prompt
         1 -> "$prompt: ${itemLabel(selected.first())}"
-        else -> "$prompt (${selected.size})"
+        else -> prompt
     }
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalMinimumInteractiveComponentSize provides 0.dp) {
     oms.components.WorkspaceOutlinedButton(
@@ -148,7 +148,16 @@ fun <T> MultiSelectOptionPicker(
             Text(displayLabel, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyMedium)
         }
-        Spacer(Modifier.width(8.dp))
+        if (selected.size > 1) {
+            Spacer(Modifier.width(6.dp))
+            Badge(
+                containerColor = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+            ) {
+                Text(selected.size.toString(), maxLines = 1)
+            }
+        }
+        Spacer(Modifier.width(6.dp))
         androidx.compose.material3.Icon(
             if (expanded) Icons.Default.ArrowDropUp else Icons.Default.ArrowDropDown,
             null,
