@@ -661,15 +661,22 @@ fun FinancialScreen(
             first = { MonthlyTechnicalSupervisionPaymentsChart(financialChartRecords, displayRates, selectedChartScopeLabel) { month -> selectChartMonth(month, "technical_supervision") } },
             second = { MonthlyEngineerConsultantPaymentsChart(financialChartRecords, displayRates, selectedChartScopeLabel) { month -> selectChartMonth(month, "engineer_consultant") } }
         )
-        oms.components.AdaptiveChartRow(
-            first = {
-                financialProgress?.let { progress ->
-                    FinancialProgressCard("financial_progress_by_sector", progress.bySector, selectedChartScopeLabel, compactInitially = true)
-                }
-            },
-            second = {}
-        )
-        MonthlyEquipmentPaymentsChart(financialChartRecords, displayRates, selectedChartScopeLabel) { month -> selectChartMonth(month, "equipment") }
+        val equipmentChart: @Composable () -> Unit = {
+            MonthlyEquipmentPaymentsChart(financialChartRecords, displayRates, selectedChartScopeLabel) { month ->
+                selectChartMonth(month, "equipment")
+            }
+        }
+        val sectorProgress = financialProgress
+        if (sectorProgress == null || sectorProgress.bySector.isEmpty()) {
+            equipmentChart()
+        } else {
+            oms.components.AdaptiveChartRow(
+                first = {
+                    FinancialProgressCard("financial_progress_by_sector", sectorProgress.bySector, selectedChartScopeLabel, compactInitially = true)
+                },
+                second = equipmentChart
+            )
+        }
         // Keep the update action available even when the last source snapshot
         // cannot be read, so an administrator can repair it without leaving
         // Financial Monitoring.
