@@ -83,20 +83,7 @@ fun <T> SearchableOptionPicker(
 
     fun showMatches(entered: String, source: List<T>) {
         val limit = maxSuggestions.coerceAtLeast(1)
-        val terms = entered.optionSearchTerms()
-        val candidates = source.asSequence()
-            // Opening an autocomplete should show its available choices even
-            // before the first character is typed.  Requiring a keystroke
-            // made a populated selector look empty, especially for payment
-            // bases where a user naturally clicks the field first.
-            .filter { option ->
-                if (terms.isEmpty()) true else {
-                    val label = itemLabel(option)
-                    terms.all { label.contains(it, ignoreCase = true) }
-                }
-            }
-            .take(limit.toLong().plus(1).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
-            .toList()
+        val candidates = source.rankedOptions(entered, limit.coerceAtMost(Int.MAX_VALUE - 1) + 1, itemLabel)
         val matches = candidates.take(limit)
         moreMatches = candidates.size > limit
         emptyOptions = source.isEmpty()
@@ -108,7 +95,7 @@ fun <T> SearchableOptionPicker(
                 id = id,
                 anchor = anchor,
                 labels = matches.map(itemLabel),
-                selectedIndex = matches.indexOfFirst { it == selected }.coerceAtLeast(0),
+                selectedIndex = if (entered.isBlank()) matches.indexOfFirst { it == selected }.coerceAtLeast(0) else 0,
                 selectedIndexes = matches.indices.filterTo(mutableSetOf()) { matches[it] == selected },
                 onChoose = { index ->
                     val choice = matches[index]

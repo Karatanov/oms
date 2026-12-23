@@ -19,6 +19,34 @@ private val optionWhitespace = Regex("""[\s  ]+""")
 internal fun String.optionSearchTerms(): List<String> =
     split(optionWhitespace).filter { it.isNotBlank() }.distinct()
 
+/** Rank before limiting results so an exact code cannot be crowded out by partial matches. */
+internal fun <T> List<T>.rankedOptions(
+    query: String,
+    limit: Int,
+    labelOf: (T) -> String,
+    alternateOf: ((T) -> String)? = null
+): List<T> {
+    val terms = query.optionSearchTerms()
+    if (terms.isEmpty()) return take(limit)
+    val phrase = query.trim()
+    val groups = List(4) { mutableListOf<T>() }
+    fun rank(label: String): Int = when {
+        label.equals(phrase, true) -> 0
+        !label.startsWith(phrase, true) -> 3
+        label.getOrNull(phrase.length)?.isWhitespace() == true -> 1
+        else -> 2
+    }
+    for (option in this) {
+        val label = labelOf(option)
+        val alternate = alternateOf?.invoke(option)
+        if (!terms.all { label.contains(it, true) || alternate?.contains(it, true) == true }) continue
+        val group = groups[minOf(rank(label), alternate?.let(::rank) ?: 3)]
+        if (group.size < limit) group.add(option)
+        if (groups.first().size == limit) break
+    }
+    return groups.asSequence().flatten().take(limit).toList()
+}
+
 /** Canonical values are preserved; matching can use either localized name. */
 @Composable
 fun AutocompleteField(value: String, onValueChange: (String) -> Unit, label: String,
@@ -34,10 +62,9 @@ fun AutocompleteField(value: String, onValueChange: (String) -> Unit, label: Str
         val safeQuery = entered.safeTextInput(200)
         query = safeQuery
         onValueChange(safeQuery)
-        val terms = safeQuery.optionSearchTerms()
-        val matches = if (terms.isEmpty()) emptyList() else options.filter { (value, label) ->
-            terms.all { term -> value.contains(term, true) || label.contains(term, true) }
-        }
+        val matches = if (safeQuery.isBlank()) emptyList() else options.rankedOptions(
+            safeQuery, options.size, labelOf = { it.second }, alternateOf = { it.first }
+        )
         if (matches.isEmpty()) host.dismiss(id) else host.menu = OptionMenu(id, anchor, matches.map { it.second }, 0,
             onChoose = { index -> host.dismiss(id); query = matches[index].second; onValueChange(matches[index].first); fieldFocus.requestFocus() },
             onDismiss = { host.dismiss(id); fieldFocus.requestFocus() }, focusOnOpen = false)
