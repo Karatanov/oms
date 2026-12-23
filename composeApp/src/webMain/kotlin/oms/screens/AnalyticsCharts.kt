@@ -64,6 +64,7 @@ import oms.components.ChartPngExportButton
 import oms.components.OmsChartHeader
 import oms.components.formatGroupedNumber
 import oms.components.localizedUkraineRegion
+import oms.components.regionSortKey
 import oms.components.canonicalUkraineRegion
 import oms.components.buttonHandCursor
 import kotlin.math.roundToLong
@@ -228,7 +229,7 @@ fun SubprojectEibPaymentChart(
     orientation: BarChartOrientation = BarChartOrientation.Vertical
 ) {
     var regionFilter by remember(items) { mutableStateOf<String?>(null) }
-    val regions = items.map { it.region }.filter(String::isNotBlank).map(::canonicalUkraineRegion).distinct().sorted()
+    val regions = items.map { it.region }.filter(String::isNotBlank).map(::canonicalUkraineRegion).distinct().sortedBy(::regionSortKey)
     val data = items
         .asSequence()
         .filter { regionFilter == null || canonicalUkraineRegion(it.region) == regionFilter }
@@ -289,7 +290,7 @@ fun SubprojectCompletionChart(
     orientation: BarChartOrientation = BarChartOrientation.Vertical
 ) {
     var regionFilter by remember(items) { mutableStateOf<String?>(null) }
-    val regions = items.map { it.region }.filter(String::isNotBlank).map(::canonicalUkraineRegion).distinct().sorted()
+    val regions = items.map { it.region }.filter(String::isNotBlank).map(::canonicalUkraineRegion).distinct().sortedBy(::regionSortKey)
     val selected = items.filter { regionFilter == null || canonicalUkraineRegion(it.region) == regionFilter }
     val series = physicalCompletionSeries(selected)
     val unavailable = series.unavailableProjects

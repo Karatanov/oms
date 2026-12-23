@@ -32,7 +32,7 @@ internal fun RegionalInvestmentChart(items: List<RegionalInvestment>, loading: B
     var expanded by remember { mutableStateOf(true) }
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
-    val orderedItems = items.sortedBy { localizedUkraineRegion(it.region) }
+    val orderedItems = items.sortedBy { regionSortKey(it.region) }
     LaunchedEffect(orderedItems.map { it.region }) { scroll.scrollTo(0) }
     val colors = listOf(InvestmentColors.Total, InvestmentColors.Eib, InvestmentColors.Local)
     val labels = listOf("payment_monitoring_total_cost", "payment_monitoring_eib_cost", "payment_monitoring_local_cost").map(LocalizationManager::t)

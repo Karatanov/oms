@@ -73,6 +73,7 @@ import oms.components.InlineOptionPicker
 import oms.components.FilterDropdown
 import oms.components.canonicalUkraineRegion
 import oms.components.localizedUkraineRegion
+import oms.components.regionSortKey
 import oms.components.sectorLabel
 import oms.components.SearchableOptionPicker
 import oms.components.currentIsoDate
@@ -365,7 +366,7 @@ fun FinancialScreen(
         subprojectsByCode.values.filter { it.siteNumber.isNotBlank() }
             .map { it.id to it.siteNumber }.sortedBy { (_, code) -> code }
     }
-    val regionFilterOptions = acts.map { it.region }.filter(String::isNotBlank).distinct().sorted()
+    val regionFilterOptions = acts.map { it.region }.filter(String::isNotBlank).distinct().sortedBy(::regionSortKey)
     val yearFilterOptions = acts.map { (it.act.paymentDate ?: it.act.recordDate).take(4).toIntOrNull() }
         .filterNotNull().distinct().sortedDescending()
     // A region deep link is context, not merely a hidden table filter. Keep it

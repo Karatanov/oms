@@ -32,11 +32,25 @@ private fun UkraineRegion.displayName() =
 fun canonicalUkraineRegion(value: String): String = oms.urp3.canonicalUkraineRegion(value)
 
 fun localizedUkraineRegion(value: String): String {
-    val knownRegion = ukraineRegions.firstOrNull { it.ukrainianName == canonicalUkraineRegion(value) }
+    val canonical = canonicalUkraineRegion(value)
+    val knownRegion = ukraineRegions.firstOrNull { it.ukrainianName == canonical }
     return knownRegion?.displayName()
         ?: if (LocalizationManager.currentLanguage == Language.EN) {
             value.replace(Regex("\\boblast\\b", RegexOption.IGNORE_CASE), "Region")
         } else value
+}
+
+private const val ukrainianAlphabet = "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя"
+
+internal fun regionSortKey(value: String): String {
+    val name = localizedUkraineRegion(value).lowercase()
+    if (LocalizationManager.currentLanguage == Language.EN) return name
+    return buildString {
+        for (letter in name) {
+            val index = ukrainianAlphabet.indexOf(letter)
+            append(if (index < 0) letter else ('а'.code + index).toChar())
+        }
+    }
 }
 
 /**
@@ -46,5 +60,5 @@ fun localizedUkraineRegion(value: String): String {
 @Composable
 fun UkraineRegionAutocomplete(value: String, onValueChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, required: Boolean = false) {
     AutocompleteField(value, onValueChange, if (required) "$label *" else label,
-        ukraineRegions.map { it.ukrainianName to it.displayName() }, modifier)
+        ukraineRegions.sortedBy { regionSortKey(it.ukrainianName) }.map { it.ukrainianName to it.displayName() }, modifier)
 }

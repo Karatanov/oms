@@ -145,7 +145,7 @@ fun MapScreen(onOpenProject: (Project) -> Unit = {}, requestedTrancheFilter: Int
                                 }
                                 val regionControl: @Composable (Modifier) -> Unit = { modifier ->
                                     MultiSelectOptionPicker(
-                                        options = located.map { it.region }.filter(String::isNotBlank).distinct().sorted(),
+                                        options = located.map { it.region }.filter(String::isNotBlank).distinct().sortedBy(::regionSortKey),
                                         selected = regions, prompt = LocalizationManager.t("region"),
                                         onSelectionChange = { regions = it }, itemLabel = ::localizedUkraineRegion,
                                         modifier = modifier, clearLabel = LocalizationManager.t("map_clear_selection")

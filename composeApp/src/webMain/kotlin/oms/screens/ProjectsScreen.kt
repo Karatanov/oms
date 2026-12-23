@@ -70,6 +70,7 @@ import oms.model.localizedName
 import oms.model.localizedCity
 import oms.model.localizedBeneficiary
 import oms.components.localizedUkraineRegion
+import oms.components.regionSortKey
 import oms.components.canonicalUkraineRegion
 import oms.theme.Primary
 import oms.components.toOmsDate
@@ -828,7 +829,7 @@ private fun ProjectsFilters(
                     )
                     SortColumn.REGION -> ProjectFilterDropdown(
                         LocalizationManager.t("region"),
-                        ProjectRepository.projects.map { it.region }.filter { it.isNotBlank() }.map(::canonicalUkraineRegion).distinct().sorted(),
+                        ProjectRepository.projects.map { it.region }.filter { it.isNotBlank() }.map(::canonicalUkraineRegion).distinct().sortedBy(::regionSortKey),
                         regionFilter, onRegionChange, ::localizedUkraineRegion)
                     SortColumn.POOL -> ProjectFilterDropdown(
                         LocalizationManager.t("tranche"), listOf(1, 2), trancheFilter, onTrancheChange,
