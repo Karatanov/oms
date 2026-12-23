@@ -81,7 +81,8 @@ fun OptionOverlayHost(content: @Composable () -> Unit) {
                 var active by remember(menu.id, menu.labels) { mutableStateOf(menu.selectedIndex.coerceIn(0, (menu.labels.size - 1).coerceAtLeast(0))) }
                 val listState = rememberLazyListState()
                 LaunchedEffect(menu.id, menu.focusOnOpen) { if (menu.focusOnOpen) requester.requestFocus() }
-                LaunchedEffect(menu.id, menu.labels, active) {
+                LaunchedEffect(menu.id, menu.labels, active, height, width) {
+                    androidx.compose.runtime.withFrameNanos { }
                     val layout = listState.layoutInfo
                     val row = layout.visibleItemsInfo.firstOrNull { it.index == active }
                     val fullyVisible = row != null && row.offset >= layout.viewportStartOffset &&

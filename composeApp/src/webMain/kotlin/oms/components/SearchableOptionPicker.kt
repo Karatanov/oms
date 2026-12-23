@@ -193,7 +193,12 @@ fun <T> SearchableOptionPicker(
         singleLine = true,
         enabled = enabled,
         modifier = modifier.fillMaxWidth()
-            .onGloballyPositioned { anchor = it.boundsInRoot() }
+            .onGloballyPositioned {
+                if (it.isAttached) {
+                    anchor = it.boundsInRoot()
+                    host.updateAnchor(id, anchor)
+                }
+            }
             .focusRequester(inputFocus)
             .onFocusChanged { focusState ->
                 inputFocused = focusState.isFocused
