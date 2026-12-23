@@ -228,6 +228,15 @@ fun ProcurementScreen(
         .mapNotNull { record -> (record.contractDate ?: record.estimatedContractDate)?.takeIf { it.length >= 7 }?.take(7)?.let { it to record.subProjectId } }
         .groupBy({ it.first }, { it.second })
         .mapValues { (_, codes) -> "${LocalizationManager.t("subprojects")}:\n${procurementChartCodeLines(codes)}" }
+    val hasActiveFilters = search.isNotBlank() || trancheFilter != null || oblastFilter != null ||
+        subprojectFilter != null || contractTypeFilter != null || procurementMethodFilter != null ||
+        statusFilter != null || signedContractMonthFilter != null
+    fun resetFilters() {
+        search = ""; trancheFilter = null; oblastFilter = null; subprojectFilter = null
+        contractTypeFilter = null; procurementMethodFilter = null; statusFilter = null; signedContractMonthFilter = null
+        currentPage = 0
+        chartDrilldownPending = false
+    }
     fun scrollBy(delta: Float) = scope.launch { contentScrollState.animateScrollBy(delta) }
     Box(Modifier.fillMaxSize()) {
     Column(
@@ -250,6 +259,9 @@ fun ProcurementScreen(
             .padding(oms.layout.workspacePadding())
     ) {
         oms.components.PageHeading(LocalizationManager.t("procurement_title"), Icons.Default.ShoppingCart) {
+            oms.components.WorkspaceOutlinedButton(onClick = ::resetFilters, enabled = hasActiveFilters) {
+                Text(LocalizationManager.t("reset_filters"))
+            }
             if (canManageProcurements) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     oms.components.WorkspaceOutlinedButton(enabled = refreshJob?.status !in setOf("RUNNING", "CANCELLING"), onClick = {
@@ -316,9 +328,6 @@ fun ProcurementScreen(
         val pageCount = if (visibleRecords.isEmpty() || pageSize == Int.MAX_VALUE) 1 else (visibleRecords.size + pageSize - 1) / pageSize
         if (currentPage >= pageCount) currentPage = (pageCount - 1).coerceAtLeast(0)
         val pageRecords = if (pageSize == Int.MAX_VALUE) visibleRecords else visibleRecords.drop(currentPage * pageSize).take(pageSize)
-        val hasActiveFilters = search.isNotBlank() || trancheFilter != null || oblastFilter != null ||
-            subprojectFilter != null || contractTypeFilter != null || procurementMethodFilter != null ||
-            statusFilter != null || signedContractMonthFilter != null
         val procurementPdfFilterSummary = buildList {
             search.takeIf(String::isNotBlank)?.let { add("${LocalizationManager.t("procurement_search")}: $it") }
             trancheFilter?.let { add("${LocalizationManager.t("tranche")}: ${if (it == 8 || it == 1) "A" else "B"}") }
@@ -329,16 +338,6 @@ fun ProcurementScreen(
             statusFilter?.let { add("${LocalizationManager.t("procurement_status")}: ${LocalizationManager.procurementStatus(it)}") }
             signedContractMonthFilter?.let { add("${LocalizationManager.t("signed_construction_contracts")}: $it") }
         }.joinToString(" · ")
-        fun resetFilters() {
-            search = ""
-            trancheFilter = null
-            oblastFilter = null
-            subprojectFilter = null
-            contractTypeFilter = null
-            procurementMethodFilter = null
-            statusFilter = null
-            signedContractMonthFilter = null
-        }
         if (records != null && visibleRecords.isEmpty()) oms.components.ContentState(LocalizationManager.t("no_search_results"))
         when {
             loadError != null -> oms.components.ContentState(loadError!!, error = true, onRetry = { reloadKey++ })

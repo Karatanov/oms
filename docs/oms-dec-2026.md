@@ -1,5 +1,26 @@
 # OMS requests, 7–8 December 2026
 
+## Customer follow-up, 23 December
+
+- Procurement reset is now in the top page heading as well as the table
+  toolbar. It clears search, tranche, oblast, SP, type, method, status and chart
+  month, resets pagination, and cancels a pending chart-scroll request.
+- Dashboard latest inspections now show localized object/project names below
+  code/date, with two-line wrapping. The oblast selector is a separate outlined
+  panel. Names reuse the authorized project context; guests do not request or
+  receive additional project details. Five-report paging and region counts stay.
+- Both inspection-month charts now drill down to reports by full YYYY-MM
+  inspection date. A removable month chip and reset clear the period; choosing
+  a year clears an older month. A chart click clears conflicting table-only
+  filters (charts describe the whole registry) and scrolls to report results.
+- Renamed the registry action and creation-page heading to “Завантажити
+  інспекцію” / “Upload inspection”, using the upload icon. Existing form/import
+  behavior and permissions are unchanged.
+- Two actual Kotlin/JUnit period-predicate tests passed locally, including
+  cross-year separation and clearing the month/year. UI wiring/localization
+  regression checks added to CI. Full Compose build/browser verification and
+  production rollout are tracked separately, not implied by these local tests.
+
 ## Dashboard and map corrections, 22 December
 
 - Regional payment label overlap: measured screen-space placement separates

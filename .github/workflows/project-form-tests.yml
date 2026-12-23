@@ -20,6 +20,8 @@ jobs:
         run: node --test tools/test-download-timeouts.cjs
       - name: Direct inspection PDF preview regressions (offline)
         run: node --test tools/test-inspection-preview.cjs
+      - name: Customer inspection and procurement UI wiring
+        run: node --test tools/test-customer-inspection-ui.cjs
       - name: Priority chip palette and contrast (offline)
         run: node --test tools/test-priority-chip-colors.cjs
       - name: Signed contract chart and procurement palette consistency

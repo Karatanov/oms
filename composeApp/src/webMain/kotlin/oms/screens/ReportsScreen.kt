@@ -14,7 +14,6 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.automirrored.filled.FactCheck
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FileDownload
@@ -40,6 +39,10 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import oms.screens.dashboard.toMonthName
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import oms.data.ApiInspectionReport
@@ -139,6 +142,7 @@ fun ReportsScreen(
     var subprojectPartCodeFilter by remember { mutableStateOf<String?>(null) }
     var authorFilter by remember { mutableStateOf<String?>(null) }
     var inspectionYear by remember { mutableStateOf<String?>(null) }
+    var inspectionMonth by remember { mutableStateOf<String?>(null) }
     val inspectionYears = remember(reports) {
         reports.map { it.report.inspectionDate.substringBefore('-') }
             .filter { it.length == 4 && it.all(Char::isDigit) }
@@ -159,6 +163,8 @@ fun ReportsScreen(
     var ascending by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
     val contentScrollState = rememberScrollState()
+    var reportListTopInRoot by remember { mutableStateOf(0f) }
+    val reportListPadding = with(LocalDensity.current) { 16.dp.toPx() }
     var reloadKey by remember { mutableStateOf(0) }
     LaunchedEffect(reloadKey) {
         if (reloadKey == 0 && InspectionReportsScreenCache.hasReusableReports()) {
@@ -206,11 +212,11 @@ fun ReportsScreen(
             if (failure is kotlinx.coroutines.CancellationException) throw failure
         }
     }
-    val visible = remember(reports, search, status, subprojectFilter, subprojectCodeFilter, subprojectPartCodeFilter, authorFilter, inspectionYear, sort, ascending, language) {
+    val visible = remember(reports, search, status, subprojectFilter, subprojectCodeFilter, subprojectPartCodeFilter, authorFilter, inspectionYear, inspectionMonth, sort, ascending, language) {
         val terms = search.trim().split(Regex("\\s+")).filter(String::isNotEmpty)
         reports.asSequence().filter {
                 it.matchesSearch(terms) &&
-                (inspectionYear == null || it.report.inspectionDate.substringBefore('-') == inspectionYear) &&
+                inspectionMatchesPeriod(it.report.inspectionDate, inspectionYear, inspectionMonth) &&
                 (status == null || it.report.status == status) &&
                 (subprojectFilter == null || it.localizedSubprojectName() == subprojectFilter) &&
                 (subprojectCodeFilter == null || it.subprojectCode == subprojectCodeFilter) &&
@@ -229,12 +235,23 @@ fun ReportsScreen(
             }.let { if (ascending) it else it.reversed() }
         ).toList()
     }
-    val activeFilterCount = listOf(status, subprojectFilter, subprojectCodeFilter, subprojectPartCodeFilter, authorFilter, inspectionYear).count { it != null }
+    val activeFilterCount = listOf(status, subprojectFilter, subprojectCodeFilter, subprojectPartCodeFilter, authorFilter, inspectionYear, inspectionMonth).count { it != null }
     val hasSearchOrFilters = search.isNotEmpty() || activeFilterCount > 0
     fun resetFilters() {
         search = ""; status = null; subprojectFilter = null; subprojectCodeFilter = null
         subprojectPartCodeFilter = null; authorFilter = null
-        inspectionYear = null
+        inspectionYear = null; inspectionMonth = null
+    }
+    fun selectInspectionMonth(month: String) {
+        // Charts describe the entire report registry. Clear older table-only
+        // filters so their selection cannot contradict the chosen month's bar.
+        resetFilters()
+        inspectionMonth = month
+        scope.launch {
+            withFrameNanos { }
+            contentScrollState.animateScrollTo((contentScrollState.value + reportListTopInRoot - reportListPadding)
+                .toInt().coerceIn(0, contentScrollState.maxValue))
+        }
     }
     fun selectSort(column: ReportSort) { if (sort == column) ascending = !ascending else { sort = column; ascending = true } }
     fun scrollBy(delta: Float) = scope.launch { contentScrollState.animateScrollBy(delta) }
@@ -298,7 +315,7 @@ fun ReportsScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         oms.components.PageHeading(LocalizationManager.t("reports_title"), Icons.Default.FactCheck) {
-            if (canCreateReports) oms.components.WorkspaceButton(onClick = onNewInspection) { Icon(Icons.Default.Add, null); Spacer(Modifier.width(8.dp)); Text(LocalizationManager.t("new_inspection")) }
+            if (canCreateReports) oms.components.WorkspaceButton(onClick = onNewInspection) { Icon(Icons.Default.UploadFile, null); Spacer(Modifier.width(8.dp)); Text(LocalizationManager.t("new_inspection")) }
         }
         Surface(shape = MaterialTheme.shapes.large,
             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
@@ -318,8 +335,8 @@ fun ReportsScreen(
                         val yearLabel = LocalizationManager.t("inspection_year_filter")
                         InlineOptionPicker(
                             options = inspectionYears, selected = inspectionYear, prompt = yearLabel,
-                            onSelect = { inspectionYear = it }, itemLabel = { "$yearLabel: $it" },
-                            clearLabel = LocalizationManager.t("all"), onClear = { inspectionYear = null }
+                            onSelect = { inspectionYear = it; inspectionMonth = null }, itemLabel = { "$yearLabel: $it" },
+                            clearLabel = LocalizationManager.t("all"), onClear = { inspectionYear = null; inspectionMonth = null }
                         )
                     }
                     ReportFilters(
@@ -344,6 +361,7 @@ fun ReportsScreen(
                         subprojectPartCodeFilter?.let { ReportFilterChip(LocalizationManager.t("subproject_part_code_label"), it) { subprojectPartCodeFilter = null } }
                         status?.let { ReportFilterChip(LocalizationManager.t("status"), LocalizationManager.t("${it}_status")) { status = null } }
                         inspectionYear?.let { ReportFilterChip(LocalizationManager.t("inspection_year_filter"), it) { inspectionYear = null } }
+                        inspectionMonth?.let { ReportFilterChip(LocalizationManager.t("inspection_month_filter"), "${it.toMonthName()} ${it.take(4)}") { inspectionMonth = null } }
                         authorFilter?.let { ReportFilterChip(LocalizationManager.t("uploaded_by_short"), it) { authorFilter = null } }
                     }
                 }
@@ -375,16 +393,19 @@ fun ReportsScreen(
             first = {
                 MetricsChart(
                     "inspections_by_month", "inspections_by_month_hint", analytics?.monthlyInspectionCounts.orEmpty(),
-                    compact = true, expanded = inspectionsChartExpanded, onExpandedChange = { inspectionsChartExpanded = it }
+                    compact = true, expanded = inspectionsChartExpanded, onExpandedChange = { inspectionsChartExpanded = it },
+                    onItemClick = ::selectInspectionMonth
                 )
             },
             second = {
                 MetricsChart(
                     "eshs_violations_by_month", "eshs_violations_by_month_hint", analytics?.monthlyEshsViolations.orEmpty(),
-                    compact = true, expanded = eshsChartExpanded, onExpandedChange = { eshsChartExpanded = it }
+                    compact = true, expanded = eshsChartExpanded, onExpandedChange = { eshsChartExpanded = it },
+                    onItemClick = ::selectInspectionMonth
                 )
             }
         )
+        Spacer(Modifier.fillMaxWidth().height(1.dp).onGloballyPositioned { reportListTopInRoot = it.positionInRoot().y })
         if (mobileLayout) {
             if (visible.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp),
