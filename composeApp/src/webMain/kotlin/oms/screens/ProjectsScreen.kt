@@ -71,6 +71,7 @@ import oms.model.localizedCity
 import oms.model.localizedBeneficiary
 import oms.components.localizedUkraineRegion
 import oms.components.regionSortKey
+import oms.components.optionSearchTerms
 import oms.components.canonicalUkraineRegion
 import oms.theme.Primary
 import oms.components.toOmsDate
@@ -210,13 +211,11 @@ fun ProjectsScreen(
     val projects = ProjectRepository.projects
     val programme = projects.firstOrNull(Project::isProgrammeRoot)
 
-    val filteredProjects = remember(projects, searchText, regionFilter, statusFilter, trancheFilter, constructionTypeFilter, sectorFilter) {
+    val searchTerms = remember(searchText) { searchText.optionSearchTerms() }
+    val filteredProjects = remember(projects, searchTerms, regionFilter, statusFilter, trancheFilter,
+        constructionTypeFilter, sectorFilter, LocalizationManager.currentLanguage) {
         fun matches(project: Project) =
-            (searchText.isBlank() ||
-                project.localizedName().contains(searchText, true) ||
-                project.siteNumber.contains(searchText, true) ||
-                localizedUkraineRegion(project.region).contains(searchText, true) ||
-                project.localizedCity().contains(searchText, true)) &&
+            project.matchesProjectSearch(searchTerms) &&
                 (regionFilter == null || canonicalUkraineRegion(project.region) == regionFilter) &&
                 (statusFilter == null || project.status == statusFilter) &&
                 project.matchesTranche(trancheFilter) &&
@@ -504,6 +503,7 @@ fun ProjectsTable(
     var pageSize by rememberTablePageSize("projects")
     var currentPage by remember { mutableStateOf(0) }
 
+    val searchTerms = remember(searchText) { searchText.optionSearchTerms() }
     val sortedProjects = remember(projects, sortColumn, ascending, expandedParentIds, LocalizationManager.currentLanguage) {
         val regionKeys = mutableMapOf<String, String>()
         fun regionKey(project: Project) = regionKeys.getOrPut(project.region) { regionSortKey(project.region) }
@@ -590,7 +590,7 @@ fun ProjectsTable(
                         project = row.project,
                         isProject = row.project.projectType.equals("project", ignoreCase = true),
                         isSelected = row.project.id in selectedProjectIds,
-                        highlightSearchMatch = searchText.isNotBlank() && row.project.matchesProjectSearch(searchText),
+                        highlightSearchMatch = searchTerms.isNotEmpty() && row.project.matchesProjectSearch(searchTerms),
                         childCount = row.childCount,
                         expanded = row.expanded,
                         canManageProjects = canManageProjects,
@@ -618,7 +618,7 @@ fun ProjectsTable(
             Column(modifier = Modifier.fillMaxWidth()) {
                 pageRows.forEach { row -> ProjectRow(
                     project = row.project,
-                    highlightSearchMatch = searchText.isNotBlank() && row.project.matchesProjectSearch(searchText),
+                    highlightSearchMatch = searchTerms.isNotEmpty() && row.project.matchesProjectSearch(searchTerms),
                     isSubproject = !row.project.projectType.equals("project", ignoreCase = true),
                     isLastSubproject = row.isLastSubproject,
                     indentLevel = row.depth,
@@ -1253,11 +1253,16 @@ private fun Project.matchesTranche(filter: Int?): Boolean = when (filter) {
     else -> trancheNumber == filter
 }
 
-private fun Project.matchesProjectSearch(query: String): Boolean =
-    name.contains(query, ignoreCase = true) ||
-        siteNumber.contains(query, ignoreCase = true) ||
-        region.contains(query, ignoreCase = true) ||
-        city.contains(query, ignoreCase = true)
+private fun Project.matchesProjectSearch(terms: List<String>): Boolean {
+    if (terms.isEmpty()) return true
+    val title = localizedName()
+    val cityLabel = localizedCity()
+    val regionLabel = localizedUkraineRegion(region)
+    return terms.all { term ->
+        siteNumber.contains(term, true) || title.contains(term, true) ||
+            cityLabel.contains(term, true) || regionLabel.contains(term, true)
+    }
+}
 
 private fun constructionWorkStatusColor(status: String): Color {
     val normalized = status.lowercase().replace('_', ' ').trim()
