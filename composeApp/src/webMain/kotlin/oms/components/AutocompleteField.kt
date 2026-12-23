@@ -14,6 +14,11 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 
+private val optionWhitespace = Regex("""[\s  ]+""")
+
+internal fun String.optionSearchTerms(): List<String> =
+    split(optionWhitespace).filter { it.isNotBlank() }.distinct()
+
 /** Canonical values are preserved; matching can use either localized name. */
 @Composable
 fun AutocompleteField(value: String, onValueChange: (String) -> Unit, label: String,
@@ -29,7 +34,10 @@ fun AutocompleteField(value: String, onValueChange: (String) -> Unit, label: Str
         val safeQuery = entered.safeTextInput(200)
         query = safeQuery
         onValueChange(safeQuery)
-        val matches = options.filter { safeQuery.isNotBlank() && (it.first.contains(safeQuery, true) || it.second.contains(safeQuery, true)) }
+        val terms = safeQuery.optionSearchTerms()
+        val matches = if (terms.isEmpty()) emptyList() else options.filter { (value, label) ->
+            terms.all { term -> value.contains(term, true) || label.contains(term, true) }
+        }
         if (matches.isEmpty()) host.dismiss(id) else host.menu = OptionMenu(id, anchor, matches.map { it.second }, 0,
             onChoose = { index -> host.dismiss(id); query = matches[index].second; onValueChange(matches[index].first); fieldFocus.requestFocus() },
             onDismiss = { host.dismiss(id); fieldFocus.requestFocus() }, focusOnOpen = false)
