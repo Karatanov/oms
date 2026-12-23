@@ -65,6 +65,7 @@ fun TooltipOverlayHost(content: @Composable () -> Unit) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             content()
             state.entry?.let { tooltip ->
+                val textScroll = key(tooltip.id) { rememberScrollState() }
                 val density = LocalDensity.current
                 val width = 300.dp.coerceAtMost((maxWidth - 16.dp).coerceAtLeast(1.dp))
                 val x = with(density) { tooltip.bounds.left.toDp() }
@@ -113,7 +114,7 @@ fun TooltipOverlayHost(content: @Composable () -> Unit) {
                         }
                         Box(
                             Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
-                                .verticalScroll(rememberScrollState())
+                                .verticalScroll(textScroll)
                         ) {
                             ProvideTextStyle(MaterialTheme.typography.bodySmall) { tooltip.content() }
                         }
@@ -149,8 +150,13 @@ fun OmsTooltipBox(
     }
     LaunchedEffect(enabled, hovered, focused, pinned, forceOpen, bounds) {
         host.dismiss(id)
-        if (enabled && (hovered || focused || pinned || forceOpen)) {
+        if (!enabled || bounds.width <= 0f || bounds.height <= 0f) {
+            dismiss()
+            return@LaunchedEffect
+        }
+        if (hovered || focused || pinned || forceOpen) {
             if (!pinned && !forceOpen) delay(450)
+            host.entry?.takeIf { it.id !== id }?.onDismiss?.invoke()
             host.entry = TooltipEntry(
                 id = id,
                 bounds = bounds,
@@ -169,7 +175,7 @@ fun OmsTooltipBox(
                     true
                 }
                 openOnPress && (event.key == Key.Enter || event.key == Key.Spacebar) -> {
-                    pinned = !pinned
+                    if (pinned) dismiss() else pinned = true
                     true
                 }
                 else -> false
@@ -178,7 +184,7 @@ fun OmsTooltipBox(
         .then(if (openOnPress && enabled) Modifier.semantics {
             role = Role.Button
             onClick(label = LocalizationManager.t("show_full_text")) {
-                pinned = !pinned
+                if (pinned) dismiss() else pinned = true
                 true
             }
         } else Modifier)
