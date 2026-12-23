@@ -11,7 +11,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.VerticalAlignTop
-import kotlinx.coroutines.launch
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -80,17 +80,33 @@ fun OptionOverlayHost(content: @Composable () -> Unit) {
                 val requester = remember(menu.id) { FocusRequester() }
                 var menuFocused by remember(menu.id) { mutableStateOf(false) }
                 var headerFocused by remember(menu.id) { mutableStateOf(false) }
-                val scope = rememberCoroutineScope()
+                var returnToTop by remember(menu.id, menu.labels) { mutableStateOf(false) }
                 var active by remember(menu.id, menu.labels) { mutableStateOf(menu.selectedIndex.coerceIn(0, (menu.labels.size - 1).coerceAtLeast(0))) }
                 val listState = rememberLazyListState()
                 LaunchedEffect(menu.id, menu.focusOnOpen) { if (menu.focusOnOpen) requester.requestFocus() }
-                LaunchedEffect(menu.id, menu.labels, active, height, width) {
+                LaunchedEffect(menu.id, menu.labels, active, height, width, returnToTop) {
+                    if (returnToTop) {
+                        try {
+                            listState.animateScrollToItem(0)
+                        } finally {
+                            returnToTop = false
+                        }
+                        return@LaunchedEffect
+                    }
                     androidx.compose.runtime.withFrameNanos { }
                     val layout = listState.layoutInfo
                     val row = layout.visibleItemsInfo.firstOrNull { it.index == active }
-                    val fullyVisible = row != null && row.offset >= layout.viewportStartOffset &&
-                        row.offset + row.size <= layout.viewportEndOffset
-                    if (menu.labels.isNotEmpty() && !fullyVisible) listState.animateScrollToItem(active)
+                    if (menu.labels.isEmpty()) return@LaunchedEffect
+                    when {
+                        row == null -> listState.animateScrollToItem(active)
+                        row.offset < layout.viewportStartOffset ->
+                            listState.animateScrollBy((row.offset - layout.viewportStartOffset).toFloat())
+                        row.offset + row.size > layout.viewportEndOffset -> {
+                            val overflow = row.offset + row.size - layout.viewportEndOffset
+                            val toStart = row.offset - layout.viewportStartOffset
+                            listState.animateScrollBy(minOf(overflow, toStart).toFloat())
+                        }
+                    }
                 }
                 Box(Modifier.fillMaxSize().clickable(
                     interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
@@ -153,7 +169,7 @@ fun OptionOverlayHost(content: @Composable () -> Unit) {
                                     onClick = {
                                         requester.requestFocus()
                                         active = if (menu.clearIndex == 0 && menu.labels.size > 1) 1 else 0
-                                        scope.launch { listState.animateScrollToItem(0) }
+                                        returnToTop = true
                                     },
                                     modifier = Modifier.size(40.dp)
                                 ) {
