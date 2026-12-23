@@ -54,7 +54,8 @@ fun MapScreen(onOpenProject: (Project) -> Unit = {}, requestedTrancheFilter: Int
             it.latitude in -90.0..90.0 && it.longitude in -180.0..180.0 &&
             (it.latitude != 0.0 || it.longitude != 0.0)
     }
-    val visible = located.filter { it.matchesMapFilters(search, regions, statuses) }
+    val terms = remember(search) { search.optionSearchTerms() }
+    val visible = located.filter { it.matchesMapFilters(terms, regions, statuses) }
     val mobile = oms.layout.LocalMobileLayout.current
     var filtersExpanded by remember { mutableStateOf(!mobile) }
     val hasFilters = search.isNotBlank() || regions.isNotEmpty() || statuses.isNotEmpty() || trancheNumber != null || mapScope != MapScope.SUBPROJECTS
@@ -191,7 +192,21 @@ internal fun Project.matchesMapFilters(
     search: String,
     regions: Set<String>,
     statuses: Set<ProjectStatus>
-): Boolean =
-    (search.isBlank() || localizedName().contains(search, true) || siteNumber.contains(search, true) || localizedCity().contains(search, true)) &&
-        (regions.isEmpty() || region in regions) &&
-        (statuses.isEmpty() || status in statuses)
+): Boolean = matchesMapFilters(search.optionSearchTerms(), regions, statuses)
+
+private fun Project.matchesMapFilters(
+    terms: List<String>,
+    regions: Set<String>,
+    statuses: Set<ProjectStatus>
+): Boolean {
+    if (regions.isNotEmpty() && region !in regions) return false
+    if (statuses.isNotEmpty() && status !in statuses) return false
+    if (terms.isEmpty()) return true
+    val name = localizedName()
+    val city = localizedCity()
+    return terms.all { term ->
+        siteNumber.contains(term, ignoreCase = true) ||
+            name.contains(term, ignoreCase = true) ||
+            city.contains(term, ignoreCase = true)
+    }
+}
