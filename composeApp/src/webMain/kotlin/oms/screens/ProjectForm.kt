@@ -75,7 +75,7 @@ internal fun ProjectForm(
                 { field("name", "project_name_required", it)() },
                 { field("code", if (state.projectType == "subproject_part") "subproject_part_code" else "project_code_required", it)() }
             )
-            InlineOptionPicker(
+            if (oms.data.WorkspaceBrand.legacySources) InlineOptionPicker(
                 options = listOf(1, 2),
                 selected = state.trancheNumber(),
                 prompt = L.t("tranche"),

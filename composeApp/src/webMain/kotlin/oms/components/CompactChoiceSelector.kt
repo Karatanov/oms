@@ -48,6 +48,7 @@ fun <T> CompactChoiceSelector(
 
 @Composable
 fun TrancheSelector(selected: Int?, onSelect: (Int?) -> Unit, modifier: Modifier = Modifier) {
+    if (!oms.data.WorkspaceBrand.legacySources) return
     CompactChoiceSelector(listOf<Int?>(null, 1, 2), selected, onSelect, modifier) {
         LocalizationManager.t(when (it) { 1 -> "tranche_a"; 2 -> "tranche_b"; else -> "all_tranches" })
     }

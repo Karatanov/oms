@@ -103,8 +103,9 @@ private const val PROGRAMME_ROOT_CODE = "URP-III"
 
 /** The programme remains the database parent; it is a page heading, not a row. */
 private fun Project.isProgrammeRoot(): Boolean =
-    WorkspaceBrand.legacySources && projectType.equals("project", ignoreCase = true) &&
-        (siteNumber.equals(PROGRAMME_ROOT_CODE, ignoreCase = true) ||
+    projectType.equals("project", ignoreCase = true) &&
+        (if (!WorkspaceBrand.legacySources) siteNumber.equals("TVET-II", ignoreCase = true)
+        else siteNumber.equals(PROGRAMME_ROOT_CODE, ignoreCase = true) ||
             name.equals("Ukraine Recovery III", ignoreCase = true) ||
             name.equals("Ukraine Recovery Programme III", ignoreCase = true))
 
@@ -498,7 +499,7 @@ fun ProjectsTable(
 
     var sortColumn by rememberTableSetting("projects.sort", SortColumn.NAME) { SortColumn.valueOf(it) }
     var ascending by rememberTableSetting("projects.ascending", true) { it.toBooleanStrict() }
-    var expandedParentIds by remember { mutableStateOf<Set<String>?>(null) }
+    var expandedParentIds by remember { mutableStateOf<Set<String>?>(if (WorkspaceBrand.legacySources) null else emptySet()) }
     var pageSize by rememberTablePageSize("projects")
     var currentPage by remember { mutableStateOf(0) }
 

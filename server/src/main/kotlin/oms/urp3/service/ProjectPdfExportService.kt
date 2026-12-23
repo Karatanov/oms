@@ -49,7 +49,8 @@ class ProjectPdfExportService {
         writer.cover(project.localizedName(monitoring, language), project.siteNumber)
         writer.section(writer.label("basic_information"), Icon.INFO) {
             row(writer.label("name"), project.localizedName(monitoring, language)); row(writer.label("subproject_code"), project.siteName.ifBlank { project.siteNumber })
-            row(writer.label("tranche"), if (project.trancheNumber == 2 || project.trancheNumber == 9) "B" else "A"); row(writer.label("status"), writer.status(project.status.name))
+            if (oms.urp3.config.Deployment.legacy) row(writer.label("tranche"), if (project.trancheNumber == 2 || project.trancheNumber == 9) "B" else "A")
+            row(writer.label("status"), writer.status(project.status.name))
             row(writer.label("beneficiary"), monitoring?.beneficiary(language)); row(writer.label("description"), project.description)
         }
         writer.section(writer.label("parameters_and_location"), Icon.LOCATION) {
