@@ -417,7 +417,17 @@ private fun DocumentActions(row: DocumentRow, canManage: Boolean, onDelete: () -
             }
         } else TableActionIconButton(pdfLabel, Icons.Default.PictureAsPdf) { downloadPdf() }
     } else if (!mobile) Spacer(Modifier.width(48.dp))
-    if (canManage) TableActionIconButton(LocalizationManager.t("delete"), Icons.Default.Delete, onDelete)
+    if (canManage && mobile) {
+        oms.components.WorkspaceTextButton(
+            onClick = onDelete,
+            modifier = Modifier.heightIn(min = 48.dp),
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+        ) {
+            Icon(Icons.Default.Delete, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(LocalizationManager.t("delete"))
+        }
+    } else if (canManage) TableActionIconButton(LocalizationManager.t("delete"), Icons.Default.Delete, onDelete)
     else if (!mobile) Spacer(Modifier.width(48.dp))
 }
 
@@ -427,7 +437,17 @@ private fun DocumentMobileCard(row: DocumentRow, canManage: Boolean, onDelete: (
     Surface(shape = MaterialTheme.shapes.large,
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            DocumentTypeChip(row.documentType)
+            val metadata = listOfNotNull(
+                row.date.toOmsDate().takeIf { it.isNotBlank() },
+                row.fileSizeBytes?.let(::formatFileSize)
+            )
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                itemVerticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                DocumentTypeChip(row.documentType)
+                if (metadata.isNotEmpty()) Text(metadata.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             ExpandableTableText(row.fileName, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium, maxLines = 2)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(LocalizationManager.t("subproject"), style = MaterialTheme.typography.labelSmall,
@@ -438,9 +458,6 @@ private fun DocumentMobileCard(row: DocumentRow, canManage: Boolean, onDelete: (
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            val metadata = listOfNotNull(row.date.toOmsDate().takeIf { it.isNotBlank() }, row.fileSizeBytes?.let(::formatFileSize))
-            if (metadata.isNotEmpty()) Text(metadata.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
