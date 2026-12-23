@@ -58,7 +58,11 @@ fun MapScreen(onOpenProject: (Project) -> Unit = {}, requestedTrancheFilter: Int
     val visible = located.filter { it.matchesMapFilters(terms, regions, statuses) }
     val mobile = oms.layout.LocalMobileLayout.current
     var filtersExpanded by remember { mutableStateOf(!mobile) }
-    val hasFilters = search.isNotBlank() || regions.isNotEmpty() || statuses.isNotEmpty() || trancheNumber != null || mapScope != MapScope.SUBPROJECTS
+    val activeFilterCount = listOf(
+        terms.isNotEmpty(), regions.isNotEmpty(), statuses.isNotEmpty(),
+        trancheNumber != null, mapScope != MapScope.SUBPROJECTS
+    ).count { it }
+    val hasFilters = activeFilterCount > 0
 
     @Composable fun Selectors() {
         CompactChoiceSelector(MapScope.entries.toList(), mapScope, { mapScope = it },
@@ -66,13 +70,18 @@ fun MapScreen(onOpenProject: (Project) -> Unit = {}, requestedTrancheFilter: Int
         TrancheSelector(trancheNumber, { trancheNumber = it })
     }
     @Composable fun MapAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
-        enabled: Boolean = true, active: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
-        OmsTooltipBox(tooltip = { Text(label) }) {
+        enabled: Boolean = true, active: Boolean = false, count: Int = 0, modifier: Modifier = Modifier, onClick: () -> Unit) {
+        val description = if (count > 0) "$label: $count" else label
+        OmsTooltipBox(tooltip = { Text(description) }) {
             IconButton(onClick = onClick, enabled = enabled,
-                modifier = modifier.size(32.dp)
+                modifier = modifier.height(32.dp).width(if (count > 0) 44.dp else 32.dp)
                     .background(if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent, MaterialTheme.shapes.extraSmall)
                     .then(if (enabled) Modifier.buttonHandCursor() else Modifier)) {
-                Icon(icon, contentDescription = label, modifier = Modifier.size(18.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Icon(icon, contentDescription = label, modifier = Modifier.size(18.dp))
+                    if (count > 0) Text(count.toString(), style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
             }
         }
     }
@@ -116,6 +125,7 @@ fun MapScreen(onOpenProject: (Project) -> Unit = {}, requestedTrancheFilter: Int
                                 MapAction(LocalizationManager.t("filters"),
                                     if (filtersExpanded) Icons.Default.ExpandLess else Icons.Default.FilterList,
                                     active = filtersExpanded || hasFilters,
+                                    count = if (filtersExpanded) 0 else activeFilterCount,
                                     modifier = Modifier.semantics { testTag = "map-filter-toggle" }) { filtersExpanded = !filtersExpanded }
                             }
                         }
