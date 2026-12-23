@@ -24,6 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -57,7 +59,7 @@ fun <T> SearchableOptionPicker(
     var inputFocused by remember { mutableStateOf(false) }
     val id = remember { Any() }
     var anchor by remember { mutableStateOf(Rect.Zero) }
-    var query by remember { mutableStateOf(selected?.let(itemLabel).orEmpty()) }
+    var query by remember { mutableStateOf(TextFieldValue(selected?.let(itemLabel).orEmpty())) }
     var availableOptions by remember { mutableStateOf(options) }
     val scope = rememberCoroutineScope()
     var pendingLoad by remember { mutableStateOf<Job?>(null) }
@@ -68,7 +70,7 @@ fun <T> SearchableOptionPicker(
     var loadFailed by remember { mutableStateOf(false) }
     var searchVersion by remember { mutableStateOf(0) }
     val selectedLabel = selected?.let(itemLabel).orEmpty()
-    LaunchedEffect(selected, selectedLabel) { query = selectedLabel }
+    LaunchedEffect(selected, selectedLabel) { query = TextFieldValue(selectedLabel) }
     LaunchedEffect(options) { availableOptions = options }
     DisposableEffect(id, enabled) {
         onDispose {
@@ -104,7 +106,7 @@ fun <T> SearchableOptionPicker(
                 selectedIndexes = matches.indices.filterTo(mutableSetOf()) { matches[it] == selected },
                 onChoose = { index ->
                     val choice = matches[index]
-                    query = itemLabel(choice)
+                    query = TextFieldValue(itemLabel(choice))
                     host.dismiss(id)
                     onSelect(choice)
                 },
@@ -149,9 +151,13 @@ fun <T> SearchableOptionPicker(
     OutlinedTextField(
         value = query,
         onValueChange = { entered ->
-            val safeQuery = entered.safeTextInput(200)
-            query = safeQuery
-            searchOptions(safeQuery)
+            if (entered.text == query.text) {
+                query = entered
+            } else {
+                val safeQuery = entered.text.safeTextInput(200)
+                query = entered.copy(text = safeQuery)
+                searchOptions(safeQuery)
+            }
         },
         label = { Text(label) },
         placeholder = if (placeholder != null) { { Text(placeholder) } } else null,
@@ -167,10 +173,10 @@ fun <T> SearchableOptionPicker(
         trailingIcon = {
             if (loading && enabled) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-            } else if (enabled && query.isNotEmpty() && query != selectedLabel && !loadFailed) {
+            } else if (enabled && query.text.isNotEmpty() && query.text != selectedLabel && !loadFailed) {
                 IconButton(
                     onClick = {
-                        query = ""
+                        query = TextFieldValue()
                         if (inputFocused) searchOptions("") else inputFocus.requestFocus()
                     },
                     modifier = Modifier.buttonHandCursor()
@@ -178,7 +184,7 @@ fun <T> SearchableOptionPicker(
                     Icon(Icons.Default.Close, LocalizationManager.t("clear_search"), Modifier.size(18.dp))
                 }
             } else if (loadFailed && enabled) {
-                IconButton(onClick = { searchOptions(query) }) {
+                IconButton(onClick = { searchOptions(query.text) }) {
                     Icon(Icons.Default.Refresh, LocalizationManager.t("retry"))
                 }
             } else {
@@ -203,7 +209,12 @@ fun <T> SearchableOptionPicker(
             .onFocusChanged { focusState ->
                 inputFocused = focusState.isFocused
                 if (focusState.isFocused) {
-                    searchOptions("")
+                    if (query.text == selectedLabel) {
+                        query = query.copy(selection = TextRange(0, selectedLabel.length))
+                        searchOptions("")
+                    } else {
+                        searchOptions(query.text)
+                    }
                 } else {
                     searchVersion++
                     pendingLoad?.cancel()
@@ -226,7 +237,7 @@ fun <T> SearchableOptionPicker(
                         true
                     }
                     event.type == KeyEventType.KeyDown && event.key == Key.Escape -> {
-                        query = selectedLabel
+                        query = TextFieldValue(selectedLabel)
                         loadFailed = false
                         searchVersion++
                         pendingLoad?.cancel()
