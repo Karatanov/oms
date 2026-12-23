@@ -8,6 +8,10 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.VerticalAlignTop
@@ -196,7 +200,7 @@ fun OptionOverlayHost(content: @Composable () -> Unit) {
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
-                    LazyColumn(modifier = Modifier.weight(1f, fill = false), state = listState,
+                    LazyColumn(modifier = Modifier.weight(1f, fill = false).optionScrollIndicator(listState), state = listState,
                         contentPadding = PaddingValues(vertical = 4.dp)) {
                         if (menu.labels.isEmpty()) item { Text(LocalizationManager.t("no_options"), Modifier.padding(12.dp)) }
                         itemsIndexed(menu.labels, key = { index, _ -> index }) { index, label ->
@@ -255,5 +259,35 @@ fun OptionOverlayHost(content: @Composable () -> Unit) {
                 }
             }
         }
+    }
+}
+
+/** Use visible fractions of rows so wrapped labels do not require a fixed row height. */
+@Composable
+private fun Modifier.optionScrollIndicator(state: LazyListState): Modifier {
+    val color = MaterialTheme.colorScheme.primary
+    return drawWithContent {
+        drawContent()
+        if (!state.canScrollBackward && !state.canScrollForward) return@drawWithContent
+        val info = state.layoutInfo
+        val first = info.visibleItemsInfo.firstOrNull() ?: return@drawWithContent
+        val last = info.visibleItemsInfo.last()
+        val start = first.index + ((info.viewportStartOffset - first.offset).toFloat() /
+            first.size.coerceAtLeast(1)).coerceIn(0f, 1f)
+        val end = last.index + ((info.viewportEndOffset - last.offset).toFloat() /
+            last.size.coerceAtLeast(1)).coerceIn(0f, 1f)
+        val visible = (end - start).coerceAtLeast(0f)
+        val total = info.totalItemsCount.coerceAtLeast(1)
+        val track = (size.height - 8.dp.toPx()).coerceAtLeast(0f)
+        val thumb = (track * visible / total).coerceAtLeast(18.dp.toPx()).coerceAtMost(track)
+        val progress = when {
+            !state.canScrollBackward -> 0f
+            !state.canScrollForward -> 1f
+            else -> (start / (total - visible).coerceAtLeast(0.001f)).coerceIn(0f, 1f)
+        }
+        val origin = Offset(size.width - 6.dp.toPx(), 4.dp.toPx())
+        val thickness = 3.dp.toPx()
+        drawRect(color.copy(alpha = 0.1f), origin, Size(thickness, track))
+        drawRect(color.copy(alpha = 0.6f), origin + Offset(0f, (track - thumb) * progress), Size(thickness, thumb))
     }
 }
