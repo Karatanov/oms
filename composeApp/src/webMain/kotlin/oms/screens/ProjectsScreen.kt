@@ -499,11 +499,17 @@ fun ProjectsTable(
 
     var sortColumn by rememberTableSetting("projects.sort", SortColumn.NAME) { SortColumn.valueOf(it) }
     var ascending by rememberTableSetting("projects.ascending", true) { it.toBooleanStrict() }
-    var expandedParentIds by remember { mutableStateOf<Set<String>?>(if (WorkspaceBrand.legacySources) null else emptySet()) }
-    var pageSize by rememberTablePageSize("projects")
-    var currentPage by remember { mutableStateOf(0) }
-
     val searchTerms = remember(searchText) { searchText.optionSearchTerms() }
+    val normalExpansion = remember {
+        mutableStateOf<Set<String>?>(if (WorkspaceBrand.legacySources) null else emptySet())
+    }
+    val searchExpansion = remember(searchTerms, projects) {
+        mutableStateOf<Set<String>?>(projects.mapNotNull { it.parentProjectUuid }.toSet())
+    }
+    var expandedParentIds by if (searchTerms.isEmpty()) normalExpansion else searchExpansion
+    var pageSize by rememberTablePageSize("projects")
+    var currentPage by remember(projects, searchTerms, sortColumn, ascending, pageSize) { mutableStateOf(0) }
+
     val sortedProjects = remember(projects, sortColumn, ascending, expandedParentIds, LocalizationManager.currentLanguage) {
         val regionKeys = mutableMapOf<String, String>()
         fun regionKey(project: Project) = regionKeys.getOrPut(project.region) { regionSortKey(project.region) }
@@ -541,9 +547,6 @@ fun ProjectsTable(
         }
     }
 
-    LaunchedEffect(projects, sortColumn, ascending, expandedParentIds, pageSize) {
-        currentPage = 0
-    }
     val pageCount = if (sortedProjects.isEmpty() || pageSize == Int.MAX_VALUE) 1
     else (sortedProjects.size + pageSize - 1) / pageSize
     if (currentPage >= pageCount) currentPage = (pageCount - 1).coerceAtLeast(0)
