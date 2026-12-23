@@ -7,6 +7,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -94,7 +96,14 @@ fun VerticalBarChart(
                 val fullLabel = listOfNotNull(item.label, item.groupLabel?.takeIf { it.isNotBlank() }).joinToString(" ")
                 val tooltip = listOf(fullLabel + ": " + displayValue, item.tooltip).filterNotNull().joinToString("\n")
                 oms.components.OmsTooltipBox(tooltip = { Text(tooltip) }) {
-                    Column(Modifier.width(effectiveLabelWidth).chartItemHighlight().semantics { contentDescription = tooltip }
+                    val startsGroup = index > 0 && !item.groupLabel.isNullOrBlank() &&
+                        !data[index - 1].groupLabel.isNullOrBlank() && item.groupLabel != data[index - 1].groupLabel
+                    val dividerColor = MaterialTheme.colorScheme.outlineVariant
+                    Column(Modifier.width(effectiveLabelWidth)
+                        .then(if (startsGroup) Modifier.drawBehind {
+                            drawLine(dividerColor, Offset.Zero, Offset(0f, size.height), strokeWidth = 1.dp.toPx())
+                        } else Modifier)
+                        .chartItemHighlight().semantics { contentDescription = tooltip }
                         .then(
                             if (onItemClick == null) Modifier.focusable()
                             else Modifier.clickable { onItemClick(item) }
