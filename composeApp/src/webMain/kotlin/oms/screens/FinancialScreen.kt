@@ -837,9 +837,11 @@ fun FinancialScreen(
                         }
             }
 
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                FinancialPagination(pageSize, currentPage, pageCount, visibleActs.size, { pageSize = it }) {
-                    currentPage = it.coerceIn(0, pageCount - 1)
+            if (pageCount > 1) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    FinancialPagination(pageSize, currentPage, pageCount, visibleActs.size, { pageSize = it }) {
+                        currentPage = it.coerceIn(0, pageCount - 1)
+                    }
                 }
             }
 
