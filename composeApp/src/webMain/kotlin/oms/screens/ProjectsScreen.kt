@@ -505,9 +505,12 @@ fun ProjectsTable(
     var currentPage by remember { mutableStateOf(0) }
 
     val sortedProjects = remember(projects, sortColumn, ascending, expandedParentIds, LocalizationManager.currentLanguage) {
+        val regionKeys = mutableMapOf<String, String>()
+        fun regionKey(project: Project) = regionKeys.getOrPut(project.region) { regionSortKey(project.region) }
         fun sort(items: List<Project>): List<Project> = items.sortedWith { left, right ->
             val comparison = when (sortColumn) {
                 SortColumn.ID -> compareBusinessIds(left.siteNumber, right.siteNumber)
+                SortColumn.REGION -> regionKey(left).compareTo(regionKey(right))
                 else -> sortKey(left, sortColumn).compareTo(sortKey(right, sortColumn), ignoreCase = true)
             }
             if (ascending) comparison else -comparison
@@ -892,7 +895,7 @@ enum class SortColumn {
 private fun sortKey(project: Project, column: SortColumn): String = when (column) {
     SortColumn.ID -> project.siteNumber
     SortColumn.POOL, SortColumn.TRANCHE -> project.registryValue("pool", project.trancheNumber.toString()).numericSortKey()
-    SortColumn.REGION -> localizedUkraineRegion(project.region)
+    SortColumn.REGION -> regionSortKey(project.region)
     SortColumn.DREAM -> project.registryValue("dreamUrl")
     SortColumn.NAME -> project.localizedRegistryValue("name", project.localizedName())
     SortColumn.COMMUNITY -> project.localizedRegistryValue("community")
