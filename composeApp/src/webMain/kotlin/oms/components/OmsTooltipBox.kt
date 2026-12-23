@@ -1,6 +1,8 @@
 package oms.components
 
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
@@ -183,10 +185,16 @@ fun OmsTooltipBox(
         .onGloballyPositioned { if (it.isAttached) bounds = it.boundsInRoot() }
         .onPointerEvent(PointerEventType.Enter) { hovered = true }
         .onPointerEvent(PointerEventType.Exit) { hovered = false }
-        .onPointerEvent(PointerEventType.Press) {
-            if (openOnPress) pinned = !pinned
-            else { hovered = false; host.dismiss(id) }
-        }
+        .then(if (openOnPress && enabled) {
+            Modifier.pointerInput(id) {
+                detectTapGestures(onTap = {
+                    if (pinned) dismiss() else pinned = true
+                })
+            }
+        } else Modifier.onPointerEvent(PointerEventType.Press) {
+            hovered = false
+            host.dismiss(id)
+        })
         .onFocusChanged { focused = it.hasFocus }
         .focusable(enabled = openOnPress && enabled)
     ) { content() }

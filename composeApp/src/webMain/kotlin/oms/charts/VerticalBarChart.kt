@@ -95,7 +95,7 @@ fun VerticalBarChart(
                 val displayValue = displayValues[index]
                 val fullLabel = listOfNotNull(item.label, item.groupLabel?.takeIf { it.isNotBlank() }).joinToString(" ")
                 val tooltip = listOf(fullLabel + ": " + displayValue, item.tooltip).filterNotNull().joinToString("\n")
-                oms.components.OmsTooltipBox(tooltip = { Text(tooltip) }) {
+                oms.components.OmsTooltipBox(tooltip = { Text(tooltip) }, openOnPress = onItemClick == null) {
                     val startsGroup = index > 0 && !item.groupLabel.isNullOrBlank() &&
                         !data[index - 1].groupLabel.isNullOrBlank() && item.groupLabel != data[index - 1].groupLabel
                     val dividerColor = MaterialTheme.colorScheme.outlineVariant
@@ -105,7 +105,7 @@ fun VerticalBarChart(
                         } else Modifier)
                         .chartItemHighlight().semantics { contentDescription = tooltip }
                         .then(
-                            if (onItemClick == null) Modifier.focusable()
+                            if (onItemClick == null) Modifier
                             else Modifier.clickable { onItemClick(item) }
                                 .pointerHoverIcon(PointerIcon.Hand, overrideDescendants = true)
                         ),

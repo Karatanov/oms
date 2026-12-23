@@ -2,7 +2,6 @@ package oms.charts
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
@@ -45,13 +44,13 @@ fun HorizontalBarChart(
                 val displayValue = item.formattedValue ?: valueLabel(item.value)
                 val fullLabel = listOfNotNull(item.label, item.groupLabel?.takeIf { it.isNotBlank() }).joinToString(" ")
                 val tooltip = listOf(fullLabel + ": " + displayValue, item.tooltip).filterNotNull().joinToString("\n")
-                OmsTooltipBox(tooltip = { Text(tooltip) }) {
+                OmsTooltipBox(tooltip = { Text(tooltip) }, openOnPress = onItemClick == null) {
                     Column(
                         Modifier.fillMaxWidth().heightIn(min = 32.dp)
                             .chartItemHighlight()
                             .semantics(mergeDescendants = true) { contentDescription = tooltip }
                             .then(
-                                if (onItemClick == null) Modifier.focusable()
+                                if (onItemClick == null) Modifier
                                 else Modifier.clickable { onItemClick(item) }
                                     .pointerHoverIcon(PointerIcon.Hand, overrideDescendants = true)
                             ).padding(vertical = 2.dp),
