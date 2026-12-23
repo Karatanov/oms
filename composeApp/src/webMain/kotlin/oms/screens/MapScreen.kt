@@ -81,16 +81,25 @@ fun MapScreen(onOpenProject: (Project) -> Unit = {}, requestedTrancheFilter: Int
             Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surface) {
                 CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
-                    Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.padding(horizontal = 8.dp, vertical = if (mobile) 4.dp else 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Icon(Icons.Default.Map, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                                Text(LocalizationManager.t("projects_map"), style = MaterialTheme.typography.titleSmall)
+                            val markerCount = "${LocalizationManager.t("markers_count")} ${visible.size}"
+                            if (mobile) {
+                                Column {
+                                    Text(LocalizationManager.t("projects_map"), style = MaterialTheme.typography.titleSmall)
+                                    Text(markerCount, style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            } else {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Icon(Icons.Default.Map, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                                    Text(LocalizationManager.t("projects_map"), style = MaterialTheme.typography.titleSmall)
+                                }
+                                Text(markerCount, style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Selectors()
                             }
-                            Text("${LocalizationManager.t("markers_count")} ${visible.size}",
-                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (!mobile) Selectors()
                             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                 MapAction(LocalizationManager.t("all_ukraine"), Icons.Default.Public, onClick = ::fitUkraineOverview)
                                 MapAction(LocalizationManager.t("fit_results"), Icons.Default.CenterFocusStrong,
