@@ -2,6 +2,17 @@
 
 ## Dashboard and map corrections, 22 December
 
+- Added an optional Hromada boundaries layer, sourced from the pinned OCHA/HDX
+  ADM3 snapshot (valid 11 November 2026, updated 18 December). Names are localized
+  UA/EN on hover/tap. The original 48 MB member is simplified/topology-preserved
+  and locally packaged (~1.38 MB gzip), loaded only on selection; only the
+  viewport's contours are drawn with Canvas. Repeat selection uses memory cache,
+  failures have retry, cancellation prevents stale reappearance. It does not
+  alter projects, filters or financial totals. Source coverage/Sevastopol's
+  documented split and schematic/non-cadastral limitations are recorded in
+  `documentation/MAP_HROMADAS.md`. Browser and data-integrity regressions passed
+  locally; production status remains separate from these checks.
+
 - Signed-contract count and amount charts now recognize the actual API keys
   `dashboard_contract_works/technical_supervision/engineer_consultant` in the
   shared palette. Colors match Procurement Type chips: W blue, TS purple,

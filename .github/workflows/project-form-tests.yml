@@ -28,6 +28,8 @@ jobs:
         run: node --test tools/test-chart-collation.cjs
       - name: Regional map data and workspace layout regressions (offline)
         run: node --test tools/test-map-regions.cjs
+      - name: Pinned community boundary data integrity
+        run: node --test tools/test-map-hromadas.cjs
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -67,6 +69,8 @@ jobs:
         run: node tools/test-date-picker.cjs
       - name: Regional map and legend in Chromium
         run: node tools/test-map-regions-browser.cjs
+      - name: Optional hromada boundaries and recovery in Chromium
+        run: node tools/test-map-hromadas-browser.cjs
       - name: MapLibre variants, retained map state and provider recovery
         run: node tools/test-map-variants-browser.cjs
       - name: MapLibre unavailable WebGL fallback

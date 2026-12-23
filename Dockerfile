@@ -82,8 +82,8 @@ RUN mkdir -p /workspace/web \
     && cp /workspace/web/index.html /workspace/web/app.html \
     && git_short=$(printf '%s' "$OMS_GIT_SHA" | cut -c1-12) \
     && sed -i "s|__OMS_GIT_COMMIT__|$git_short|g; s|__OMS_BUILD_DATE__|$OMS_BUILD_DATE|g" /workspace/web/app.html \
-    && find /workspace/web -type f \( -name '*.js' -o -name '*.css' -o -name '*.wasm' \) -exec gzip -9 -k {} + \
-    && find /workspace/web -type f \( -name '*.js' -o -name '*.css' -o -name '*.wasm' \) -exec brotli -q 9 -f -k {} + \
+    && find /workspace/web -type f \( -name '*.js' -o -name '*.css' -o -name '*.wasm' -o -name '*.geojson' \) -exec gzip -9 -k {} + \
+    && find /workspace/web -type f \( -name '*.js' -o -name '*.css' -o -name '*.wasm' -o -name '*.geojson' \) -exec brotli -q 9 -f -k {} + \
     && echo 'Optimized browser asset sizes:' \
     && find /workspace/web -maxdepth 1 -type f \( -name 'composeApp.*' -o -name '*.wasm*' \) -printf '%f %s bytes\n' | sort
 

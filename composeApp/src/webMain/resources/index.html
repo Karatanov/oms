@@ -40,6 +40,7 @@
     <script src="chart-export.js?v=20261015-chart-png"></script>
     <script src="map-regions.js?v=20261222"></script>
     <script src="map-variants.js?v=20261222"></script>
+    <script src="map-hromadas.js?v=20261223"></script>
     <script src="startup.js?v=20261030-retry-cache-bust"></script>
     <script>
         // Values are replaced during the immutable production/Pages build.
@@ -519,7 +520,10 @@
                 [urp3MapLayerLabels.openStreetMap]: urp3MapBaseLayers.openStreetMap,
                 [urp3MapLayerLabels.satellite]: urp3MapBaseLayers.satellite,
                 ...(window.omsMapVariants ? window.omsMapVariants.layers(urp3LeafletMap) : {})
-            }, window.omsRegionMap ? window.omsRegionMap.overlays(urp3MarkersLayer) : null, { position: "topright", collapsed: true });
+            }, {
+                ...(window.omsRegionMap ? window.omsRegionMap.overlays(urp3MarkersLayer) : {}),
+                ...(window.omsHromadaMap ? window.omsHromadaMap.overlays(urp3LeafletMap) : {})
+            }, { position: "topright", collapsed: true });
             urp3MapLayerControl.addTo(urp3LeafletMap);
             const controlElement = urp3MapLayerControl.getContainer();
             if (controlElement) {
@@ -589,6 +593,7 @@
             openStreetMapLayer.addTo(urp3LeafletMap);
             if (window.omsMapVariants) window.omsMapVariants.attach(urp3LeafletMap, openStreetMapLayer, () => omsLanguage);
             if (window.omsRegionMap) window.omsRegionMap.attach(urp3LeafletMap, () => omsLanguage);
+            if (window.omsHromadaMap) window.omsHromadaMap.attach(urp3LeafletMap, () => omsLanguage);
 
             urp3MarkersLayer = L.markerClusterGroup({
                 showCoverageOnHover: false,
