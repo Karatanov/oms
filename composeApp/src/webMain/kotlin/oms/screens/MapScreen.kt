@@ -6,7 +6,7 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import oms.charts.chartVerticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -58,6 +58,7 @@ fun MapScreen(onOpenProject: (Project) -> Unit = {}, requestedTrancheFilter: Int
     val visible = located.filter { it.matchesMapFilters(terms, regions, statuses) }
     val mobile = oms.layout.LocalMobileLayout.current
     var filtersExpanded by remember { mutableStateOf(!mobile) }
+    val filterScroll = rememberScrollState()
     val activeFilterCount = listOf(
         terms.isNotEmpty(), regions.isNotEmpty(), statuses.isNotEmpty(),
         trancheNumber != null, mapScope != MapScope.SUBPROJECTS
@@ -120,6 +121,7 @@ fun MapScreen(onOpenProject: (Project) -> Unit = {}, requestedTrancheFilter: Int
                                     statuses = emptySet()
                                     trancheNumber = null
                                     mapScope = MapScope.SUBPROJECTS
+                                    scope.launch { filterScroll.scrollTo(0) }
                                     fitUkraineOverview()
                                 }
                                 MapAction(LocalizationManager.t("filters"),
@@ -130,7 +132,7 @@ fun MapScreen(onOpenProject: (Project) -> Unit = {}, requestedTrancheFilter: Int
                             }
                         }
                         if (filtersExpanded) Column(
-                            Modifier.fillMaxWidth().heightIn(max = filterHeight).verticalScroll(rememberScrollState()),
+                            Modifier.fillMaxWidth().heightIn(max = filterHeight).chartVerticalScroll(filterScroll),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             if (mobile) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
