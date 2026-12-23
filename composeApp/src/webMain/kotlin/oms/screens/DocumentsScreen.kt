@@ -488,11 +488,11 @@ private fun ProjectDocumentUploadDialog(
         else subprojects.firstOrNull { it.id == subprojectUuid }
     val targetUuid = destination?.id
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
-        val compact = maxWidth < 400.dp
+        val compact = maxWidth < 480.dp
         Card(Modifier.widthIn(max = 720.dp).fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(
-                Modifier.padding(if (compact) 16.dp else 20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                Modifier.padding(if (compact) 12.dp else 20.dp),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)
             ) {
                 Text(LocalizationManager.t("upload_document"), style = MaterialTheme.typography.titleLarge)
                 InlineOptionPicker(
@@ -536,21 +536,32 @@ private fun ProjectDocumentUploadDialog(
                         onClear = { partUuid = null }
                     )
                 }
-                Text(LocalizationManager.t("type"), style = MaterialTheme.typography.labelLarge)
                 InlineOptionPicker(
                     options = listOf("contract", "design", "estimate", "invoice", "act", "photo", "other"),
                     selected = docType,
+                    showSelectionContext = true,
                     prompt = LocalizationManager.t("type"),
                     onSelect = { docType = it },
                     itemLabel = { type -> LocalizationManager.t(if (type == "invoice" || type == "act") "record_type_$type" else type) }
                 )
-                destination?.let {
-                    val name = listOf(it.siteNumber, it.localizedName()).filter(String::isNotBlank).distinct().joinToString(" — ")
-                    Text(LocalizationManager.t("upload_destination").replace("{name}", name),
-                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-                }
                 Text(LocalizationManager.t("document_upload_limits"), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+                destination?.let { project ->
+                    val name = listOf(project.siteNumber, project.localizedName())
+                        .filter(String::isNotBlank).distinct().joinToString(" — ")
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    ) {
+                        Text(
+                            LocalizationManager.t("upload_destination").replace("{name}", name),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
                 uploadFailure?.let { oms.components.ContentState(it, error = true) }
                 @Composable
                 fun ChooseFile(modifier: Modifier) {
