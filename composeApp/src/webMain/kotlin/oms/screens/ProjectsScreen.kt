@@ -578,6 +578,14 @@ fun ProjectsTable(
             }
         }
         Spacer(Modifier.height(8.dp))
+        if (sortedProjects.isEmpty() && !ProjectRepository.loading && ProjectRepository.errorMessage == null) {
+            Text(
+                LocalizationManager.t("project_registry_no_matches"),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         oms.components.ScrollableTable(
             pageScrollState = pageScrollState,
             pinnedStartWidth = ProjectTableColumns.frozenStartWidth,
@@ -644,10 +652,12 @@ fun ProjectsTable(
                 ) }
             }
         }
-        Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            ProjectPagination(pageSize, currentPage, pageCount, sortedProjects.size, { pageSize = it }) {
-                currentPage = it.coerceIn(0, pageCount - 1)
+        if (pageCount > 1) {
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                ProjectPagination(pageSize, currentPage, pageCount, sortedProjects.size, { pageSize = it }) {
+                    currentPage = it.coerceIn(0, pageCount - 1)
+                }
             }
         }
     }
