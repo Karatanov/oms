@@ -53,7 +53,7 @@ jobs:
 
       - name: Install isolated browser test tools
         run: |
-          npm install --prefix build/date-picker-test playwright@1.63.0 leaflet@1.9.4
+          npm install --prefix build/date-picker-test playwright@1.63.0 leaflet@1.9.4 maplibre-gl@6.23.1 @maplibre/maplibre-gl-leaflet@0.1.4
           # The browser cache contains executables, not the shared libraries
           # required by WebKit on a fresh GitHub runner. Keep --with-deps so
           # the Safari-compatible test actually starts; cached binaries still
@@ -63,6 +63,12 @@ jobs:
         run: node tools/test-date-picker.cjs
       - name: Regional map and legend in Chromium
         run: node tools/test-map-regions-browser.cjs
+      - name: MapLibre variants, retained map state and provider recovery
+        run: node tools/test-map-variants-browser.cjs
+      - name: MapLibre unavailable WebGL fallback
+        env:
+          OMS_MAP_TEST_NO_WEBGL: '1'
+        run: node tools/test-map-variants-browser.cjs
       - name: Chart collation in Chromium WebKit and Firefox
         run: node tools/test-chart-collation-browsers.cjs
       - name: Cookie-free authentication in Chromium, WebKit and Firefox

@@ -39,6 +39,7 @@
     <script src="auth.js?v=20260925-safari"></script>
     <script src="chart-export.js?v=20261015-chart-png"></script>
     <script src="map-regions.js?v=20261222"></script>
+    <script src="map-variants.js?v=20261222"></script>
     <script src="startup.js?v=20261030-retry-cache-bust"></script>
     <script>
         // Values are replaced during the immutable production/Pages build.
@@ -516,7 +517,8 @@
             if (urp3MapLayerControl) urp3LeafletMap.removeControl(urp3MapLayerControl);
             urp3MapLayerControl = L.control.layers({
                 [urp3MapLayerLabels.openStreetMap]: urp3MapBaseLayers.openStreetMap,
-                [urp3MapLayerLabels.satellite]: urp3MapBaseLayers.satellite
+                [urp3MapLayerLabels.satellite]: urp3MapBaseLayers.satellite,
+                ...(window.omsMapVariants ? window.omsMapVariants.layers(urp3LeafletMap) : {})
             }, window.omsRegionMap ? window.omsRegionMap.overlays(omsLanguage) : null, { position: "topright", collapsed: true });
             urp3MapLayerControl.addTo(urp3LeafletMap);
             const controlElement = urp3MapLayerControl.getContainer();
@@ -585,6 +587,7 @@
             );
             urp3MapBaseLayers = { openStreetMap: openStreetMapLayer, satellite: satelliteLayer };
             openStreetMapLayer.addTo(urp3LeafletMap);
+            if (window.omsMapVariants) window.omsMapVariants.attach(urp3LeafletMap, openStreetMapLayer, () => omsLanguage);
             if (window.omsRegionMap) window.omsRegionMap.attach(urp3LeafletMap, () => omsLanguage);
             refreshLeafletLayerControl();
 

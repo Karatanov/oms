@@ -2,6 +2,14 @@
 
 ## Dashboard and map corrections, 22 December
 
+- Follow-up: five selectable backgrounds in the existing top-right layer
+  control: OSM, satellite, MapLibre Standard/Light/Dark. MapLibre GL JS is
+  lazy-loaded through the Leaflet bridge; no Compose dependency or duplicate
+  project/filter implementation. Actual Chromium rendering, a real public
+  OpenFreeMap style/tiles check, provider failure/retry and disabled-WebGL
+  fallback passed locally. CI and production rollout are separate; details in
+  `documentation/MAP_VARIANTS.md`.
+
 - Implemented in `84c78ae4`: approved-financing Ukraine map restored to the
   left of the regional financing-structure chart; responsive stacking retained.
 - Latest inspection reports now use compact code/date links, five per page,
