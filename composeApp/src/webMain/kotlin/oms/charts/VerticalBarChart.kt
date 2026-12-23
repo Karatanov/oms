@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -127,9 +128,30 @@ fun VerticalBarChart(
                 } else groups.add(item.groupLabel to 1)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(columnGap)) {
+                var firstColumn = 0
                 groups.forEach { (year, count) ->
-                    Text(year.orEmpty(), Modifier.width(effectiveLabelWidth * count + columnGap * (count - 1)),
-                        textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
+                    val groupStart = with(density) {
+                        firstColumn * (effectiveLabelWidth.roundToPx() + columnGap.roundToPx())
+                    }
+                    firstColumn += count
+                    val groupWidth = effectiveLabelWidth * count + columnGap * (count - 1)
+                    // Read scroll position during placement so scrolling does not remeasure labels.
+                    Text(
+                        year.orEmpty(),
+                        Modifier.width(groupWidth).layout { measurable, constraints ->
+                            val label = measurable.measure(constraints.copy(minWidth = 0))
+                            val width = constraints.maxWidth
+                            layout(width, label.height) {
+                                val start = scroll.value - groupStart
+                                val left = start.coerceIn(0, width)
+                                val right = (start + viewportWidth).coerceIn(0, width)
+                                val x = ((left + right - label.width) / 2).coerceIn(0, width - label.width)
+                                label.placeRelative(x, 0)
+                            }
+                        },
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.labelMedium
+                    )
                 }
             }
         }
