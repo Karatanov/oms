@@ -14,6 +14,9 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
@@ -46,7 +49,7 @@ internal fun RegionalInvestmentChart(items: List<RegionalInvestment>, loading: B
         Column(Modifier.then(if (matchedHeight != null) Modifier.fillMaxSize() else Modifier).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             OmsChartHeader(listOfNotNull(LocalizationManager.t("regional_investment_title"), titleSuffix).joinToString(" — ")) {
                 CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
-                    if (expanded && scroll.maxValue > 0) {
+                    if (expanded && !loading && !failed && items.isNotEmpty() && scroll.maxValue in 1 until Int.MAX_VALUE) {
                         listOf(false, true).forEach { end ->
                             val label = LocalizationManager.t(if (end) "chart_scroll_end" else "chart_scroll_start")
                             val enabled = if (end) scroll.value < scroll.maxValue else scroll.value > 0
@@ -83,8 +86,24 @@ internal fun RegionalInvestmentChart(items: List<RegionalInvestment>, loading: B
                     failed -> ChartContentState(LocalizationManager.t("financial_progress_load_error"), onRetry = onRetry)
                     items.isEmpty() -> Text(LocalizationManager.t("no_chart_data"))
                     else -> {
+                        val indicatorColor = MaterialTheme.colorScheme.primary
+                        val scrollable = scroll.maxValue in 1 until Int.MAX_VALUE
                         Column(Modifier.fillMaxWidth()
                             .then(if (matchedHeight != null) Modifier.weight(1f) else Modifier.heightIn(max = 320.dp))
+                            .drawWithContent {
+                                drawContent()
+                                val range = scroll.maxValue
+                                if (range in 1 until Int.MAX_VALUE && size.height > 0f) {
+                                    val thickness = 3.dp.toPx()
+                                    val x = size.width - thickness
+                                    val thumb = (size.height * size.height / (size.height + range))
+                                        .coerceIn(minOf(20.dp.toPx(), size.height), size.height)
+                                    val y = (size.height - thumb) * (scroll.value.toFloat() / range)
+                                    drawRect(indicatorColor.copy(alpha = 0.1f), Offset(x, 0f), Size(thickness, size.height))
+                                    drawRect(indicatorColor.copy(alpha = 0.6f), Offset(x, y), Size(thickness, thumb))
+                                }
+                            }
+                            .padding(end = if (scrollable) 8.dp else 0.dp)
                             .verticalScroll(scroll),
                             verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             orderedItems.forEach { item ->
