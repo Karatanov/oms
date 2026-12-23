@@ -95,6 +95,7 @@ fun <T> SearchableOptionPicker(
                 id = id,
                 anchor = anchor,
                 labels = matches.map(itemLabel),
+                searchTerms = entered.optionSearchTerms(),
                 selectedIndex = if (entered.isBlank()) matches.indexOfFirst { it == selected }.coerceAtLeast(0) else 0,
                 selectedIndexes = matches.indices.filterTo(mutableSetOf()) { matches[it] == selected },
                 onChoose = { index ->

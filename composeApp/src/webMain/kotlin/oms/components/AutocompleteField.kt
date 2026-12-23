@@ -66,6 +66,7 @@ fun AutocompleteField(value: String, onValueChange: (String) -> Unit, label: Str
             safeQuery, options.size, labelOf = { it.second }, alternateOf = { it.first }
         )
         if (matches.isEmpty()) host.dismiss(id) else host.menu = OptionMenu(id, anchor, matches.map { it.second }, 0,
+            searchTerms = safeQuery.optionSearchTerms(),
             onChoose = { index -> host.dismiss(id); query = matches[index].second; onValueChange(matches[index].first); fieldFocus.requestFocus() },
             onDismiss = { host.dismiss(id); fieldFocus.requestFocus() }, focusOnOpen = false)
     }, label = { Text(label) }, placeholder = placeholder?.let { { Text(it) } }, singleLine = true, enabled = enabled,

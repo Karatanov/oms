@@ -26,6 +26,9 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import oms.localization.LocalizationManager
 
 internal data class OptionMenu(
@@ -33,7 +36,8 @@ internal data class OptionMenu(
     val onChoose: (Int) -> Unit, val onDismiss: () -> Unit, val focusOnOpen: Boolean = true,
     val selectedIndexes: Set<Int> = setOf(selectedIndex),
     val multiSelect: Boolean = false,
-    val clearIndex: Int? = null
+    val clearIndex: Int? = null,
+    val searchTerms: List<String> = emptyList()
 )
 internal class OptionOverlayState {
     var menu by mutableStateOf<OptionMenu?>(null)
@@ -211,7 +215,22 @@ fun OptionOverlayHost(content: @Composable () -> Unit) {
                                 .pointerHoverIcon(PointerIcon.Hand, overrideDescendants = true)
                                 .heightIn(min = rowHeight).padding(horizontal = 12.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+                                val displayLabel = remember(label, menu.searchTerms) {
+                                    buildAnnotatedString {
+                                        append(label)
+                                        val emphasis = SpanStyle(fontWeight = FontWeight.Bold)
+                                        for (term in menu.searchTerms) {
+                                            if (term.isBlank()) continue
+                                            var start = label.indexOf(term, ignoreCase = true)
+                                            while (start >= 0) {
+                                                val end = start + term.length
+                                                addStyle(emphasis, start, end)
+                                                start = label.indexOf(term, end, ignoreCase = true)
+                                            }
+                                        }
+                                    }
+                                }
+                                Text(displayLabel, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
                                     color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
                                 when {
                                     menu.multiSelect && !isClearAction -> Checkbox(
