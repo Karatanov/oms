@@ -2,6 +2,17 @@
 
 ## Dashboard and map corrections, 22 December
 
+- PDF inspection preview: the eye action now opens the original authenticated
+  PDF directly in a browser tab, without the read-only SIR information screen.
+  XLS/XLSX retain the existing SIR preview. Shared navigation covers the
+  Dashboard and inspection registry. No bearer token in a URL; native PDF Blob
+  is revoked when its viewer closes; blocked popups use the current tab.
+  Chromium preview, XLS fallback, 401 handling and localized/offline timeout
+  checks passed locally. PDF editing is still unsupported, as before.
+- Payment Monitoring: PDF export moved to the header row, right of the title,
+  before collapse/expand. Mobile uses a compact PDF icon with accessible name;
+  desktop keeps the label. Export scope, filters and sorting are unchanged.
+
 - Follow-up: five selectable backgrounds in the existing top-right layer
   control: OSM, satellite, MapLibre Standard/Light/Dark. MapLibre GL JS is
   lazy-loaded through the Leaflet bridge; no Compose dependency or duplicate

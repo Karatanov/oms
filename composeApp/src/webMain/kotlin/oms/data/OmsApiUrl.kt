@@ -6,6 +6,10 @@ import kotlin.js.JsName
 @JsName("openOmsDownload")
 external fun openOmsDownload(url: String)
 
+/** Opens native PDF evidence directly, keeping workbook previews in OMS. */
+@JsName("openOmsInspectionPreview")
+external fun openOmsInspectionPreview(reportUuid: String, openWorkbook: () -> Unit)
+
 /**
  * Downloads an authenticated file generated from a JSON request body.  Table
  * exports use this path so a fully filtered registry never has to squeeze a

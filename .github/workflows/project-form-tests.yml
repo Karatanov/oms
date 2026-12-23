@@ -18,6 +18,8 @@ jobs:
       - uses: actions/checkout@v6
       - name: Download timeout and recovery regressions (offline)
         run: node --test tools/test-download-timeouts.cjs
+      - name: Direct inspection PDF preview regressions (offline)
+        run: node --test tools/test-inspection-preview.cjs
       - name: Priority chip palette and contrast (offline)
         run: node --test tools/test-priority-chip-colors.cjs
       - name: Native chart label collation (offline)
@@ -73,6 +75,8 @@ jobs:
         run: node tools/test-chart-collation-browsers.cjs
       - name: Cookie-free authentication in Chromium, WebKit and Firefox
         run: node tools/test-browser-auth.cjs
+      - name: Direct authenticated inspection PDF preview in Chromium
+        run: node tools/test-inspection-preview-browser.cjs
       - name: Lightweight login routing for VPS and Pages
         run: node tools/test-login-entrypoint.cjs
       - name: Google procurement OAuth popup protections

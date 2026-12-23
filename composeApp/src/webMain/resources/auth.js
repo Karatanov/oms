@@ -89,6 +89,56 @@
         }
     };
     window.openOmsDownload = url => downloadOmsResponse(url);
+    window.openOmsInspectionPreview = async (reportUuid, openWorkbook) => {
+        // Reserve the PDF tab in the original click gesture (Safari/pop-up
+        // blockers do not allow window.open after an awaited API request).
+        const viewer = window.open('about:blank', '_blank');
+        if (viewer) {
+            viewer.opener = null;
+            try { viewer.sessionStorage.removeItem(key); } catch (_) {}
+            viewer.document.title = omsLanguage === 'en' ? 'Inspection report' : 'Інспекційний звіт';
+            viewer.document.body.textContent = omsLanguage === 'en' ? 'Opening report…' : 'Відкриваю звіт…';
+        }
+        const controller = new AbortController();
+        const deadline = setTimeout(() => controller.abort(), 300000);
+        const base = omsApiUrl('/inspection-reports/' + encodeURIComponent(reportUuid));
+        try {
+            const infoResponse = await omsAuthenticatedFetch(base + '/source-info', { signal: controller.signal });
+            if (!infoResponse.ok) throw new Error('Report metadata unavailable');
+            const info = await infoResponse.json();
+            if (!/\.pdf$/i.test(info.fileName || '')) {
+                if (viewer && !viewer.closed) viewer.close();
+                openWorkbook();
+                return;
+            }
+            if (viewer?.closed) return;
+            const response = await omsAuthenticatedFetch(base + '/source-file', { signal: controller.signal });
+            if (!response.ok) throw new Error('Original PDF unavailable');
+            const body = await response.blob();
+            if (!(await body.slice(0, 1024).text()).includes('%PDF-')) throw new Error('Invalid PDF response');
+            if (viewer?.closed) return;
+            // A bearer token cannot be put in a URL. Fetch the original bytes
+            // with the existing auth headers, then let the browser PDF viewer
+            // display a PDF-only Blob instead of following an attachment URL.
+            const objectUrl = URL.createObjectURL(new Blob([body], { type: 'application/pdf' }));
+            if (viewer) {
+                viewer.location.replace(objectUrl);
+                // Native PDF readers may request later pages long after opening.
+                // Keep the Blob alive until its viewer is closed, not just 60s.
+                const cleanup = setInterval(() => {
+                    if (viewer.closed) { URL.revokeObjectURL(objectUrl); clearInterval(cleanup); }
+                }, 1000);
+            } else {
+                // If a pop-up was blocked, still open the PDF in the current tab.
+                window.location.assign(objectUrl);
+            }
+        } catch (_) {
+            if (viewer && !viewer.closed) viewer.close();
+            alert(omsLanguage === 'en'
+                ? 'Could not open the report. Check your connection and permissions, then retry.'
+                : 'Не вдалося відкрити звіт. Перевірте з’єднання та права доступу й повторіть спробу.');
+        } finally { clearTimeout(deadline); }
+    };
     window.openOmsJsonDownload = (url, jsonBody) => downloadOmsResponse(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

@@ -1466,18 +1466,10 @@ private fun PaymentMonitoringCard(
     val visibleRows = rows.drop(page.coerceIn(0, pageCount - 1) * pageSize).take(pageSize)
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 oms.components.ExpandableTableText(paymentMonitoringTitle(context, projects, codeQuery),
                     modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 3)
-                TableActionIconButton(
-                    tooltip = LocalizationManager.t(if (expanded) "collapse" else "expand"),
-                    icon = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown
-                ) { expanded = !expanded }
-            }
-            FlowRow(Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                itemVerticalAlignment = Alignment.CenterVertically) {
                 oms.components.WorkspaceOutlinedButton(onClick = {
                     oms.data.openOmsDownload(
                         OmsApiClient.paymentMonitoringPdfExportUrl(
@@ -1488,10 +1480,17 @@ private fun PaymentMonitoringCard(
                         )
                     )
                 }, enabled = rows.isNotEmpty()) {
-                    Icon(Icons.Default.PictureAsPdf, null)
-                    Spacer(Modifier.width(6.dp))
-                    Text(LocalizationManager.t("export_pdf"))
+                    val compact = oms.layout.LocalMobileLayout.current
+                    Icon(Icons.Default.PictureAsPdf, if (compact) LocalizationManager.t("export_pdf") else null)
+                    if (!compact) {
+                        Spacer(Modifier.width(6.dp))
+                        Text(LocalizationManager.t("export_pdf"))
+                    }
                 }
+                TableActionIconButton(
+                    tooltip = LocalizationManager.t(if (expanded) "collapse" else "expand"),
+                    icon = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown
+                ) { expanded = !expanded }
             }
             message?.let {
                 Text(

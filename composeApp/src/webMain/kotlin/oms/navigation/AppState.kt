@@ -98,11 +98,13 @@ class AppState {
         navigate(Screen.CreateInspection)
     }
 
-    /** Opens the same full SIR page as editing, but with no mutable controls. */
+    /** PDFs open in the browser; only workbooks use the read-only SIR page. */
     fun openInspectionPreview(reportUuid: String) {
-        editingInspectionUuid = reportUuid
-        viewingInspection = true
-        navigate(Screen.CreateInspection)
+        oms.data.openOmsInspectionPreview(reportUuid) {
+            editingInspectionUuid = reportUuid
+            viewingInspection = true
+            navigate(Screen.CreateInspection)
+        }
     }
 
     fun openCreateProject() {
