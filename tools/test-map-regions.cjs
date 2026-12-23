@@ -57,3 +57,9 @@ test('Finance transaction siblings use vertical layout and Procurement reset sta
     assert.doesNotMatch(dashboard, /PageArrow|report.summary/);
     assert.match(dashboard, /row\.code\.ifBlank.*row\.report\.inspectionDate\.toOmsDate/);
 });
+test('Dashboard funding map fills its chart card without the old 480dp width cap', () => {
+    const source = fs.readFileSync(path.resolve(__dirname, '../composeApp/src/webMain/kotlin/oms/screens/AnalyticsCharts.kt'), 'utf8');
+    const map = source.slice(source.indexOf('private fun UkraineFundingMap('), source.indexOf('private fun formatFundingMapAmount'));
+    assert.doesNotMatch(map, /widthIn\(/);
+    assert.match(map, /\.fillMaxWidth\(\)\s*\.aspectRatio\(ukraineMapWidth \/ ukraineMapHeight\)/);
+});

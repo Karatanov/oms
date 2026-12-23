@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -138,7 +137,6 @@ private fun UkraineFundingMap(
     var mapSize by remember { mutableStateOf(IntSize.Zero) }
     OmsTooltipBox(
         modifier = Modifier
-            .widthIn(max = 480.dp)
             .fillMaxWidth()
             .aspectRatio(ukraineMapWidth / ukraineMapHeight)
             .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(12.dp))

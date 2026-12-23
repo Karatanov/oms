@@ -2,6 +2,10 @@
 
 ## Dashboard and map corrections, 22 December
 
+- Dashboard approved-financing map: removed the fixed 480dp maximum width.
+  The map fills the chart card's available width while retaining its geographic
+  aspect ratio and existing hover/click coordinate mapping.
+
 - Regional disbursements on the map now use purple columns instead of teal
   circles. Numeric captions are placed above each bar in a separate foreground
   pane, so bars/project markers cannot cover them. Added an independent
