@@ -398,7 +398,10 @@ button {
 .oms-map-preview p { margin: 8px 0; color: #536571; }
 .oms-map-preview .oms-map-location-warning { color: #845600; background: #fff5d6; padding: 6px 8px; border-radius: 6px; }
 .oms-map-geometry-retry { background: white; color: #17374a; border: 1px solid #b8cbd4; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
-.oms-map-spending-label { font-weight: 700; font-size: 11px; padding: 2px 5px; }
+.oms-map-spending-symbol { background: none; border: 0; }
+.oms-map-spending-bar { display: block; box-sizing: border-box; width: 18px; background: #9333b8; border: 2px solid #fff; border-radius: 3px 3px 0 0; box-shadow: 0 1px 4px #0005; }
+.oms-map-spending-value-anchor { background: none; border: 0; pointer-events: none !important; }
+.oms-map-spending-value { display: inline-block; transform: translate(-50%,-100%); white-space: nowrap; color: #581c87; background: #fff; border: 1px solid #c084d8; border-radius: 4px; padding: 2px 5px; box-shadow: 0 1px 4px #0003; font-size: 11px; line-height: 16px; font-weight: 700; }
 .oms-map-variant-notice { max-width: min(280px,70vw); background: #fff; color: #17374a; border-radius: 8px; padding: 8px 10px; box-shadow: 0 1px 6px #0003; font-size: 12px; }
 .oms-map-variant-notice button { margin-left: 6px; padding: 4px 6px; border: 1px solid #b8cbd4; border-radius: 4px; background: #f3f8fa; color: #17374a; font: inherit; }
 .oms-map-status-badge { display: inline-block; padding: 3px 7px; border-radius: 4px; font-size: .82rem; font-weight: 500; line-height: 1.2; }

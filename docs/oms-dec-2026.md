@@ -2,6 +2,12 @@
 
 ## Dashboard and map corrections, 22 December
 
+- Regional disbursements on the map now use purple columns instead of teal
+  circles. Numeric captions are placed above each bar in a separate foreground
+  pane, so bars/project markers cannot cover them. Added an independent
+  Subprojects overlay checkbox; hiding markers does not filter financial data
+  or clear the project list. The project-status legend hides with its layer.
+
 - PDF inspection preview: the eye action now opens the original authenticated
   PDF directly in a browser tab, without the read-only SIR information screen.
   XLS/XLSX retain the existing SIR preview. Shared navigation covers the

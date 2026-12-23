@@ -54,7 +54,7 @@
         const totals = summarize(projects);
         boundaries.clearLayers(); spending.clearLayers();
         const amounts = [...totals.values()].map(value => value.cents).filter(Number.isFinite);
-        const maximum = Math.max(1, ...amounts);
+        const maximum = Math.max(1, ...amounts.map(Math.abs));
         const format = cents => new Intl.NumberFormat(uk() ? 'uk-UA' : 'en-GB', {
             style: 'currency', currency: 'EUR', maximumFractionDigits: 0
         }).format(cents / 100);
@@ -77,12 +77,24 @@
                 layer.on('mouseout', () => layer.setStyle(boundaryStyle));
                 if (value && value.cents !== null) {
                     const point = layer.getBounds().getCenter();
-                    L.circleMarker(point, {
-                        pane: 'oms-region-spending',
-                        radius: 8 + 24 * Math.sqrt(Math.max(0, value.cents) / maximum),
-                        color: '#fff', weight: 2, fillColor: '#188aa8', fillOpacity: .8
-                    }).bindTooltip(format(value.cents), { permanent: true, direction: 'top', className: 'oms-map-spending-label' })
-                        .bindPopup(label.cloneNode(true)).addTo(spending);
+                    const height = Math.max(3, Math.round(72 * Math.abs(value.cents) / maximum));
+                    const bar = document.createElement('span');
+                    bar.className = 'oms-map-spending-bar';
+                    bar.style.height = height + 'px';
+                    const symbol = L.marker(point, {
+                        pane: 'oms-region-spending', keyboard: false,
+                        icon: L.divIcon({ html: bar, className: 'oms-map-spending-symbol', iconSize: [18, height], iconAnchor: [9, height] })
+                    }).bindTooltip(label.cloneNode(true)).bindPopup(label.cloneNode(true));
+                    const amount = document.createElement('span');
+                    amount.className = 'oms-map-spending-value';
+                    amount.textContent = format(value.cents);
+                    // Separate pane: every value stays in front of every bar
+                    // and project marker, not only its own marker's children.
+                    const caption = L.marker(point, {
+                        pane: 'oms-region-spending-labels', interactive: false, keyboard: false,
+                        icon: L.divIcon({ html: amount, className: 'oms-map-spending-value-anchor', iconSize: [0, 0], iconAnchor: [0, height + 8] })
+                    });
+                    L.layerGroup([symbol, caption]).addTo(spending);
                 }
             }
         }).addTo(boundaries);
@@ -122,18 +134,20 @@
         attach(instance, getLanguage) {
             if (map) return;
             map = instance; language = getLanguage;
-            // Keep financial circles above polygon hit areas but below project
-            // markers, regardless of asynchronous geometry/filter update order.
+            // Bars sit above polygons; captions have their own foreground pane.
             map.createPane('oms-region-spending').style.zIndex = '450';
+            const captions = map.createPane('oms-region-spending-labels');
+            captions.style.zIndex = '625'; captions.style.pointerEvents = 'none';
             boundaries = L.layerGroup().addTo(map);
             spending = L.layerGroup();
             map.attributionControl.addAttribution('<a href="https://www.geoboundaries.org/">geoBoundaries</a> / <a href="https://www.openstreetmap.org/copyright">OSM · ODbL</a>');
             load();
         },
-        overlays() {
+        overlays(projectLayer) {
             return boundaries ? {
                 [text('Межі областей', 'Oblast boundaries')]: boundaries,
-                [text('Виплати за областями, EUR', 'Disbursements by oblast, EUR')]: spending
+                [text('Виплати за областями, EUR', 'Disbursements by oblast, EUR')]: spending,
+                ...(projectLayer ? { [text('Субпроєкти', 'Subprojects')]: projectLayer } : {})
             } : {};
         },
         update(value) { projects = value; render(); },

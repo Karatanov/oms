@@ -519,7 +519,7 @@
                 [urp3MapLayerLabels.openStreetMap]: urp3MapBaseLayers.openStreetMap,
                 [urp3MapLayerLabels.satellite]: urp3MapBaseLayers.satellite,
                 ...(window.omsMapVariants ? window.omsMapVariants.layers(urp3LeafletMap) : {})
-            }, window.omsRegionMap ? window.omsRegionMap.overlays(omsLanguage) : null, { position: "topright", collapsed: true });
+            }, window.omsRegionMap ? window.omsRegionMap.overlays(urp3MarkersLayer) : null, { position: "topright", collapsed: true });
             urp3MapLayerControl.addTo(urp3LeafletMap);
             const controlElement = urp3MapLayerControl.getContainer();
             if (controlElement) {
@@ -589,7 +589,6 @@
             openStreetMapLayer.addTo(urp3LeafletMap);
             if (window.omsMapVariants) window.omsMapVariants.attach(urp3LeafletMap, openStreetMapLayer, () => omsLanguage);
             if (window.omsRegionMap) window.omsRegionMap.attach(urp3LeafletMap, () => omsLanguage);
-            refreshLeafletLayerControl();
 
             urp3MarkersLayer = L.markerClusterGroup({
                 showCoverageOnHover: false,
@@ -603,6 +602,12 @@
                     iconAnchor: L.point(26, 26)
                 })
             }).addTo(urp3LeafletMap);
+            refreshLeafletLayerControl();
+            urp3LeafletMap.on('overlayadd overlayremove', event => {
+                if (event.layer !== urp3MarkersLayer) return;
+                const panel = mapHost.querySelector('.oms-status-legend');
+                if (panel) panel.hidden = !urp3LeafletMap.hasLayer(urp3MarkersLayer) || !urp3MarkersLayer.getLayers().length;
+            });
             const legend = L.control({ position: "bottomright" });
             legend.onAdd = () => {
                 const panel = L.DomUtil.create("div", "oms-status-legend");
@@ -1722,7 +1727,7 @@
             const legend = urp3LeafletMap.getContainer().querySelector(".oms-status-legend");
             if (legend) {
                 legend.replaceChildren();
-                legend.hidden = !projects.length;
+                legend.hidden = !projects.length || !urp3LeafletMap.hasLayer(urp3MarkersLayer);
                 const statuses = new Map(projects.map(p => [p.statusText, p.statusColor]));
                 for (const [label, color] of statuses) {
                     const row = L.DomUtil.create("div", "", legend);

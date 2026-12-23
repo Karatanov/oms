@@ -12,10 +12,16 @@ simplified UKR ADM1 dataset published by geoBoundaries, boundary ID
 - Attribution remains visible on the interactive map. Geometry is a schematic
   overview, not a cadastral survey or a statement of current control.
 
-The optional expenditure bubbles use the same EUR cash projection as map
+The optional expenditure columns use the same EUR cash projection as map
 cards (W/TS/CSC). Only the visible facilities are aggregated. Parent roll-ups
 and their children must not be counted together; missing conversions remain
-unknown, not zero. Bubble area is proportional to the amount.
+unknown, not zero. Purple rectangular bars are distinct from teal project
+clusters. Height is proportional to the absolute regional amount, with a
+3px visibility minimum (zero still explicitly reads 0). Amount captions use a
+separate foreground pane above bars and project markers, below popups/controls.
+The independent Subprojects checkbox hides only project markers/clusters;
+it does not change financial totals or active filters. Status legend follows
+project-layer visibility.
 
 KM08_05 source geocoding (`db/seed/urp3_geocoding.json`) explicitly has
 `matchLevel: settlement`, query Krasyliv, coordinates 49.6544431, 26.9709084.
