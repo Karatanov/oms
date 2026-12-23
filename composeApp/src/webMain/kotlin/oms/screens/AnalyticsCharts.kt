@@ -432,9 +432,7 @@ fun MetricsChart(
             },
             color = when {
                 titleKey.contains("procurement_status") -> oms.theme.procurementStatusColor(metric.label)
-                titleKey.contains("signed_contract") -> oms.theme.paymentPurposeColor(when (metric.label) {
-                    "technical_supervision" -> "TS"; "engineer_consultant" -> "CSC"; "works" -> "W"; else -> metric.label
-                })
+                titleKey.contains("signed_contract") -> oms.theme.paymentPurposeColor(metric.label)
                 else -> null
             },
             id = metric.label,

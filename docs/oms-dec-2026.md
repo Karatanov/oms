@@ -2,6 +2,12 @@
 
 ## Dashboard and map corrections, 22 December
 
+- Signed-contract count and amount charts now recognize the actual API keys
+  `dashboard_contract_works/technical_supervision/engineer_consultant` in the
+  shared palette. Colors match Procurement Type chips: W blue, TS purple,
+  CSC green. Previously unmatched API keys fell through to neutral gray.
+  Values, sorting and aggregation are unchanged; palette regressions added.
+
 - Dashboard approved-financing map: removed the fixed 480dp maximum width.
   The map fills the chart card's available width while retaining its geographic
   aspect ratio and existing hover/click coordinate mapping.

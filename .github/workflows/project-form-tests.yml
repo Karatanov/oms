@@ -22,6 +22,8 @@ jobs:
         run: node --test tools/test-inspection-preview.cjs
       - name: Priority chip palette and contrast (offline)
         run: node --test tools/test-priority-chip-colors.cjs
+      - name: Signed contract chart and procurement palette consistency
+        run: node --test tools/test-contract-chart-colors.cjs
       - name: Native chart label collation (offline)
         run: node --test tools/test-chart-collation.cjs
       - name: Regional map data and workspace layout regressions (offline)
