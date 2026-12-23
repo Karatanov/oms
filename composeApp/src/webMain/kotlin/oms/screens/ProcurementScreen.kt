@@ -48,6 +48,7 @@ import oms.components.InlineOptionPicker
 import oms.components.WasmSafeOverlay
 import oms.components.toOmsDate
 import oms.components.localizedUkraineRegion
+import oms.components.optionSearchTerms
 import oms.components.safeTextInput
 import oms.model.localizedName
 import oms.localization.Language
@@ -303,6 +304,7 @@ fun ProcurementScreen(
             onMonthClick = { month -> applySignedContractMonthFilter(month) }
         )
         Spacer(Modifier.height(4.dp))
+        val searchTerms = remember(search) { search.optionSearchTerms() }
         val visibleRecords = records.orEmpty().filter { record ->
             (trancheFilter == null || record.batchId == trancheFilter) &&
             (oblastFilter == null || record.oblastName == oblastFilter) &&
@@ -311,10 +313,7 @@ fun ProcurementScreen(
             (procurementMethodFilter == null || record.procurementMethod == procurementMethodFilter) &&
             (statusFilter?.let { sameProcurementStatus(record.purchaseStatus, it) } ?: true) &&
             (signedContractMonthFilter == null || (record.contractDate ?: record.estimatedContractDate)?.take(7) == signedContractMonthFilter) &&
-            // Procurement search is intentionally narrow: the tracker is
-            // navigated by the subproject code or the oblast, while all other
-            // fields have their own column filters/sorting.
-            (search.isBlank() || listOf(record.subProjectId, record.subProjectLotId.orEmpty(), record.oblastName).any { it.contains(search, true) })
+            record.matchesProcurementSearch(searchTerms)
         }.sortedWith(compareBy<ApiProcurementRecord> { it.sortKey(sortColumnIndex) }
             .let { comparator -> if (sortAscending) comparator else comparator.reversed() })
         fun selectSort(columnIndex: Int) {
@@ -817,6 +816,17 @@ private fun ApiProcurementRecord.displayValues(): List<String> = listOf(
     contractAmountUah.format(2), contractAmountUahWithoutVat.format(2), dreamCoFinancingPct.formatPercent(),
     estimatedEibUah.format(2), realLocalCoFinancingPct.formatPercent(), realEibFinancingUah.format(2), bankGuarantee.formatPercent()
 )
+
+private fun ApiProcurementRecord.matchesProcurementSearch(terms: List<String>): Boolean {
+    if (terms.isEmpty()) return true
+    val region = localizedUkraineRegion(oblastName)
+    return terms.all { term ->
+        subProjectId.contains(term, ignoreCase = true) ||
+            subProjectLotId.orEmpty().contains(term, ignoreCase = true) ||
+            oblastName.contains(term, ignoreCase = true) ||
+            region.contains(term, ignoreCase = true)
+    }
+}
 
 private fun ApiProcurementRecord.procurementCodeLabel(): String =
     oms.urp3.procurementSourceCode(tenderId, subProjectLotId, subProjectId)
