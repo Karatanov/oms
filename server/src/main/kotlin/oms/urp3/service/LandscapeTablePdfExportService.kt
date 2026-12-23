@@ -36,8 +36,18 @@ class LandscapeTablePdfExportService {
             "PDF export font is unavailable."
         }
         val font = fontBytes.use { PDType0Font.load(document, it, true) }
-        Writer(document, font, listOf(request) + followingTables).write()
+        val tables = listOf(request) + followingTables
+        Writer(document, font, if (oms.urp3.config.Deployment.legacy) tables else tables.map { it.withoutTranche() }).write()
         ByteArrayOutputStream().use { output -> document.save(output); output.toByteArray() }
+    }
+
+    private fun Request.withoutTranche(): Request {
+        val index = columns.indexOfFirst { it.label == "Tranche" || it.label == "Транш" }
+        if (index < 0) return this
+        return copy(
+            columns = columns.filterIndexed { i, _ -> i != index },
+            rows = rows.map { row -> row.filterIndexed { i, _ -> i != index } }
+        )
     }
 
     private class Writer(

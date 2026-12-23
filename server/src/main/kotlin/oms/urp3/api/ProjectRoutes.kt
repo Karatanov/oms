@@ -573,6 +573,9 @@ fun Route.projectRoutes() {
                             setNumeric(19, engineerConsultant.localCofinancingPct)
                         }
                     }
+                if (!oms.urp3.config.Deployment.legacy) {
+                    subprojectsSheet.shiftColumns(3, subprojectHeaders.lastIndex, -1)
+                }
                 subprojectsSheet.createFreezePane(0, 1)
                 subprojectHeaders.indices.forEach(subprojectsSheet::autoSizeColumn)
                 workbook.write(this)

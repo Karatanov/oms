@@ -108,6 +108,8 @@ private data class ProjectActRow(
     val act: ApiFinancialRecord
 )
 
+private val financialTableWidth = if (WorkspaceBrand.legacySources) 1_681.dp else 1_586.dp
+
 private enum class FinancialSort { Type, Purpose, Tranche, Subproject, SubprojectCode, SubprojectPart, ActDate, Amount, Currency, Description, Author }
 private enum class PaymentMonitoringSort { Code, Total, Eib, Local, PaidAndInProgress, Paid, Remaining, PlannedShare, FactualShare, Compliance }
 private enum class PaymentMonitoringTransactionSort { Date, Code, Tranche, Uah, Eur }
@@ -748,7 +750,7 @@ fun FinancialScreen(
                     onSelect = { paymentPurposeFilter = it },
                     itemLabel = { LocalizationManager.t("payment_purpose_$it") }
                 )
-                FilterDropdown(
+                if (WorkspaceBrand.legacySources) FilterDropdown(
                     label = LocalizationManager.t("tranche"),
                     options = listOf(1, 2),
                     selected = trancheFilter,
@@ -801,11 +803,11 @@ fun FinancialScreen(
             ) {
                         if (ledgerReady && visibleActs.isEmpty()) Text(LocalizationManager.t(emptyRecordsMessage))
                         pageRows.forEach { row ->
-                            Row(Modifier.width(1_681.dp).padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Row(Modifier.width(financialTableWidth).padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 Text(row.subprojectCode ?: "—", Modifier.width(160.dp))
                                 Text(LocalizationManager.t("record_type_${row.act.recordType}"), Modifier.width(95.dp))
                                 Box(Modifier.width(210.dp)) { FinancialPaymentPurposeBadge(row.act.recordType, row.act.paymentPurpose) }
-                                Text(row.trancheNumber.financialTrancheCode(), Modifier.width(95.dp))
+                                if (WorkspaceBrand.legacySources) Text(row.trancheNumber.financialTrancheCode(), Modifier.width(95.dp))
                                 ExpandableTableText(row.subprojectName, Modifier.width(200.dp))
                                 ExpandableTableText(row.subprojectPartName ?: "—", Modifier.width(200.dp))
                                 Text(row.act.recordDate.toOmsDate(), Modifier.width(105.dp))
@@ -1229,11 +1231,11 @@ private fun FinancialProjectLevelDropdown(
 
 @Composable
 private fun FinancialTableHeader(sort: FinancialSort, ascending: Boolean, onSort: (FinancialSort) -> Unit) {
-    Row(Modifier.width(1_681.dp).padding(vertical = 6.dp)) {
+    Row(Modifier.width(financialTableWidth).padding(vertical = 6.dp)) {
         SortableTableHeader(LocalizationManager.t("subproject_code"), sort == FinancialSort.SubprojectCode, ascending, { onSort(FinancialSort.SubprojectCode) }, Modifier.width(160.dp))
         SortableTableHeader(LocalizationManager.t("type"), sort == FinancialSort.Type, ascending, { onSort(FinancialSort.Type) }, Modifier.width(95.dp))
         SortableTableHeader(LocalizationManager.t("payment_purpose"), sort == FinancialSort.Purpose, ascending, { onSort(FinancialSort.Purpose) }, Modifier.width(210.dp))
-        SortableTableHeader(LocalizationManager.t("tranche"), sort == FinancialSort.Tranche, ascending, { onSort(FinancialSort.Tranche) }, Modifier.width(95.dp))
+        if (WorkspaceBrand.legacySources) SortableTableHeader(LocalizationManager.t("tranche"), sort == FinancialSort.Tranche, ascending, { onSort(FinancialSort.Tranche) }, Modifier.width(95.dp))
         SortableTableHeader(LocalizationManager.t("subproject"), sort == FinancialSort.Subproject, ascending, { onSort(FinancialSort.Subproject) }, Modifier.width(200.dp))
         SortableTableHeader(LocalizationManager.t("subproject_part"), sort == FinancialSort.SubprojectPart, ascending, { onSort(FinancialSort.SubprojectPart) }, Modifier.width(200.dp))
         SortableTableHeader(LocalizationManager.t("date"), sort == FinancialSort.ActDate, ascending, { onSort(FinancialSort.ActDate) }, Modifier.width(105.dp))
