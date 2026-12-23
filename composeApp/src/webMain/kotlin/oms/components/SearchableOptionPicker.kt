@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -50,6 +53,8 @@ fun <T> SearchableOptionPicker(
     placeholder: String? = null
 ) {
     val host = LocalOptionOverlay.current
+    val inputFocus = remember { FocusRequester() }
+    var inputFocused by remember { mutableStateOf(false) }
     val id = remember { Any() }
     var anchor by remember { mutableStateOf(Rect.Zero) }
     var query by remember { mutableStateOf(selected?.let(itemLabel).orEmpty()) }
@@ -162,6 +167,16 @@ fun <T> SearchableOptionPicker(
         trailingIcon = {
             if (loading && enabled) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            } else if (enabled && query.isNotEmpty() && query != selectedLabel && !loadFailed) {
+                IconButton(
+                    onClick = {
+                        query = ""
+                        if (inputFocused) searchOptions("") else inputFocus.requestFocus()
+                    },
+                    modifier = Modifier.buttonHandCursor()
+                ) {
+                    Icon(Icons.Default.Close, LocalizationManager.t("clear_search"), Modifier.size(18.dp))
+                }
             } else if (loadFailed && enabled) {
                 IconButton(onClick = { searchOptions(query) }) {
                     Icon(Icons.Default.Refresh, LocalizationManager.t("retry"))
@@ -179,7 +194,9 @@ fun <T> SearchableOptionPicker(
         enabled = enabled,
         modifier = modifier.fillMaxWidth()
             .onGloballyPositioned { anchor = it.boundsInRoot() }
+            .focusRequester(inputFocus)
             .onFocusChanged { focusState ->
+                inputFocused = focusState.isFocused
                 if (focusState.isFocused) {
                     searchOptions("")
                 } else {
@@ -204,6 +221,8 @@ fun <T> SearchableOptionPicker(
                         true
                     }
                     event.type == KeyEventType.KeyDown && event.key == Key.Escape -> {
+                        query = selectedLabel
+                        loadFailed = false
                         searchVersion++
                         pendingLoad?.cancel()
                         loading = false
