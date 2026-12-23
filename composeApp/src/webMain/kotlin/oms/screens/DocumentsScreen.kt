@@ -1,5 +1,7 @@
 package oms.screens
 
+import oms.components.optionSearchTerms
+
 import oms.components.rememberTablePageSize
 
 import oms.components.toOmsDate
@@ -148,7 +150,7 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
         } finally { loading = false }
     }
     val matchingDocuments = remember(documents, search) {
-        val terms = search.trim().split(Regex("\\s+")).filter(String::isNotEmpty)
+        val terms = search.optionSearchTerms()
         if (terms.isEmpty()) documents else documents.filter { document ->
             terms.all { term ->
                 document.fileName.contains(term, ignoreCase = true) ||
@@ -230,6 +232,7 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
                         selected = typeFilter,
                         prompt = LocalizationManager.t("type"),
                         onSelect = { typeFilter = it },
+                        showSelectionContext = true,
                         itemLabel = { typeLabel(it) }
                     )
                 } else {
@@ -256,11 +259,12 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
         if (loadFailed) oms.components.ContentState(LocalizationManager.t("load_records_error"), error = true, onRetry = { reloadKey++ })
         if (!loading && !loadFailed && visibleDocuments.isEmpty()) {
             Surface(shape = MaterialTheme.shapes.large, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val compact = oms.layout.LocalMobileLayout.current
+                Column(Modifier.fillMaxWidth().padding(if (compact) 12.dp else 28.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp)) {
                     val canBroadenType = typeFilter != DocumentTypeFilter.ALL && matchingDocuments.isNotEmpty()
                     val hasDocuments = documents.isNotEmpty()
-                    Icon(Icons.Default.FolderOpen, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Default.FolderOpen, null, Modifier.size(if (compact) 28.dp else 40.dp), tint = MaterialTheme.colorScheme.primary)
                     Text(LocalizationManager.t(if (hasDocuments) "documents_no_matches" else "documents_empty_title"),
                         style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     val hint = when {
@@ -273,10 +277,6 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
                     if (canBroadenType) {
                         oms.components.WorkspaceOutlinedButton(onClick = { typeFilter = DocumentTypeFilter.ALL }) {
                             Text(LocalizationManager.t("documents_show_all_types"))
-                        }
-                    } else if (hasDocuments && hasFilters) {
-                        oms.components.WorkspaceOutlinedButton(onClick = { search = ""; typeFilter = DocumentTypeFilter.ALL }) {
-                            Text(LocalizationManager.t("reset_filters"))
                         }
                     }
                 }
