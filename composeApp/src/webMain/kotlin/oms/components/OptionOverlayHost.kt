@@ -10,6 +10,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.VerticalAlignTop
+import kotlinx.coroutines.launch
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -77,7 +79,8 @@ fun OptionOverlayHost(content: @Composable () -> Unit) {
                     .coerceIn(margin, (maxHeight - height - margin).coerceAtLeast(margin))
                 val requester = remember(menu.id) { FocusRequester() }
                 var menuFocused by remember(menu.id) { mutableStateOf(false) }
-                var dismissFocused by remember(menu.id) { mutableStateOf(false) }
+                var headerFocused by remember(menu.id) { mutableStateOf(false) }
+                val scope = rememberCoroutineScope()
                 var active by remember(menu.id, menu.labels) { mutableStateOf(menu.selectedIndex.coerceIn(0, (menu.labels.size - 1).coerceAtLeast(0))) }
                 val listState = rememberLazyListState()
                 LaunchedEffect(menu.id, menu.focusOnOpen) { if (menu.focusOnOpen) requester.requestFocus() }
@@ -98,7 +101,7 @@ fun OptionOverlayHost(content: @Composable () -> Unit) {
                         .onFocusChanged { menuFocused = it.hasFocus }
                         .onPreviewKeyEvent { event ->
                             if (event.type != KeyEventType.KeyDown) false
-                            else if (dismissFocused && event.key != Key.Escape) false
+                            else if (headerFocused && event.key != Key.Escape) false
                             else when (event.key) {
                                 Key.Escape -> { menu.onDismiss(); true }
                                 Key.DirectionDown -> { active = (active + 1).coerceAtMost((menu.labels.size - 1).coerceAtLeast(0)); true }
@@ -131,10 +134,11 @@ fun OptionOverlayHost(content: @Composable () -> Unit) {
                 ) {
                     Column {
                     if (menu.multiSelect) {
-                        Row(Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 4.dp),
+                        Row(Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 4.dp)
+                            .onFocusChanged { headerFocused = it.hasFocus }.focusGroup(),
                             horizontalArrangement = Arrangement.End,
                             verticalAlignment = Alignment.CenterVertically) {
-                            val total = menu.labels.size - if (menu.clearIndex in menu.labels.indices) 1 else 0
+                            val total = menu.labels.size - if (menu.clearIndex != null && menu.clearIndex in menu.labels.indices) 1 else 0
                             val selectedCount = menu.selectedIndexes.count { it != menu.clearIndex }
                             Text(
                                 LocalizationManager.t("picker_selection_count")
@@ -144,8 +148,20 @@ fun OptionOverlayHost(content: @Composable () -> Unit) {
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            WorkspaceTextButton(onClick = menu.onDismiss,
-                                modifier = Modifier.onFocusChanged { dismissFocused = it.isFocused }) {
+                            if (listState.canScrollBackward) {
+                                WorkspaceIconButton(
+                                    onClick = {
+                                        requester.requestFocus()
+                                        active = if (menu.clearIndex == 0 && menu.labels.size > 1) 1 else 0
+                                        scope.launch { listState.animateScrollToItem(0) }
+                                    },
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Icon(Icons.Default.VerticalAlignTop,
+                                        LocalizationManager.t("chart_scroll_start"), Modifier.size(18.dp))
+                                }
+                            }
+                            WorkspaceTextButton(onClick = menu.onDismiss) {
                                 Text(LocalizationManager.t("close"))
                             }
                         }
@@ -159,7 +175,7 @@ fun OptionOverlayHost(content: @Composable () -> Unit) {
                             val isSelected = index in menu.selectedIndexes
                             val hoverSource = remember(menu.id, index) { MutableInteractionSource() }
                             val hovered by hoverSource.collectIsHoveredAsState()
-                            val keyboardActive = menuFocused && !dismissFocused && index == active
+                            val keyboardActive = menuFocused && !headerFocused && index == active
                             val rowColor = when {
                                 isSelected -> MaterialTheme.colorScheme.primaryContainer
                                 hovered || keyboardActive -> MaterialTheme.colorScheme.surfaceContainerLow
