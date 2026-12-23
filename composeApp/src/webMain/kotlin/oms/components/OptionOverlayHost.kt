@@ -134,6 +134,16 @@ fun OptionOverlayHost(content: @Composable () -> Unit) {
                         Row(Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 4.dp),
                             horizontalArrangement = Arrangement.End,
                             verticalAlignment = Alignment.CenterVertically) {
+                            val total = menu.labels.size - if (menu.clearIndex in menu.labels.indices) 1 else 0
+                            val selectedCount = menu.selectedIndexes.count { it != menu.clearIndex }
+                            Text(
+                                LocalizationManager.t("picker_selection_count")
+                                    .replace("{count}", selectedCount.toString())
+                                    .replace("{total}", total.toString()),
+                                Modifier.weight(1f).padding(start = 8.dp),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                             WorkspaceTextButton(onClick = menu.onDismiss,
                                 modifier = Modifier.onFocusChanged { dismissFocused = it.isFocused }) {
                                 Text(LocalizationManager.t("close"))
@@ -149,7 +159,7 @@ fun OptionOverlayHost(content: @Composable () -> Unit) {
                             val isSelected = index in menu.selectedIndexes
                             val hoverSource = remember(menu.id, index) { MutableInteractionSource() }
                             val hovered by hoverSource.collectIsHoveredAsState()
-                            val keyboardActive = menuFocused && index == active
+                            val keyboardActive = menuFocused && !dismissFocused && index == active
                             val rowColor = when {
                                 isSelected -> MaterialTheme.colorScheme.primaryContainer
                                 hovered || keyboardActive -> MaterialTheme.colorScheme.surfaceContainerLow
