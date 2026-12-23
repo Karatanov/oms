@@ -63,3 +63,16 @@ test('Dashboard funding map fills its chart card without the old 480dp width cap
     assert.doesNotMatch(map, /widthIn\(/);
     assert.match(map, /\.fillMaxWidth\(\)\s*\.aspectRatio\(ukraineMapWidth \/ ukraineMapHeight\)/);
 });
+test('nearby western oblast labels separate without changing source anchors', () => {
+    const input = [{ id: 'Zakarpattia', x: 100, y: 110, width: 110, height: 22 },
+        { id: 'IvanoFrankivsk', x: 130, y: 115, width: 115, height: 22 }];
+    const copy = JSON.stringify(input);
+    for (const width of [300, 1000]) {
+        const labels = context.omsRegionMap.packLabels(input, width, 350);
+        assert.equal(labels.filter(label => label.visible).length, 2);
+        const [a, b] = labels;
+        assert.ok(a.left + a.width <= b.left || b.left + b.width <= a.left || a.top + a.height <= b.top || b.top + b.height <= a.top);
+        for (const label of labels) assert.ok(label.left >= 0 && label.top >= 0 && label.left + label.width <= width && label.top + label.height <= 350);
+    }
+    assert.equal(JSON.stringify(input), copy);
+});

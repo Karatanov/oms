@@ -2,6 +2,14 @@
 
 ## Dashboard and map corrections, 22 December
 
+- Regional payment label overlap: measured screen-space placement separates
+  Zakarpattia/Ivano-Frankivsk labels and other nearby amounts across zoom and
+  viewport changes, with leader lines to the original bars. Map financial
+  data and bar positions are unchanged. Explicit tooltip pane z-index fixes
+  project clusters covering oblast/hromada/tooltips. Real Chromium regression
+  covers the two western oblasts at 1000/390px and zooms 5/6/8, plus stacking;
+  MapLibre and hromada browser tests also passed locally.
+
 - Added an optional Hromada boundaries layer, sourced from the pinned OCHA/HDX
   ADM3 snapshot (valid 11 November 2026, updated 18 December). Names are localized
   UA/EN on hover/tap. The original 48 MB member is simplified/topology-preserved

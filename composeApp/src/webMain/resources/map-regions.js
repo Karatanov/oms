@@ -43,16 +43,79 @@
         return result;
     }
 
+    // Greedy screen-space placement uses actual caption dimensions. Candidate
+    // edges are derived from earlier captions rather than hardcoded oblast
+    // offsets, so zoom, locale, amount length and viewport changes all work.
+    function packLabels(items, width, height) {
+        const margin = 6, gap = 5, placed = [];
+        const overlap = (a, b) => a.left < b.left + b.width + gap && a.left + a.width + gap > b.left &&
+            a.top < b.top + b.height + gap && a.top + a.height + gap > b.top;
+        for (const item of [...items].sort((a, b) => a.x - b.x || a.y - b.y)) {
+            const maxX = width - item.width - margin, maxY = height - item.height - margin;
+            if (maxX < margin || maxY < margin) { placed.push({ ...item, visible: false }); continue; }
+            const idealX = item.x - item.width / 2, idealY = item.y - item.height;
+            const xs = new Set([Math.max(margin, Math.min(maxX, idealX)), margin, maxX]);
+            const ys = new Set([Math.max(margin, Math.min(maxY, idealY)), margin, maxY]);
+            for (const other of placed.filter(value => value.visible)) {
+                xs.add(other.left - item.width - gap); xs.add(other.left + other.width + gap);
+                ys.add(other.top - item.height - gap); ys.add(other.top + other.height + gap);
+            }
+            let best, distance = Infinity;
+            for (const left of xs) for (const top of ys) {
+                if (left < margin || left > maxX || top < margin || top > maxY) continue;
+                const score = (left - idealX) ** 2 + (top - idealY) ** 2;
+                if (score >= distance) continue;
+                const candidate = { ...item, left, top, visible: true };
+                if (!placed.some(other => other.visible && overlap(candidate, other))) { best = candidate; distance = score; }
+            }
+            placed.push(best || { ...item, visible: false });
+        }
+        return placed;
+    }
+
     let map, boundaries, spending, language = () => 'uk', geometry, loading;
+    let captions = [], layoutFrame;
     let projects = [], errorControl;
     const uk = () => language() !== 'en';
     const boundaryStyle = { color: '#486b7d', weight: 1.5, opacity: .85, fillColor: '#69a7bd', fillOpacity: .035 };
     const text = (ua, en) => uk() ? ua : en;
 
+    function layoutCaptions() {
+        if (!map || !map.hasLayer(spending)) return;
+        const size = map.getSize(), visible = [];
+        for (const entry of captions) {
+            const element = entry.caption.getElement();
+            if (!element) continue;
+            const point = map.latLngToContainerPoint(entry.point);
+            const inside = point.x >= 0 && point.x <= size.x && point.y >= 0 && point.y <= size.y;
+            element.style.visibility = inside ? '' : 'hidden';
+            entry.leader.setLatLngs([]);
+            if (!inside) continue;
+            const rect = entry.amount.getBoundingClientRect();
+            visible.push({ entry, x: point.x, y: point.y - entry.height - 8, width: rect.width, height: rect.height });
+        }
+        for (const item of packLabels(visible, size.x, size.y)) {
+            const entry = item.entry, element = entry.caption.getElement();
+            element.style.visibility = item.visible ? '' : 'hidden';
+            if (!item.visible) continue; // Bar hover/popup still exposes the amount.
+            const point = map.latLngToContainerPoint(entry.point);
+            const end = L.point(item.left + item.width / 2, item.top + item.height);
+            element.style.marginLeft = (end.x - point.x) + 'px';
+            element.style.marginTop = (end.y - point.y) + 'px';
+            if (Math.abs(end.x - item.x) > 2 || Math.abs(end.y - item.y) > 2) {
+                entry.leader.setLatLngs([map.containerPointToLatLng([point.x, point.y - entry.height]), map.containerPointToLatLng(end)]);
+            }
+        }
+    }
+    function scheduleLayout() {
+        if (layoutFrame) cancelAnimationFrame(layoutFrame);
+        layoutFrame = requestAnimationFrame(() => { layoutFrame = null; layoutCaptions(); });
+    }
+
     function render() {
         if (!geometry || !map) return;
         const totals = summarize(projects);
-        boundaries.clearLayers(); spending.clearLayers();
+        boundaries.clearLayers(); spending.clearLayers(); captions = [];
         const amounts = [...totals.values()].map(value => value.cents).filter(Number.isFinite);
         const maximum = Math.max(1, ...amounts.map(Math.abs));
         const format = cents => new Intl.NumberFormat(uk() ? 'uk-UA' : 'en-GB', {
@@ -88,16 +151,21 @@
                     const amount = document.createElement('span');
                     amount.className = 'oms-map-spending-value';
                     amount.textContent = format(value.cents);
+                    amount.dataset.region = key;
+                    amount.setAttribute('aria-label', name + ': ' + format(value.cents));
                     // Separate pane: every value stays in front of every bar
                     // and project marker, not only its own marker's children.
                     const caption = L.marker(point, {
                         pane: 'oms-region-spending-labels', interactive: false, keyboard: false,
                         icon: L.divIcon({ html: amount, className: 'oms-map-spending-value-anchor', iconSize: [0, 0], iconAnchor: [0, height + 8] })
                     });
-                    L.layerGroup([symbol, caption]).addTo(spending);
+                    const leader = L.polyline([], { pane: 'oms-region-spending', color: '#9333b8', weight: 1, dashArray: '3 3', interactive: false });
+                    captions.push({ caption, amount, point, height, leader });
+                    L.layerGroup([symbol, caption, leader]).addTo(spending);
                 }
             }
         }).addTo(boundaries);
+        scheduleLayout();
     }
 
     async function load() {
@@ -136,10 +204,13 @@
             map = instance; language = getLanguage;
             // Bars sit above polygons; captions have their own foreground pane.
             map.createPane('oms-region-spending').style.zIndex = '450';
-            const captions = map.createPane('oms-region-spending-labels');
-            captions.style.zIndex = '625'; captions.style.pointerEvents = 'none';
+            const captionPane = map.createPane('oms-region-spending-labels');
+            captionPane.style.zIndex = '625'; captionPane.style.pointerEvents = 'none';
             boundaries = L.layerGroup().addTo(map);
             spending = L.layerGroup();
+            map.on('moveend zoomend resize', scheduleLayout);
+            spending.on('add', scheduleLayout);
+            spending.on('remove', () => { if (layoutFrame) cancelAnimationFrame(layoutFrame); layoutFrame = null; });
             map.attributionControl.addAttribution('<a href="https://www.geoboundaries.org/">geoBoundaries</a> / <a href="https://www.openstreetmap.org/copyright">OSM · ODbL</a>');
             load();
         },
@@ -151,6 +222,6 @@
             } : {};
         },
         update(value) { projects = value; render(); },
-        summarize
+        summarize, packLabels
     };
 })(typeof window !== 'undefined' ? window : globalThis);

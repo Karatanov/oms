@@ -88,6 +88,29 @@ const resources = path.resolve('composeApp/src/webMain/resources');
         assert.equal(result.hasProjectToggle, true);
         assert.equal(result.hiddenProjectsRetainAmounts, true);
         assert.ok(result.english.includes('Oblast boundaries'));
+        await page.evaluate(() => {
+            mapLanguage = 'uk';
+            omsRegionMap.update([
+                { id: 'zk', regionKey: 'Закарпатська область', disbursedEurCents: 98765432100 },
+                { id: 'if', regionKey: 'Івано-Франківська область', disbursedEurCents: 98765432100 }
+            ]);
+        });
+        for (const width of [1000, 390]) for (const zoom of [5, 6, 8]) {
+            await page.setViewportSize({ width, height: 800 });
+            await page.evaluate(zoom => { mapTest.invalidateSize({ pan: false }); mapTest.setView([48.5, 24], zoom, { animate: false }); }, zoom);
+            await page.waitForFunction(() => {
+                const labels = [...document.querySelectorAll('.oms-map-spending-value')].filter(el => getComputedStyle(el.parentElement).visibility !== 'hidden');
+                if (labels.length !== 2) return false;
+                const [a, b] = labels.map(el => el.getBoundingClientRect());
+                return a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+            });
+        }
+        const stacking = await page.evaluate(() => {
+            L.tooltip({ permanent: true, direction: 'center' }).setLatLng(mapTest.getCenter()).setContent('Tooltip above clusters').addTo(mapTest);
+            const z = name => Number(getComputedStyle(mapTest.getPane(name)).zIndex);
+            return z('tooltipPane') > z('markerPane') && z('tooltipPane') > z('oms-region-spending-labels') && z('popupPane') > z('markerPane');
+        });
+        assert.equal(stacking, true, 'Tooltips/popups must be above project clusters and financial captions');
         assert.deepEqual(errors, []);
         console.log('PASS: real Leaflet, 27 boundaries, visible legend at desktop/mobile widths, financial layer, filter refresh, UA/EN, repeated toggles, no browser errors');
     } finally { await browser.close(); }

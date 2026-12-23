@@ -335,6 +335,7 @@ button {
 #map-host .leaflet-tile-pane { z-index: 200; }
 #map-host .leaflet-overlay-pane { z-index: 400; }
 #map-host .leaflet-marker-pane { z-index: 600; }
+#map-host .leaflet-tooltip-pane { z-index: 650; }
 #map-host .leaflet-popup-pane { z-index: 700; }
 #map-host .leaflet-top,
 #map-host .leaflet-bottom { z-index: 800; pointer-events: none; }

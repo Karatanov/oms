@@ -23,6 +23,17 @@ The independent Subprojects checkbox hides only project markers/clusters;
 it does not change financial totals or active filters. Status legend follows
 project-layer visibility.
 
+Amount captions are now packed in screen space using their measured dimensions,
+not fixed offsets for individual oblasts. Nearby labels (including Zakarpattia
+and Ivano-Frankivsk) are moved to the nearest available position with a dashed
+leader back to the unchanged bar. Placement is recomputed after pan, zoom,
+resize, data refresh and overlay enablement. Labels for off-screen anchors are
+not dragged into view; when a viewport physically cannot fit a caption it is
+omitted, while the bar's hover/popup still exposes its complete value.
+Tooltips explicitly use pane z-index 650, above clusters (600) and captions
+(625); popups retain 700. This overrides the generic local pane fallback which
+previously lowered tooltips to 400 even when the Leaflet stylesheet was loaded.
+
 KM08_05 source geocoding (`db/seed/urp3_geocoding.json`) explicitly has
 `matchLevel: settlement`, query Krasyliv, coordinates 49.6544431, 26.9709084.
 Those coordinates are not a confirmed boiler-house location. The map warns
