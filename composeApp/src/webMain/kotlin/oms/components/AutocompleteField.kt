@@ -78,10 +78,19 @@ fun AutocompleteField(value: String, onValueChange: (String) -> Unit, label: Str
                 }
             }
             .onPreviewKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown && host.menu?.id === id) {
-                    host.menu = host.menu?.copy(focusOnOpen = true); true
-                } else if (event.type == KeyEventType.KeyDown && event.key == Key.Escape && host.menu?.id === id) {
-                    host.dismiss(id); true
-                } else false
+                val menu = host.menu
+                if (event.type != KeyEventType.KeyDown || menu == null || menu.id !== id) false
+                else when (event.key) {
+                    Key.DirectionDown, Key.DirectionUp ->
+                        host.focusSuggestions(id, fromEnd = event.key == Key.DirectionUp)
+                    Key.Enter, Key.NumPadEnter -> {
+                        if (menu.labels.size == 1) {
+                            menu.onChoose(0)
+                            true
+                        } else false
+                    }
+                    Key.Escape -> { host.dismiss(id); true }
+                    else -> false
+                }
             })
 }

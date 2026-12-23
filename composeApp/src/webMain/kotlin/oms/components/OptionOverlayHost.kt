@@ -41,6 +41,15 @@ internal data class OptionMenu(
 )
 internal class OptionOverlayState {
     var menu by mutableStateOf<OptionMenu?>(null)
+    fun focusSuggestions(id: Any, fromEnd: Boolean): Boolean {
+        val current = menu?.takeIf { it.id === id && it.labels.isNotEmpty() } ?: return false
+        menu = current.copy(
+            focusOnOpen = true,
+            selectedIndex = if (fromEnd) current.labels.lastIndex else current.selectedIndex
+        )
+        return true
+    }
+
     fun dismiss(id: Any) { if (menu?.id === id) menu = null }
     fun updateAnchor(id: Any, anchor: Rect) {
         val current = menu ?: return
@@ -85,7 +94,7 @@ fun OptionOverlayHost(content: @Composable () -> Unit) {
                 var menuFocused by remember(menu.id) { mutableStateOf(false) }
                 var headerFocused by remember(menu.id) { mutableStateOf(false) }
                 var returnToTop by remember(menu.id, menu.labels) { mutableStateOf(false) }
-                var active by remember(menu.id, menu.labels) { mutableStateOf(menu.selectedIndex.coerceIn(0, (menu.labels.size - 1).coerceAtLeast(0))) }
+                var active by remember(menu.id, menu.labels, menu.selectedIndex) { mutableStateOf(menu.selectedIndex.coerceIn(0, (menu.labels.size - 1).coerceAtLeast(0))) }
                 val listState = rememberLazyListState()
                 LaunchedEffect(menu.id, menu.focusOnOpen) { if (menu.focusOnOpen) requester.requestFocus() }
                 LaunchedEffect(menu.id, menu.labels, active, height, width, returnToTop) {

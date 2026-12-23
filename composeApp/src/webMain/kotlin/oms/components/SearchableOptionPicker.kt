@@ -226,10 +226,9 @@ fun <T> SearchableOptionPicker(
                         host.menu?.onChoose?.invoke(0)
                         true
                     }
-                    event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown && host.menu?.id === id -> {
-                        host.menu = host.menu?.copy(focusOnOpen = true)
-                        true
-                    }
+                    event.type == KeyEventType.KeyDown &&
+                        (event.key == Key.DirectionDown || event.key == Key.DirectionUp) ->
+                        host.focusSuggestions(id, fromEnd = event.key == Key.DirectionUp)
                     event.type == KeyEventType.KeyDown && event.key == Key.Escape -> {
                         query = TextFieldValue(selectedLabel)
                         loadFailed = false
