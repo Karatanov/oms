@@ -86,7 +86,7 @@ fun VerticalBarChart(
     Column(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth()
             .onSizeChanged { viewportWidth = it.width }
-            .horizontalScroll(scroll)) {
+            .chartHorizontalScroll(scroll)) {
         Row(Modifier.width(plotWidth), horizontalArrangement = Arrangement.spacedBy(columnGap)) {
             data.forEachIndexed { index, item ->
                 val displayValue = displayValues[index]
@@ -137,7 +137,7 @@ fun VerticalBarChart(
         // Do not show disabled navigation when every bar already fits in the
         // available width. The navigator becomes visible only after there is
         // actual horizontal content to browse.
-        if (showScrollControls && scroll.maxValue > 0) {
+        if (showScrollControls && scroll.maxValue in 1 until Int.MAX_VALUE) {
             Box(Modifier.fillMaxWidth().padding(top = 2.dp), contentAlignment = Alignment.Center) {
                 Surface(
                     modifier = Modifier.width(120.dp),
