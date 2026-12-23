@@ -21,7 +21,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.layout.boundsInRoot
@@ -48,7 +51,7 @@ private class TooltipOverlayState {
 private val LocalTooltipOverlay = staticCompositionLocalOf<TooltipOverlayState> { error("TooltipOverlayHost is required") }
 
 /** Render tooltips in the same canvas hierarchy; native Wasm Popup positioning can crash navigation. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
 fun TooltipOverlayHost(content: @Composable () -> Unit) {
     val state = remember { TooltipOverlayState() }
@@ -62,7 +65,22 @@ fun TooltipOverlayHost(content: @Composable () -> Unit) {
         onDispose { setOmsTooltipBounds(0f, 0f, 0f, 0f) }
     }
     CompositionLocalProvider(LocalTooltipOverlay provides state) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
+        var hostOrigin by remember { mutableStateOf(Offset.Zero) }
+        BoxWithConstraints(
+            Modifier.fillMaxSize()
+                .onGloballyPositioned { if (it.isAttached) hostOrigin = it.positionInRoot() }
+                .onPointerEvent(PointerEventType.Press, pass = PointerEventPass.Initial) { event ->
+                    val entry = state.entry ?: return@onPointerEvent
+                    val dismiss = entry.onDismiss ?: return@onPointerEvent
+                    val press = event.changes.firstOrNull { it.pressed && !it.previousPressed }
+                        ?: return@onPointerEvent
+                    val point = hostOrigin + press.position
+                    // Leave the original control's toggle and the underlying tap intact.
+                    if (!entry.bounds.contains(point) && tooltipBounds?.contains(point) == false) {
+                        dismiss()
+                    }
+                }
+        ) {
             content()
             state.entry?.let { tooltip ->
                 val textScroll = key(tooltip.id) { rememberScrollState() }
