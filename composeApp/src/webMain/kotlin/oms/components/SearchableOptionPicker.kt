@@ -84,7 +84,17 @@ fun <T> SearchableOptionPicker(
     fun showMatches(entered: String, source: List<T>) {
         val limit = maxSuggestions.coerceAtLeast(1)
         val candidates = source.rankedOptions(entered, limit.coerceAtMost(Int.MAX_VALUE - 1) + 1, itemLabel)
-        val matches = candidates.take(limit)
+        val initial = candidates.take(limit)
+        // Keep a selected option reachable even when the menu only shows a prefix.
+        // Use the current source so removed options cannot reappear.
+        val matches = if (entered.isBlank() && selected != null &&
+            source.size > limit && initial.none { it == selected }) {
+            val index = source.indexOfFirst { it == selected }
+            if (index < 0) initial else buildList<T> {
+                add(source[index])
+                addAll(initial.take(limit - 1))
+            }
+        } else initial
         moreMatches = candidates.size > limit
         emptyOptions = source.isEmpty()
         noMatches = entered.isNotBlank() && matches.isEmpty() && !emptyOptions
@@ -221,7 +231,7 @@ fun <T> SearchableOptionPicker(
             .onPreviewKeyEvent { event ->
                 when {
                     event.type == KeyEventType.KeyDown && event.key in setOf(Key.Enter, Key.NumPadEnter) &&
-                        host.menu?.id === id && host.menu?.labels?.size == 1 -> {
+                        host.menu?.id === id && !moreMatches && host.menu?.labels?.size == 1 -> {
                         // Accept the unique match without relying on browser IME focus transfer.
                         host.menu?.onChoose?.invoke(0)
                         true
