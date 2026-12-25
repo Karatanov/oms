@@ -700,6 +700,11 @@ fun FinancialScreen(
             PaymentMonitoringCard(
                 registerRequest = registerRequest,
                 onRegisterPosition = { paymentMonitoringTopInRootPx = it },
+                onReturnToSearch = { searchTop ->
+                    val target = (pageScrollState.value + searchTop - tableTopPaddingPx)
+                        .roundToInt().coerceIn(0, pageScrollState.maxValue)
+                    scope.launch { pageScrollState.animateScrollTo(target) }
+                },
                 snapshot = paymentMonitoring ?: ApiPaymentMonitoring(refreshedAt = ""),
                 selectedMonth = chartMonthFilter,
                 projects = paymentProjects,
@@ -1445,6 +1450,7 @@ private fun financialProgressLabel(label: String, titleKey: String): String = wh
 private fun PaymentMonitoringCard(
     registerRequest: Int,
     onRegisterPosition: (Float) -> Unit,
+    onReturnToSearch: (Float) -> Unit,
     snapshot: ApiPaymentMonitoring,
     selectedMonth: String?,
     projects: List<PaymentProjectContext>,
@@ -1521,7 +1527,9 @@ private fun PaymentMonitoringCard(
                 )
             }
             if (expanded) {
+                var searchTop by remember { mutableStateOf(0f) }
                 PaymentMonitoringCodeSearch(
+                    modifier = Modifier.onGloballyPositioned { searchTop = it.positionInRoot().y },
                     codeQuery = codeQuery,
                     onCodeQueryChange = { onCodeQueryChange(it.safeTextInput(100)) },
                     filteredCount = rows.size,
@@ -1582,6 +1590,7 @@ private fun PaymentMonitoringCard(
                 Column(Modifier.fillMaxWidth().onGloballyPositioned { onRegisterPosition(it.positionInRoot().y) },
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     PaymentMonitoringTransactionTable(scopePaymentTransactions(snapshot.transactions, projects, context), selectedMonth, codeQuery,
+                        onReturnToSearch = { onReturnToSearch(searchTop) },
                         title = paymentMonitoringTitle(context.copy(month = selectedMonth ?: context.month), projects, codeQuery, includePeriod = true),
                         resetRevision = resetRevision)
                 }
@@ -1614,6 +1623,7 @@ private fun paymentMonitoringTitle(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PaymentMonitoringCodeSearch(
+    modifier: Modifier,
     codeQuery: String,
     onCodeQueryChange: (String) -> Unit,
     filteredCount: Int,
@@ -1623,7 +1633,7 @@ private fun PaymentMonitoringCodeSearch(
     val total = oms.components.formatGroupedNumber(totalCount.toLong())
     val description = LocalizationManager.t("payment_monitoring_filtered_count")
         .replace("{shown}", shown).replace("{total}", total)
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
         val compact = maxWidth < 480.dp
         val fieldWidth = when {
             maxWidth < 260.dp -> maxWidth
@@ -1715,6 +1725,7 @@ private fun PaymentMonitoringTransactionTable(
     selectedMonth: String?,
     codeQuery: String,
     title: String,
+    onReturnToSearch: () -> Unit,
     resetRevision: Int
 ) {
     var sort by rememberTableSetting("financial.transactions.sort", PaymentMonitoringTransactionSort.Date) { PaymentMonitoringTransactionSort.valueOf(it) }
@@ -1739,10 +1750,16 @@ private fun PaymentMonitoringTransactionTable(
     val totals = remember(filteredRows) { paymentTransactionTotals(filteredRows) }
     LaunchedEffect(normalizedQuery, selectedMonth) { page = 0 }
     if (transactions.isEmpty() && normalizedQuery.isBlank()) return
-    Text(
-        title,
-        style = MaterialTheme.typography.titleSmall
-    )
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+        val backLabel = LocalizationManager.t("payment_back_to_search")
+        oms.components.OmsTooltipBox(tooltip = { Text(backLabel) }) {
+            oms.components.WorkspaceIconButton(onClick = onReturnToSearch, modifier = Modifier.size(40.dp)) {
+                Icon(Icons.Default.KeyboardArrowUp, backLabel, Modifier.size(20.dp))
+            }
+        }
+    }
     if (rows.isEmpty()) {
         Text(
             LocalizationManager.t(if (scopedTransactions.isNotEmpty() && normalizedQuery.isNotBlank()) "payment_code_no_match" else "no_payments"),
