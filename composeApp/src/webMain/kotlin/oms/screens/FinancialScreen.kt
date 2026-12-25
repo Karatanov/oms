@@ -1461,9 +1461,10 @@ private fun PaymentMonitoringCard(
     }
     val totals = remember(filteredRows) { paymentMonitoringTotals(filteredRows) }
     LaunchedEffect(normalizedQuery, context) { page = 0 }
-    val pageSize = 20
-    val pageCount = maxOf(1, (rows.size + pageSize - 1) / pageSize)
-    val visibleRows = rows.drop(page.coerceIn(0, pageCount - 1) * pageSize).take(pageSize)
+    var pageSize by rememberTablePageSize("financial.monitoring")
+    val pageCount = if (rows.isEmpty()) 1 else (rows.size - 1) / pageSize + 1
+    val safePage = page.coerceIn(0, pageCount - 1)
+    val visibleRows = rows.drop(safePage * pageSize).take(pageSize)
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -1531,13 +1532,8 @@ private fun PaymentMonitoringCard(
                         PaymentMonitoringRow(totals, heading = true)
                         HorizontalDivider()
                     }
-                    oms.components.PageNavigation(currentPage = page.coerceIn(0, pageCount - 1), pageCount = pageCount,
-                        summary =
-                            LocalizationManager.t("page_of")
-                                .replace("{page}", (page.coerceIn(0, pageCount - 1) + 1).toString())
-                                .replace("{pages}", pageCount.toString())
-                                .replace("{total}", rows.size.toString()),
-                        onPage = { page = it.coerceIn(0, pageCount - 1) })
+                    PaymentTablePagination(safePage, pageCount, rows.size, pageSize,
+                        onPageSize = { pageSize = it; page = 0 }, onPage = { page = it })
                 }
                 Column(Modifier.fillMaxWidth().onGloballyPositioned { onRegisterPosition(it.positionInRoot().y) },
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1694,9 +1690,10 @@ private fun PaymentMonitoringTransactionTable(
         Text(LocalizationManager.t("no_chart_data"), color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
-    val pageSize = 20
-    val pageCount = maxOf(1, (rows.size + pageSize - 1) / pageSize)
-    val visibleRows = rows.drop(page.coerceIn(0, pageCount - 1) * pageSize).take(pageSize)
+    var pageSize by rememberTablePageSize("financial.transactions")
+    val pageCount = if (rows.isEmpty()) 1 else (rows.size - 1) / pageSize + 1
+    val safePage = page.coerceIn(0, pageCount - 1)
+    val visibleRows = rows.drop(safePage * pageSize).take(pageSize)
     oms.components.ScrollableTable(
         modifier = Modifier.fillMaxWidth(),
         header = {
@@ -1729,10 +1726,8 @@ private fun PaymentMonitoringTransactionTable(
         }
         HorizontalDivider()
     }
-    oms.components.PageNavigation(currentPage = page.coerceIn(0, pageCount - 1), pageCount = pageCount,
-                        summary = LocalizationManager.t("page_of").replace("{page}", (page.coerceIn(0, pageCount - 1) + 1).toString())
-            .replace("{pages}", pageCount.toString()).replace("{total}", rows.size.toString()),
-                        onPage = { page = it.coerceIn(0, pageCount - 1) })
+    PaymentTablePagination(safePage, pageCount, rows.size, pageSize,
+        onPageSize = { pageSize = it; page = 0 }, onPage = { page = it })
 }
 
 @Composable
@@ -1879,4 +1874,21 @@ private fun Double.formatUiAmount(): String {
     val fraction = absolute % 100
     val groupedWhole = whole.toString().reversed().chunked(3).joinToString(" ").reversed()
     return if (fraction == 0L) "$sign$groupedWhole" else "$sign$groupedWhole,${fraction.toString().padStart(2, '0').trimEnd('0')}"
+}
+
+@Composable
+private fun PaymentTablePagination(
+    page: Int, pageCount: Int, total: Int, pageSize: Int,
+    onPageSize: (Int) -> Unit, onPage: (Int) -> Unit
+) {
+    oms.components.AdaptivePagination(sizeControls = {
+        oms.components.PageSizePicker(pageSize, onPageSize, allowAll = false)
+    }, navigation = {
+        oms.components.PageNavigation(
+            currentPage = page,
+            pageCount = pageCount,
+            summary = oms.components.pageSummary(page, pageCount, pageSize, total),
+            onPage = onPage
+        )
+    })
 }
