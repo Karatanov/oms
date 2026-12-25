@@ -84,7 +84,9 @@ fun OmsDateField(
     OutlinedTextField(
         value = displayValue,
         onValueChange = { rawValue ->
-            val sanitized = rawValue.trim().replace('/', '.').filter { it.isDigit() || it == '.' || it == '-' }.take(10)
+            val raw = rawValue.trim()
+            val dateOnly = pastedDateTime.matchEntire(raw)?.groupValues?.get(1) ?: raw
+            val sanitized = dateOnly.replace('/', '.').filter { it.isDigit() || it == '.' || it == '-' }.take(10)
             val entered = if (sanitized.length == 8 && sanitized.all { it in '0'..'9' }) {
                 "${sanitized.take(2)}.${sanitized.substring(2, 4)}.${sanitized.takeLast(4)}"
             } else sanitized
@@ -146,6 +148,11 @@ fun isValidIsoDate(value: String): Boolean {
     val days = listOf(31, if (leap) 29 else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
     return day in 1..days[month - 1]
 }
+
+// Date fields keep the calendar day as written, even for timestamps with an offset.
+private val pastedDateTime = Regex(
+    """([0-9]{1,2}[./][0-9]{1,2}[./][0-9]{4}|[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{8})(?:[Tt]|\s+)[0-9]{1,2}:[0-9]{2}(?::[0-9]{2}(?:[.,][0-9]+)?)?(?:\s*(?:[AaPp][Mm]|[Zz]|[+-][0-9]{2}:?[0-9]{2}))?"""
+)
 
 private fun String.toIsoDateOrNull(): String? {
     val normalized = trim()
