@@ -1,4 +1,6 @@
 package oms.screens
+
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 
@@ -114,7 +116,18 @@ private data class ProjectActRow(
 private val financialTableWidth = if (WorkspaceBrand.legacySources) 1_681.dp else 1_586.dp
 
 private enum class FinancialSort { Type, Purpose, Tranche, Subproject, SubprojectCode, SubprojectPart, ActDate, Amount, Currency, Description, Author }
-private enum class PaymentMonitoringSort { Code, Total, Eib, Local, PaidAndInProgress, Paid, Remaining, PlannedShare, FactualShare, Compliance }
+private enum class PaymentMonitoringSort(val labelKey: String) {
+    Code("subproject_code"),
+    Total("payment_monitoring_total_cost"),
+    Eib("payment_monitoring_eib_cost"),
+    Local("payment_monitoring_local_cost"),
+    PaidAndInProgress("payment_monitoring_paid_progress"),
+    Paid("payment_monitoring_paid"),
+    Remaining("remaining"),
+    PlannedShare("payment_monitoring_eib_planned"),
+    FactualShare("payment_monitoring_eib_factual"),
+    Compliance("payment_monitoring_eib_compliance")
+}
 private enum class PaymentMonitoringTransactionSort { Date, Code, Tranche, Uah, Eur }
 
 @Composable
@@ -1515,27 +1528,46 @@ private fun PaymentMonitoringCard(
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
-                    oms.components.ScrollableTable(
-                        modifier = Modifier.fillMaxWidth(),
-                        pinnedStartWidth = 130.dp,
-                        pinnedStartHeader = { PaymentMonitoringHeaderCell("subproject_code", 130.dp, PaymentMonitoringSort.Code, sort, ascending, ::selectSort) },
-                        pinnedStartContent = {
-                            visibleRows.forEach { row ->
-                                Row(Modifier.width(130.dp).padding(vertical = 4.dp)) { PaymentMonitoringCell(row.code, 130.dp) }
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        if (maxWidth < 600.dp) {
+                            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    InlineOptionPicker(
+                                        options = PaymentMonitoringSort.entries.toList(), selected = sort,
+                                        prompt = LocalizationManager.t("documents_sort"),
+                                        itemLabel = { LocalizationManager.t(it.labelKey) },
+                                        onSelect = { if (it != sort) selectSort(it) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    oms.components.MobileSortDirectionButton(ascending) { selectSort(sort) }
+                                }
+                                visibleRows.forEach { item -> MobileMonitoringItem(item, sort) }
+                                MobileMonitoringItem(totals, sort, total = true)
+                            }
+                        } else {
+                            oms.components.ScrollableTable(
+                                modifier = Modifier.fillMaxWidth(),
+                                pinnedStartWidth = 130.dp,
+                                pinnedStartHeader = { PaymentMonitoringHeaderCell("subproject_code", 130.dp, PaymentMonitoringSort.Code, sort, ascending, ::selectSort) },
+                                pinnedStartContent = {
+                                    visibleRows.forEach { row ->
+                                        Row(Modifier.width(130.dp).padding(vertical = 4.dp)) { PaymentMonitoringCell(row.code, 130.dp) }
+                                        HorizontalDivider()
+                                    }
+                                    Row(Modifier.width(130.dp).height(44.dp).background(MaterialTheme.colorScheme.surfaceContainerLow),
+                                        verticalAlignment = Alignment.CenterVertically) { PaymentMonitoringTotalLabel(130.dp) }
+                                    HorizontalDivider()
+                                },
+                                header = { PaymentMonitoringHeader(sort, ascending, ::selectSort) }
+                            ) {
+                                visibleRows.forEach { row ->
+                                    PaymentMonitoringRow(row)
+                                    HorizontalDivider()
+                                }
+                                PaymentMonitoringRow(totals, heading = true)
                                 HorizontalDivider()
                             }
-                            Row(Modifier.width(130.dp).height(44.dp).background(MaterialTheme.colorScheme.surfaceContainerLow),
-                                verticalAlignment = Alignment.CenterVertically) { PaymentMonitoringTotalLabel(130.dp) }
-                            HorizontalDivider()
-                        },
-                        header = { PaymentMonitoringHeader(sort, ascending, ::selectSort) }
-                    ) {
-                        visibleRows.forEach { row ->
-                            PaymentMonitoringRow(row)
-                            HorizontalDivider()
                         }
-                        PaymentMonitoringRow(totals, heading = true)
-                        HorizontalDivider()
                     }
                     PaymentTablePagination(safePage, pageCount, rows.size, pageSize,
                         onPageSize = { pageSize = it; page = 0 }, onPage = { page = it })
@@ -1831,6 +1863,53 @@ private fun PaymentMonitoringHeader(
         PaymentMonitoringHeaderCell("payment_monitoring_eib_planned", 130.dp, PaymentMonitoringSort.PlannedShare, sort, ascending, selectSort, true)
         PaymentMonitoringHeaderCell("payment_monitoring_eib_factual", 130.dp, PaymentMonitoringSort.FactualShare, sort, ascending, selectSort, true)
         PaymentMonitoringHeaderCell("payment_monitoring_eib_compliance", 160.dp, PaymentMonitoringSort.Compliance, sort, ascending, selectSort)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MobileMonitoringItem(
+    item: oms.data.ApiPaymentMonitoringItem,
+    sort: PaymentMonitoringSort,
+    total: Boolean = false
+) {
+    var expanded by remember(item.code, total) { mutableStateOf(false) }
+    val title = if (total) LocalizationManager.t("table_total") else item.code
+    val action = LocalizationManager.t(if (expanded) "collapse" else "expand")
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = if (total) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(Modifier.fillMaxWidth().clickable(onClickLabel = action) { expanded = !expanded }
+            .padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                Icon(if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    null, Modifier.size(20.dp))
+            }
+            for (field in PaymentMonitoringSort.entries) {
+                if (field == PaymentMonitoringSort.Code) continue
+                if (!expanded && field != sort && field != PaymentMonitoringSort.Total &&
+                    field != PaymentMonitoringSort.Paid && field != PaymentMonitoringSort.Remaining) continue
+                val value = when (field) {
+                    PaymentMonitoringSort.Code -> item.code
+                    PaymentMonitoringSort.Total -> item.totalInvestmentUah.asUahTableValue()
+                    PaymentMonitoringSort.Eib -> item.eibInvestmentUah.asUahTableValue()
+                    PaymentMonitoringSort.Local -> item.localCoFinancingUah.asUahTableValue()
+                    PaymentMonitoringSort.PaidAndInProgress -> item.paidAndInProgressUah.asUahTableValue()
+                    PaymentMonitoringSort.Paid -> item.paidUah.asUahTableValue()
+                    PaymentMonitoringSort.Remaining -> item.remainingUah.asUahTableValue()
+                    PaymentMonitoringSort.PlannedShare -> item.plannedEibSharePct.asPercent()
+                    PaymentMonitoringSort.FactualShare -> item.factualEibSharePct.asPercent()
+                    PaymentMonitoringSort.Compliance -> item.eibShareCompliance.asReadableComplianceStatus()
+                }
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(LocalizationManager.t(field.labelKey), Modifier.padding(end = 8.dp),
+                        style = MaterialTheme.typography.bodySmall)
+                    Text(value, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+        }
     }
 }
 
