@@ -381,28 +381,28 @@ fun ReportsScreen(
                         subprojectCodeFilter?.let { ReportFilterChip(LocalizationManager.t("subproject_code"), it) { subprojectCodeFilter = null } }
                         subprojectPartCodeFilter?.let { ReportFilterChip(LocalizationManager.t("subproject_part_code_label"), it) { subprojectPartCodeFilter = null } }
                         status?.let { ReportFilterChip(LocalizationManager.t("status"), LocalizationManager.t("${it}_status")) { status = null } }
-                        inspectionYear?.let { ReportFilterChip(LocalizationManager.t("inspection_year_filter"), it) { inspectionYear = null } }
+                        inspectionYear?.let { ReportFilterChip(LocalizationManager.t("inspection_year_filter"), it) { inspectionYear = null; inspectionMonth = null } }
                         inspectionMonth?.let { ReportFilterChip(LocalizationManager.t("inspection_month_filter"), "${it.toMonthName()} ${it.take(4)}") { inspectionMonth = null } }
                         authorFilter?.let { ReportFilterChip(LocalizationManager.t("uploaded_by_short"), it) { authorFilter = null } }
                     }
                 }
                 if (!loading && !loadFailed) Text(LocalizationManager.t("reports_results")
-                    .replace("{shown}", visible.size.toString()).replace("{total}", reports.size.toString()),
+                    .replace("{shown}", oms.components.formatGroupedNumber(visible.size.toLong()))
+                    .replace("{total}", oms.components.formatGroupedNumber(reports.size.toLong())),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (!loading && !loadFailed && visible.isEmpty()) {
             Surface(shape = MaterialTheme.shapes.large,
                 border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Icon(Icons.AutoMirrored.Filled.FactCheck, null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
+                Column(Modifier.fillMaxWidth().padding(if (mobileLayout) 12.dp else 24.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(if (mobileLayout) 6.dp else 12.dp)) {
+                    Icon(Icons.AutoMirrored.Filled.FactCheck, null, Modifier.size(if (mobileLayout) 28.dp else 36.dp), tint = MaterialTheme.colorScheme.primary)
                     Text(LocalizationManager.t(if (hasSearchOrFilters) "reports_no_matches" else "no_reports"),
                         style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     if (hasSearchOrFilters) {
                         Text(LocalizationManager.t("reports_no_matches_hint"), color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        oms.components.WorkspaceOutlinedButton(onClick = ::resetFilters) { Text(LocalizationManager.t("reset_filters")) }
                     }
                 }
             }
