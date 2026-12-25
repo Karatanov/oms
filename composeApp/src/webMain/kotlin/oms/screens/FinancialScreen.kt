@@ -700,8 +700,8 @@ fun FinancialScreen(
             PaymentMonitoringCard(
                 registerRequest = registerRequest,
                 onRegisterPosition = { paymentMonitoringTopInRootPx = it },
-                onReturnToSearch = { searchTop ->
-                    val target = (pageScrollState.value + searchTop - tableTopPaddingPx)
+                onScrollToSection = { sectionTop ->
+                    val target = (pageScrollState.value + sectionTop - tableTopPaddingPx)
                         .roundToInt().coerceIn(0, pageScrollState.maxValue)
                     scope.launch { pageScrollState.animateScrollTo(target) }
                 },
@@ -1450,7 +1450,7 @@ private fun financialProgressLabel(label: String, titleKey: String): String = wh
 private fun PaymentMonitoringCard(
     registerRequest: Int,
     onRegisterPosition: (Float) -> Unit,
-    onReturnToSearch: (Float) -> Unit,
+    onScrollToSection: (Float) -> Unit,
     snapshot: ApiPaymentMonitoring,
     selectedMonth: String?,
     projects: List<PaymentProjectContext>,
@@ -1585,12 +1585,18 @@ private fun PaymentMonitoringCard(
                         }
                     }
                     PaymentTablePagination(safePage, pageCount, rows.size, pageSize,
+                        onNavigate = { onScrollToSection(searchTop) },
                         onPageSize = { pageSize = it; page = 0 }, onPage = { page = it })
                 }
-                Column(Modifier.fillMaxWidth().onGloballyPositioned { onRegisterPosition(it.positionInRoot().y) },
+                var registerTop by remember { mutableStateOf(0f) }
+                Column(Modifier.fillMaxWidth().onGloballyPositioned {
+                    registerTop = it.positionInRoot().y
+                    onRegisterPosition(registerTop)
+                },
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     PaymentMonitoringTransactionTable(scopePaymentTransactions(snapshot.transactions, projects, context), selectedMonth, codeQuery,
-                        onReturnToSearch = { onReturnToSearch(searchTop) },
+                        onReturnToSearch = { onScrollToSection(searchTop) },
+                        onReturnToRegister = { onScrollToSection(registerTop) },
                         title = paymentMonitoringTitle(context.copy(month = selectedMonth ?: context.month), projects, codeQuery, includePeriod = true),
                         resetRevision = resetRevision)
                 }
@@ -1726,6 +1732,7 @@ private fun PaymentMonitoringTransactionTable(
     codeQuery: String,
     title: String,
     onReturnToSearch: () -> Unit,
+    onReturnToRegister: () -> Unit,
     resetRevision: Int
 ) {
     var sort by rememberTableSetting("financial.transactions.sort", PaymentMonitoringTransactionSort.Date) { PaymentMonitoringTransactionSort.valueOf(it) }
@@ -1846,6 +1853,7 @@ private fun PaymentMonitoringTransactionTable(
         }
     }
     PaymentTablePagination(safePage, pageCount, rows.size, pageSize,
+        onNavigate = onReturnToRegister,
         onPageSize = { pageSize = it; page = 0 }, onPage = { page = it })
 }
 
@@ -2089,16 +2097,24 @@ private fun Double.formatUiAmount(): String {
 @Composable
 private fun PaymentTablePagination(
     page: Int, pageCount: Int, total: Int, pageSize: Int,
-    onPageSize: (Int) -> Unit, onPage: (Int) -> Unit
+    onNavigate: () -> Unit, onPageSize: (Int) -> Unit, onPage: (Int) -> Unit
 ) {
     oms.components.AdaptivePagination(sizeControls = {
-        oms.components.PageSizePicker(pageSize, onPageSize, allowAll = false)
+        oms.components.PageSizePicker(pageSize, { size ->
+            if (size != pageSize) {
+                onPageSize(size)
+                onNavigate()
+            }
+        }, allowAll = false)
     }, navigation = {
         oms.components.PageNavigation(
             currentPage = page,
             pageCount = pageCount,
             summary = oms.components.pageSummary(page, pageCount, pageSize, total),
-            onPage = onPage
+            onPage = { next ->
+                onPage(next)
+                onNavigate()
+            }
         )
     })
 }
