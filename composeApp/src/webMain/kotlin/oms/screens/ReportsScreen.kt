@@ -54,6 +54,7 @@ import oms.data.OmsApiClient
 import oms.data.ProjectRepository
 import oms.data.UpdateInspectionFindingRequest
 import oms.data.ApiInspectionAnalytics
+import oms.components.optionSearchTerms
 import oms.components.SortableTableHeader
 import oms.components.ReportStatusChip
 import oms.components.TableActionIconButton
@@ -113,7 +114,7 @@ private fun ReportRow.title(): String = "${localizedSubprojectName() ?: projectN
 private fun ReportRow.matchesSearch(terms: List<String>): Boolean {
     if (terms.isEmpty()) return true
     val fields = listOfNotNull(
-        report.inspectionCode, projectName, subprojectName, subprojectNameEn,
+        report.inspectionCode, report.summary, projectName, subprojectName, subprojectNameEn,
         subprojectCode, subprojectPartCode, report.authorUsername,
         report.inspectionDate, report.inspectionDate.toOmsDate()
     )
@@ -213,7 +214,7 @@ fun ReportsScreen(
         }
     }
     val visible = remember(reports, search, status, subprojectFilter, subprojectCodeFilter, subprojectPartCodeFilter, authorFilter, inspectionYear, inspectionMonth, sort, ascending, language) {
-        val terms = search.trim().split(Regex("\\s+")).filter(String::isNotEmpty)
+        val terms = search.optionSearchTerms()
         reports.asSequence().filter {
                 it.matchesSearch(terms) &&
                 inspectionMatchesPeriod(it.report.inspectionDate, inspectionYear, inspectionMonth) &&
@@ -452,7 +453,7 @@ fun ReportsScreen(
                     visible.forEach { row ->
                         Row(Modifier.width(1_115.dp).padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Text(row.report.inspectionDate.toOmsDate(), Modifier.width(105.dp))
-                            ExpandableTableText(row.localizedSubprojectName() ?: "—", Modifier.width(220.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            ReportIdentity(row, Modifier.width(220.dp).padding(end = 8.dp), mobile = false)
                             Text(row.subprojectCode ?: "—", Modifier.width(150.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(row.subprojectPartCode ?: "—", Modifier.width(160.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Box(Modifier.width(130.dp)) { ReportStatusChip(row.report.status) }
@@ -1398,6 +1399,23 @@ private fun ReportSort.labelKey(): String = when (this) {
     ReportSort.Author -> "uploaded_by_short"
 }
 
+@Composable
+private fun ReportIdentity(row: ReportRow, modifier: Modifier, mobile: Boolean) {
+    val project = row.localizedSubprojectName()?.takeIf { it.isNotBlank() } ?: row.projectName
+    val summary = row.report.summary?.trim()?.takeUnless {
+        it.isBlank() || it.equals(project.trim(), ignoreCase = true) ||
+            (mobile && it.equals(row.report.inspectionCode, ignoreCase = true))
+    }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        ExpandableTableText(project.ifBlank { "—" }, Modifier.fillMaxWidth(), maxLines = 2,
+            style = if (mobile) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodySmall)
+        if (summary != null) {
+            ExpandableTableText(summary, Modifier.fillMaxWidth(), maxLines = if (mobile) 2 else 1,
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReportMobileCard(row: ReportRow, onPreview: () -> Unit, actions: @Composable () -> Unit) {
@@ -1408,7 +1426,7 @@ private fun ReportMobileCard(row: ReportRow, onPreview: () -> Unit, actions: @Co
                 Text(row.report.inspectionDate.toOmsDate(), style = MaterialTheme.typography.labelLarge)
                 ReportStatusChip(row.report.status)
             }
-            Text(row.localizedSubprojectName() ?: row.projectName, style = MaterialTheme.typography.titleMedium)
+            ReportIdentity(row, Modifier.fillMaxWidth(), mobile = true)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 row.report.inspectionCode.takeIf { it.isNotBlank() }?.let {
                     Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
