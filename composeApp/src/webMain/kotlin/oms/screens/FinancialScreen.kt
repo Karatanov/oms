@@ -1771,7 +1771,7 @@ private fun PaymentMonitoringTransactionTable(
                 }
                 visibleRows.forEach { row ->
                     val tranche = row.batchId?.let { if (it == 8) "A" else "B" } ?: "—"
-                    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    Column(Modifier.fillMaxWidth().padding(8.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(row.code, style = MaterialTheme.typography.titleSmall)
                         Text("${row.paymentDate.toOmsDate()} · ${LocalizationManager.t("tranche")} $tranche",
@@ -1825,13 +1825,30 @@ private fun PaymentMonitoringTransactionTable(
         onPageSize = { pageSize = it; page = 0 }, onPage = { page = it })
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MobilePaymentAmounts(uah: String, eur: String) {
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("$uah ${LocalizationManager.currencyLabel("UAH")}", style = MaterialTheme.typography.labelLarge)
-        Text("$eur EUR", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val local = "$uah ${LocalizationManager.currencyLabel("UAH")}"
+    val euro = "$eur EUR"
+    val style = MaterialTheme.typography.labelLarge
+    val end = androidx.compose.ui.text.style.TextAlign.End
+    androidx.compose.ui.layout.Layout(
+        modifier = Modifier.fillMaxWidth(),
+        content = {
+            Text(local, style = style, textAlign = end)
+            Text(euro, style = style, textAlign = end, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    ) { amounts, constraints ->
+        val width = constraints.maxWidth
+        val half = ((width - 12.dp.roundToPx()) / 2).coerceAtLeast(0)
+        val stacked = amounts.any { it.maxIntrinsicWidth(androidx.compose.ui.unit.Constraints.Infinity) > half }
+        val cellWidth = if (stacked) width else half
+        val cells = amounts.map { it.measure(androidx.compose.ui.unit.Constraints.fixedWidth(cellWidth)) }
+        val gap = 4.dp.roundToPx()
+        val height = if (stacked) cells[0].height + gap + cells[1].height else maxOf(cells[0].height, cells[1].height)
+        layout(width, height) {
+            cells[0].placeRelative(0, 0)
+            cells[1].placeRelative(width - cellWidth, if (stacked) cells[0].height + gap else 0)
+        }
     }
 }
 
