@@ -1866,7 +1866,6 @@ private fun PaymentMonitoringHeader(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MobileMonitoringItem(
     item: oms.data.ApiPaymentMonitoringItem,
@@ -1903,10 +1902,17 @@ private fun MobileMonitoringItem(
                     PaymentMonitoringSort.FactualShare -> item.factualEibSharePct.asPercent()
                     PaymentMonitoringSort.Compliance -> item.eibShareCompliance.asReadableComplianceStatus()
                 }
-                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(LocalizationManager.t(field.labelKey), Modifier.padding(end = 8.dp),
-                        style = MaterialTheme.typography.bodySmall)
-                    Text(value, style = MaterialTheme.typography.labelMedium)
+                val label = LocalizationManager.t(field.labelKey).removeSuffix(", %")
+                val selected = field == sort
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Top) {
+                    Text(label, Modifier.weight(1f),
+                        style = if (selected) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodySmall,
+                        color = if (selected && !total) MaterialTheme.colorScheme.primary else androidx.compose.material3.LocalContentColor.current)
+                    Text(value, Modifier.widthIn(max = 148.dp),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (selected || total) FontWeight.Bold else FontWeight.Medium)
                 }
             }
         }
