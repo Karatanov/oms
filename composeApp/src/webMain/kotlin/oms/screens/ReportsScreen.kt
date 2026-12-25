@@ -1572,25 +1572,38 @@ private fun ReportFilters(
                     modifier = Modifier.width(fieldWidth)
                 )
             }
-            SearchableOptionPicker(
-                options = remember(subprojects) { listOf("") + subprojects },
-                selected = subprojectFilter.orEmpty(),
-                restoreSelectionOnDismiss = true,
-                label = LocalizationManager.t("subproject"),
-                onSelect = { onSubprojectFilterChange(it.takeIf(String::isNotEmpty)) },
-                itemLabel = { id ->
-                    if (id.isEmpty()) LocalizationManager.t("all")
-                    else subprojectLabels[id] ?: LocalizationManager.t("subproject")
-                },
-                modifier = Modifier.width(fieldWidth),
-                maxSuggestions = subprojects.size + 1
-            )
-            FilterDropdown(LocalizationManager.t("subproject_code"), subprojectCodes, subprojectCodeFilter, onSubprojectCodeFilterChange, Modifier.width(fieldWidth)) { it }
-            FilterDropdown(LocalizationManager.t("subproject_part_code_label"), partCodes, subprojectPartCodeFilter, onSubprojectPartCodeFilterChange, Modifier.width(fieldWidth)) { it }
+            ReportSearchFilter("subproject", subprojects, subprojectFilter, onSubprojectFilterChange, Modifier.width(fieldWidth)) {
+                subprojectLabels[it] ?: LocalizationManager.t("subproject")
+            }
+            ReportSearchFilter("subproject_code", subprojectCodes, subprojectCodeFilter, onSubprojectCodeFilterChange, Modifier.width(fieldWidth))
+            ReportSearchFilter("subproject_part_code_label", partCodes, subprojectPartCodeFilter, onSubprojectPartCodeFilterChange, Modifier.width(fieldWidth))
             FilterDropdown(LocalizationManager.t("status"), statuses, statusFilter, onStatusFilterChange, Modifier.width(fieldWidth)) { LocalizationManager.t("${it}_status") }
-            FilterDropdown(LocalizationManager.t("uploaded_by_short"), authors, authorFilter, onAuthorFilterChange, Modifier.width(fieldWidth)) { it }
+            ReportSearchFilter("uploaded_by_short", authors, authorFilter, onAuthorFilterChange, Modifier.width(fieldWidth))
         }
     }
+}
+
+@Composable
+private fun ReportSearchFilter(
+    labelKey: String,
+    options: List<String>,
+    selected: String?,
+    onSelect: (String?) -> Unit,
+    modifier: Modifier,
+    display: (String) -> String = { it }
+) {
+    val choices = remember(options) { listOf("") + options.filter(String::isNotBlank) }
+    val all = LocalizationManager.t("all")
+    SearchableOptionPicker(
+        options = choices,
+        selected = selected.orEmpty(),
+        restoreSelectionOnDismiss = true,
+        label = LocalizationManager.t(labelKey),
+        onSelect = { onSelect(it.takeIf(String::isNotEmpty)) },
+        itemLabel = { if (it.isEmpty()) all else display(it) },
+        modifier = modifier,
+        maxSuggestions = choices.size
+    )
 }
 
 @Composable
