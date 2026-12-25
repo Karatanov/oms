@@ -107,6 +107,9 @@ private object InspectionReportsScreenCache {
 /** Called only after a report-changing workflow succeeds. */
 fun invalidateInspectionReportsScreenCache() = InspectionReportsScreenCache.invalidate()
 
+private fun ReportRow.subprojectFilterKey(): String? =
+    subprojectName?.takeIf(String::isNotBlank) ?: subprojectNameEn?.takeIf(String::isNotBlank)
+
 private fun ReportRow.localizedSubprojectName(): String? =
     if (LocalizationManager.currentLanguage == Language.EN) subprojectNameEn?.takeIf(String::isNotBlank) ?: subprojectName
     else subprojectName
@@ -211,6 +214,15 @@ fun ReportsScreen(
         } finally { loading = false }
     }
     val language = LocalizationManager.currentLanguage
+    val subprojectLabels = remember(reports, language) {
+        buildMap<String, String> {
+            reports.forEach { row ->
+                row.subprojectFilterKey()?.let { key ->
+                    put(key, row.localizedSubprojectName()?.takeIf(String::isNotBlank) ?: key)
+                }
+            }
+        }
+    }
     LaunchedEffect(reloadKey) {
         try {
             analytics = OmsApiClient.inspectionAnalytics()
@@ -225,7 +237,7 @@ fun ReportsScreen(
                 it.matchesSearch(terms) &&
                 inspectionMatchesPeriod(it.report.inspectionDate, inspectionYear, inspectionMonth) &&
                 (status == null || it.report.status == status) &&
-                (subprojectFilter == null || it.localizedSubprojectName() == subprojectFilter) &&
+                (subprojectFilter == null || it.subprojectFilterKey() == subprojectFilter) &&
                 (subprojectCodeFilter == null || it.subprojectCode == subprojectCodeFilter) &&
                 (subprojectPartCodeFilter == null || it.subprojectPartCode == subprojectPartCodeFilter) &&
                 (authorFilter == null || it.report.authorUsername == authorFilter)
@@ -353,6 +365,7 @@ fun ReportsScreen(
                 }
                 if (filtersExpanded) {
                     ReportFilters(
+                        subprojectLabels = subprojectLabels,
                         years = inspectionYears,
                         year = inspectionYear,
                         onYearChange = { inspectionYear = it; inspectionMonth = null },
@@ -372,7 +385,7 @@ fun ReportsScreen(
                 if (activeFilterCount > 0) {
                     @OptIn(ExperimentalLayoutApi::class)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        subprojectFilter?.let { ReportFilterChip(LocalizationManager.t("subproject"), it) { subprojectFilter = null; subprojectPartCodeFilter = null } }
+                        subprojectFilter?.let { ReportFilterChip(LocalizationManager.t("subproject"), subprojectLabels[it] ?: it) { subprojectFilter = null; subprojectPartCodeFilter = null } }
                         subprojectCodeFilter?.let { ReportFilterChip(LocalizationManager.t("subproject_code"), it) { subprojectCodeFilter = null } }
                         subprojectPartCodeFilter?.let { ReportFilterChip(LocalizationManager.t("subproject_part_code_label"), it) { subprojectPartCodeFilter = null } }
                         status?.let { ReportFilterChip(LocalizationManager.t("status"), LocalizationManager.t("${it}_status")) { status = null } }
@@ -1494,6 +1507,7 @@ private fun ReportMobileCard(row: ReportRow, onPreview: () -> Unit, actions: @Co
 
 @Composable
 private fun ReportFilters(
+    subprojectLabels: Map<String, String>,
     years: List<String>,
     year: String?,
     onYearChange: (String?) -> Unit,
@@ -1509,15 +1523,12 @@ private fun ReportFilters(
     authorFilter: String?,
     onAuthorFilterChange: (String?) -> Unit
 ) {
-    val subprojects = reports
-        .asSequence()
-        .mapNotNull { it.localizedSubprojectName() }
-        .distinct()
-        .sorted()
-        .toList()
+    val subprojects = remember(subprojectLabels) {
+        subprojectLabels.keys.sortedBy { subprojectLabels.getValue(it).lowercase() }
+    }
     val partCodes = reports
         .asSequence()
-        .filter { subprojectFilter == null || it.localizedSubprojectName() == subprojectFilter }
+        .filter { subprojectFilter == null || it.subprojectFilterKey() == subprojectFilter }
         .mapNotNull { it.subprojectPartCode }
         .distinct()
         .sorted()
@@ -1540,7 +1551,7 @@ private fun ReportFilters(
                     modifier = Modifier.width(fieldWidth)
                 )
             }
-            FilterDropdown(LocalizationManager.t("subproject"), subprojects, subprojectFilter, onSubprojectFilterChange, Modifier.width(fieldWidth)) { it }
+            FilterDropdown(LocalizationManager.t("subproject"), subprojects, subprojectFilter, onSubprojectFilterChange, Modifier.width(fieldWidth)) { subprojectLabels[it] ?: it }
             FilterDropdown(LocalizationManager.t("subproject_code"), subprojectCodes, subprojectCodeFilter, onSubprojectCodeFilterChange, Modifier.width(fieldWidth)) { it }
             FilterDropdown(LocalizationManager.t("subproject_part_code_label"), partCodes, subprojectPartCodeFilter, onSubprojectPartCodeFilterChange, Modifier.width(fieldWidth)) { it }
             FilterDropdown(LocalizationManager.t("status"), statuses, statusFilter, onStatusFilterChange, Modifier.width(fieldWidth)) { LocalizationManager.t("${it}_status") }
