@@ -85,8 +85,11 @@ fun OmsDateField(
         value = displayValue,
         onValueChange = { rawValue ->
             val sanitized = rawValue.trim().replace('/', '.').filter { it.isDigit() || it == '.' || it == '-' }.take(10)
-            displayValue = sanitized
-            onValueChange(sanitized.toIsoDateOrNull() ?: sanitized)
+            val entered = if (sanitized.length == 8 && sanitized.all { it in '0'..'9' }) {
+                "${sanitized.take(2)}.${sanitized.substring(2, 4)}.${sanitized.takeLast(4)}"
+            } else sanitized
+            displayValue = entered
+            onValueChange(entered.toIsoDateOrNull() ?: entered)
         },
         label = { Text(if (required) "$label *" else label) },
         placeholder = { Text(LocalizationManager.t("date_format_hint")) },
