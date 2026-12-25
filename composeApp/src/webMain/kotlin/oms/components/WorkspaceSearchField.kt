@@ -57,19 +57,19 @@ fun WorkspaceSearchField(value: String, onValueChange: (String) -> Unit, label: 
                     } else false
                 },
             decorationBox = { input ->
-                Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                Row(Modifier.heightIn(min = 40.dp).padding(start = 8.dp, end = if (value.isEmpty()) 8.dp else 0.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Search, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Box(Modifier.weight(1f)) {
+                    Box(Modifier.weight(1f).padding(vertical = 4.dp), contentAlignment = Alignment.CenterStart) {
                         if (value.isEmpty()) Text(label, style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         input()
                     }
                     if (value.isNotEmpty()) OmsTooltipBox(tooltip = { Text(LocalizationManager.t("clear_search")) }) {
-                        IconButton(onClick = clearSearch, modifier = Modifier.size(28.dp).buttonHandCursor()) {
-                            Icon(Icons.Default.Close, LocalizationManager.t("clear_search"), Modifier.size(16.dp))
+                        IconButton(onClick = clearSearch, modifier = Modifier.size(40.dp).buttonHandCursor()) {
+                            Icon(Icons.Default.Close, LocalizationManager.t("clear_search"), Modifier.size(18.dp))
                         }
-                    } else Spacer(Modifier.size(28.dp))
+                    }
                 }
             }
         )
