@@ -259,6 +259,20 @@ fun ReportsScreen(
             }.let { if (ascending) it else it.reversed() }
         ).toList()
     }
+    fun selectReportProject(id: String?, code: String?, preferCode: Boolean) {
+        val compatible = id == null || code == null ||
+            reports.any { it.subprojectFilterKey() == id && it.subprojectCode == code }
+        val nextId = id.takeIf { compatible || !preferCode }
+        val nextCode = code.takeIf { compatible || preferCode }
+        subprojectFilter = nextId
+        subprojectCodeFilter = nextCode
+        val part = subprojectPartCodeFilter ?: return
+        if (reports.none { row ->
+                row.subprojectPartCode == part &&
+                    (nextId == null || row.subprojectFilterKey() == nextId) &&
+                    (nextCode == null || row.subprojectCode == nextCode)
+            }) subprojectPartCodeFilter = null
+    }
     val activeFilterCount = listOf(status, subprojectFilter, subprojectCodeFilter, subprojectPartCodeFilter, authorFilter, inspectionYear, inspectionMonth).count { it != null }
     val hasSearchOrFilters = search.isNotEmpty() || activeFilterCount > 0
     fun resetFilters() {
@@ -376,9 +390,9 @@ fun ReportsScreen(
                         onYearChange = { inspectionYear = it; inspectionMonth = null },
                         reports = reports,
                         subprojectFilter = subprojectFilter,
-                        onSubprojectFilterChange = { subprojectFilter = it; subprojectPartCodeFilter = null },
+                        onSubprojectFilterChange = { selectReportProject(it, subprojectCodeFilter, preferCode = false) },
                         subprojectCodeFilter = subprojectCodeFilter,
-                        onSubprojectCodeFilterChange = { subprojectCodeFilter = it },
+                        onSubprojectCodeFilterChange = { selectReportProject(subprojectFilter, it, preferCode = true) },
                         subprojectPartCodeFilter = subprojectPartCodeFilter,
                         onSubprojectPartCodeFilterChange = { subprojectPartCodeFilter = it },
                         statusFilter = status,
@@ -390,7 +404,7 @@ fun ReportsScreen(
                 if (activeFilterCount > 0) {
                     @OptIn(ExperimentalLayoutApi::class)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        subprojectFilter?.let { ReportFilterChip(LocalizationManager.t("subproject"), subprojectLabels[it] ?: LocalizationManager.t("subproject")) { subprojectFilter = null; subprojectPartCodeFilter = null } }
+                        subprojectFilter?.let { ReportFilterChip(LocalizationManager.t("subproject"), subprojectLabels[it] ?: LocalizationManager.t("subproject")) { subprojectFilter = null } }
                         subprojectCodeFilter?.let { ReportFilterChip(LocalizationManager.t("subproject_code"), it) { subprojectCodeFilter = null } }
                         subprojectPartCodeFilter?.let { ReportFilterChip(LocalizationManager.t("subproject_part_code_label"), it) { subprojectPartCodeFilter = null } }
                         status?.let { ReportFilterChip(LocalizationManager.t("status"), LocalizationManager.t("${it}_status")) { status = null } }
@@ -1535,6 +1549,7 @@ private fun ReportFilters(
     val partCodes = reports
         .asSequence()
         .filter { subprojectFilter == null || it.subprojectFilterKey() == subprojectFilter }
+        .filter { subprojectCodeFilter == null || it.subprojectCode == subprojectCodeFilter }
         .mapNotNull { it.subprojectPartCode }
         .distinct()
         .sorted()
