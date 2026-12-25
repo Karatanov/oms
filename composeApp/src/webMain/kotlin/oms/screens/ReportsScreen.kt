@@ -427,6 +427,36 @@ fun ReportsScreen(
             }
         )
         Spacer(Modifier.fillMaxWidth().height(1.dp).onGloballyPositioned { reportListTopInRoot = it.positionInRoot().y })
+        var pageSize by oms.components.rememberTablePageSize("reports")
+        var page by remember(search, status, subprojectFilter, subprojectCodeFilter, subprojectPartCodeFilter,
+            authorFilter, inspectionYear, inspectionMonth, sort, ascending, language, pageSize) { mutableStateOf(0) }
+        val pageCount = if (visible.isEmpty()) 1 else (visible.size - 1) / pageSize + 1
+        val currentPage = page.coerceIn(0, pageCount - 1)
+        val pageRows = visible.drop(currentPage * pageSize).take(pageSize)
+        @Composable
+        fun ReportPagination(footer: Boolean) {
+            fun returnToList() {
+                if (footer) scope.launch {
+                    val target = (contentScrollState.value + reportListTopInRoot - reportListPadding).toInt()
+                    contentScrollState.animateScrollTo(target.coerceIn(0, contentScrollState.maxValue))
+                }
+            }
+            oms.components.AdaptivePagination(sizeControls = {
+                oms.components.PageSizePicker(pageSize, {
+                    if (it != pageSize) {
+                        pageSize = it
+                        returnToList()
+                    }
+                })
+            }, navigation = {
+                oms.components.PageNavigation(currentPage, pageCount,
+                    oms.components.pageSummary(currentPage, pageCount, pageSize, visible.size)) {
+                    page = it
+                    returnToList()
+                }
+            })
+        }
+        if (visible.size > 20) ReportPagination(footer = false)
         if (mobileLayout) {
             if (visible.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp),
@@ -436,7 +466,7 @@ fun ReportsScreen(
                     oms.components.MobileSortDirectionButton(ascending) { ascending = !ascending }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    visible.forEach { row ->
+                    pageRows.forEach { row ->
                         ReportMobileCard(row, onPreview = { onPreviewInspection(row.report.uuid) }) {
                             ReportActions(row, compact = true)
                         }
@@ -456,7 +486,7 @@ fun ReportsScreen(
                         HorizontalDivider()
                     }
                 ) {
-                    visible.forEach { row ->
+                    pageRows.forEach { row ->
                         Row(Modifier.width(1_115.dp).padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Column(Modifier.width(105.dp).padding(end = 6.dp),
                                 verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -479,6 +509,7 @@ fun ReportsScreen(
                 }
             }
         }
+        if (pageCount > 1) ReportPagination(footer = true)
         }
         errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
