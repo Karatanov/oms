@@ -1508,7 +1508,10 @@ private fun PaymentMonitoringCard(
                     totalCount = scopedItems.size
                 )
                 if (rows.isEmpty()) {
-                    Text(LocalizationManager.t("no_chart_data"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        LocalizationManager.t(if (scopedItems.isNotEmpty() && normalizedQuery.isNotBlank()) "payment_code_no_match" else "payment_monitoring_empty_scope"),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 } else {
                     oms.components.ScrollableTable(
                         modifier = Modifier.fillMaxWidth(),
@@ -1585,7 +1588,8 @@ private fun PaymentMonitoringCodeSearch(
         )
         Text(
             LocalizationManager.t("payment_monitoring_filtered_count")
-                .replace("{shown}", filteredCount.toString()).replace("{total}", totalCount.toString()),
+                .replace("{shown}", oms.components.formatGroupedNumber(filteredCount.toLong()))
+                .replace("{total}", oms.components.formatGroupedNumber(totalCount.toLong())),
             style = MaterialTheme.typography.bodySmall
         )
     }
@@ -1687,7 +1691,10 @@ private fun PaymentMonitoringTransactionTable(
         style = MaterialTheme.typography.titleSmall
     )
     if (rows.isEmpty()) {
-        Text(LocalizationManager.t("no_chart_data"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            LocalizationManager.t(if (scopedTransactions.isNotEmpty() && normalizedQuery.isNotBlank()) "payment_code_no_match" else "no_payments"),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         return
     }
     var pageSize by rememberTablePageSize("financial.transactions")
