@@ -60,7 +60,8 @@ class ProjectPdfExportService {
             row(writer.label("planned_end_date"), project.plannedEndDate ?: project.projectedCompletionTime); row(writer.label("implementation_duration"), writer.months(project.contractDurationDays, monitoring?.registryValues?.get("contractDuration")))
         }
         writer.section(writer.label("section_finance"), Icon.FINANCE) {
-            row(writer.label("budget"), money(project.budgetPlanned, project.currency)); row(writer.label("subproject_cost_eib_financing"), project.amounts["eib_financing"]?.let { money(it.amount, it.currency) })
+            row(writer.label("budget"), money(project.budgetPlanned, project.currency))
+            if (oms.urp3.config.Deployment.legacy) row(writer.label("subproject_cost_eib_financing"), project.amounts["eib_financing"]?.let { money(it.amount, it.currency) })
             row(writer.label("subproject_cost_local_financing"), project.amounts["local_financing"]?.let { money(it.amount, it.currency) }); row(writer.label("subproject_contract_amount"), project.subprojectContractAmount?.let { money(it, project.currency) })
             row(writer.label("technical_supervision_contract_amount"), project.technicalSupervisionAmount?.let { money(it, project.currency) }); row(writer.label("engineer_consultant_contract_amount"), project.engineerConsultantContractAmount?.let { money(it, project.currency) })
             if (execution.baseUah > 0.0) {

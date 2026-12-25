@@ -103,7 +103,7 @@ private fun List<Project>.toLeafletJson(allProjects: List<Project>): String {
                   "beneficiaryLabel": "${LocalizationManager.t("beneficiary").escapeJson()}",
                   "projectCost": "${project.mapProjectCost().escapeJson()}",
                   "projectCostLabel": "${LocalizationManager.t("map_project_cost").escapeJson()}",
-                  "financingAmount": "${project.mapFinancingAmount().escapeJson()}",
+                  "financingAmount": "${if (oms.data.WorkspaceBrand.legacySources) project.mapFinancingAmount().escapeJson() else ""}",
                   "financingAmountLabel": "${LocalizationManager.t("map_financing_amount").escapeJson()}",
                   "financingDisbursed": "${project.mapFinancingDisbursed().escapeJson()}",
                   "financingDisbursedLabel": "${LocalizationManager.t("map_financing_disbursed").escapeJson()}",

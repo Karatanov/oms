@@ -16,7 +16,7 @@ import java.time.format.DateTimeFormatter
  * wrapping, repeated headers and page numbers stay consistent across OMS.
  */
 class LandscapeTablePdfExportService {
-    data class Column(val label: String, val relativeWidth: Float)
+    data class Column(val label: String, val relativeWidth: Float, val legacyOnly: Boolean = false)
 
     data class Request(
         val title: String,
@@ -37,16 +37,19 @@ class LandscapeTablePdfExportService {
         }
         val font = fontBytes.use { PDType0Font.load(document, it, true) }
         val tables = listOf(request) + followingTables
-        Writer(document, font, if (oms.urp3.config.Deployment.legacy) tables else tables.map { it.withoutTranche() }).write()
+        Writer(document, font, if (oms.urp3.config.Deployment.legacy) tables else tables.map { it.standaloneColumns() }).write()
         ByteArrayOutputStream().use { output -> document.save(output); output.toByteArray() }
     }
 
-    private fun Request.withoutTranche(): Request {
-        val index = columns.indexOfFirst { it.label == "Tranche" || it.label == "Транш" }
-        if (index < 0) return this
+    private fun Request.standaloneColumns(): Request {
+        val visible = columns.indices.filter { index ->
+            val column = columns[index]
+            !column.legacyOnly && column.label != "Tranche" && column.label != "Транш"
+        }
+        if (visible.size == columns.size) return this
         return copy(
-            columns = columns.filterIndexed { i, _ -> i != index },
-            rows = rows.map { row -> row.filterIndexed { i, _ -> i != index } }
+            columns = visible.map(columns::get),
+            rows = rows.map { row -> visible.map { row.getOrElse(it) { "—" } } }
         )
     }
 

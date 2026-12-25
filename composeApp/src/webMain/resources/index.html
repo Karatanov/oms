@@ -1794,7 +1794,9 @@
                 open.type = "button";
                 open.textContent = omsText("details");
                 open.onclick = () => urp3OnProjectClick && urp3OnProjectClick(project.id);
-                popupHtml.append(name, subprojectCode, region, beneficiary, projectCost, financingAmount, financingDisbursed, status, open);
+                popupHtml.append(name, subprojectCode, region, beneficiary, projectCost);
+                if (project.financingAmount) popupHtml.append(financingAmount);
+                popupHtml.append(financingDisbursed, status, open);
                 if (project.locationWarning) {
                     const warning = document.createElement("p");
                     warning.className = "oms-map-location-warning";

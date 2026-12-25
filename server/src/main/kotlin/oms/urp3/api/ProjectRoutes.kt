@@ -574,7 +574,14 @@ fun Route.projectRoutes() {
                         }
                     }
                 if (!oms.urp3.config.Deployment.legacy) {
-                    subprojectsSheet.shiftColumns(3, subprojectHeaders.lastIndex, -1)
+                    var lastColumn = subprojectHeaders.lastIndex
+                    for (index in subprojectHeaders.indices.reversed()) {
+                        val header = subprojectHeaders[index]
+                        if (header == "tranche" || header.endsWith("_eib_financing_uah")) {
+                            subprojectsSheet.shiftColumns(index + 1, lastColumn, -1)
+                            lastColumn--
+                        }
+                    }
                 }
                 subprojectsSheet.createFreezePane(0, 1)
                 subprojectHeaders.indices.forEach(subprojectsSheet::autoSizeColumn)

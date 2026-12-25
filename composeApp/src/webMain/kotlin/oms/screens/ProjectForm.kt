@@ -99,7 +99,7 @@ internal fun ProjectForm(
             ProjectFieldValidation(state, "budget") {
             ProjectMoneyField(L.t("total_project_cost"), state.money.getValue("budget"), state.currentRate) { state.money = state.money + ("budget" to it) }
             }
-            ProjectFieldValidation(state, "eib_financing") {
+            if (oms.data.WorkspaceBrand.legacySources) ProjectFieldValidation(state, "eib_financing") {
             ProjectMoneyField(L.t("subproject_cost_eib_financing"), state.money.getValue("eib_financing"), state.currentRate) { state.money = state.money + ("eib_financing" to it) }
             }
             ProjectFieldValidation(state, "local_financing") {

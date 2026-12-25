@@ -148,7 +148,9 @@ class PaymentMonitoringPdfExportService(
                     "code" to 64f, "total" to 83f, "eib" to 83f, "local" to 83f,
                     "progress" to 88f, "paid" to 78f, "remaining" to 80f,
                     "planned" to 60f, "factual" to 60f, "compliance" to 90f
-                ).map { LandscapeTablePdfExportService.Column(labels[it.first], it.second) },
+                ).map { (key, width) ->
+                    LandscapeTablePdfExportService.Column(labels[key], width, legacyOnly = key in setOf("eib", "planned", "factual", "compliance"))
+                },
                 rows = items.map(::values),
                 filterSummary = codeSummary
             ), followingTables = listOf(payments)

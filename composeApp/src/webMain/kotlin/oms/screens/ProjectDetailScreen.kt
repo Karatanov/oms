@@ -556,10 +556,12 @@ private fun ProjectGeneralInfoTab(details: oms.data.ApiProjectDetails?) {
                 LocalizationManager.t("municipality") to (if (LocalizationManager.currentLanguage == Language.EN) details.monitoringDetails?.municipalityNameEn ?: details.monitoringDetails?.municipalityNameUk else details.monitoringDetails?.municipalityNameUk).orEmpty().ifBlank { "—" },
                 LocalizationManager.t("coordinates") to "${data.latitude}, ${data.longitude}"
             )
-            val finance = listOf(
+            val finance = listOfNotNull(
                 LocalizationManager.t("currency") to data.currency,
                 LocalizationManager.t("budget") to data.budgetPlanned.toMoney(),
-                LocalizationManager.t("subproject_cost_eib_financing") to (data.amounts["eib_financing"]?.toMoney() ?: "—"),
+                if (oms.data.WorkspaceBrand.legacySources) {
+                    LocalizationManager.t("subproject_cost_eib_financing") to (data.amounts["eib_financing"]?.toMoney() ?: "—")
+                } else null,
                 LocalizationManager.t("subproject_cost_local_financing") to (data.amounts["local_financing"]?.toMoney() ?: "—"),
                 LocalizationManager.t("subproject_contract_amount") to (data.subprojectContractAmount?.toMoney() ?: "—"),
                 LocalizationManager.t("technical_supervision_contract_amount") to (data.technicalSupervisionAmount?.toMoney() ?: "—"),

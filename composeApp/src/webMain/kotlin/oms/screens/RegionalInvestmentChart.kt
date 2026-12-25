@@ -34,9 +34,12 @@ internal fun RegionalInvestmentChart(items: List<RegionalInvestment>, loading: B
     val scope = rememberCoroutineScope()
     val orderedItems = items.sortedBy { regionSortKey(it.region) }
     LaunchedEffect(orderedItems.map { it.region }) { scroll.scrollTo(0) }
-    val colors = listOf(InvestmentColors.Total, InvestmentColors.Eib, InvestmentColors.Local)
-    val labels = listOf("payment_monitoring_total_cost", "payment_monitoring_eib_cost", "payment_monitoring_local_cost").map(LocalizationManager::t)
-    val values = items.flatMap { listOfNotNull(it.total, it.eib, it.local) }
+    val showExternalShare = oms.data.WorkspaceBrand.legacySources
+    fun <T> series(total: T, external: T, local: T) =
+        if (showExternalShare) listOf(total, external, local) else listOf(total, local)
+    val colors = series(InvestmentColors.Total, InvestmentColors.Eib, InvestmentColors.Local)
+    val labels = series("payment_monitoring_total_cost", "payment_monitoring_eib_cost", "payment_monitoring_local_cost").map(LocalizationManager::t)
+    val values = items.flatMap { series(it.total, it.eib, it.local).filterNotNull() }
     val maximum = values.maxOrNull()?.coerceAtLeast(0) ?: 0L
     val minimum = values.minOrNull()?.coerceAtMost(0) ?: 0L
     val span = (maximum.toDouble() - minimum).coerceAtLeast(1.0)
@@ -92,9 +95,9 @@ internal fun RegionalInvestmentChart(items: List<RegionalInvestment>, loading: B
                                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     ExpandableTableText(region, Modifier.fillMaxWidth(),
                                         style = MaterialTheme.typography.labelSmall)
-                                    listOf(item.total, item.eib, item.local).forEachIndexed { index, amount ->
+                                    series(item.total, item.eib, item.local).forEachIndexed { index, amount ->
                                         val hint = "$region\n${labels[index]}: ${money(amount)}" +
-                                            if (!item.reconciled && item.total != null && item.eib != null && item.local != null)
+                                            if (showExternalShare && !item.reconciled && item.total != null && item.eib != null && item.local != null)
                                                 "\n${LocalizationManager.t("investment_source_difference")}" else ""
                                         OmsTooltipBox(tooltip = { Text(hint) }, openOnPress = true) {
                                             Row(Modifier.fillMaxWidth().chartItemHighlight()

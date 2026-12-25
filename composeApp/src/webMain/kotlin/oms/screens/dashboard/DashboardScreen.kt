@@ -177,7 +177,7 @@ fun DashboardScreen(
                             loading = false, failed = false, onRetry = { reload++ }) }
                     )
                 }
-                item {
+                if (oms.data.WorkspaceBrand.legacySources) item {
                     AdaptiveChartRow(
                         first = { SubprojectCompletionChart(dashboard?.subprojectProgress.orEmpty(), chartOrientation) },
                         second = {
@@ -188,6 +188,9 @@ fun DashboardScreen(
                             )
                         }
                     )
+                }
+                else item {
+                    SubprojectCompletionChart(dashboard?.subprojectProgress.orEmpty(), chartOrientation)
                 }
                 item {
                     AdaptiveChartRow(

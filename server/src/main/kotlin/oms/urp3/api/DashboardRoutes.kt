@@ -33,7 +33,8 @@ fun Route.dashboardRoutes() {
         val bytes = withContext(Dispatchers.IO) {
             val data = AppContainer.dashboardService.getOverview(null, tranche)
             val summary = data.nationalSummary
-            val sections = listOf(
+            val legacy = oms.urp3.config.Deployment.legacy
+            val sections = listOfNotNull(
                 oms.urp3.service.DashboardPdfExportService.Section(label("Головна панель", "Dashboard"), listOf(label("Показник", "Indicator"), label("Значення", "Value")), listOf(
                     listOf(label("Субпроєкти", "Subprojects"), summary.subprojectsCount.toString()),
                     listOf(label("Області", "Oblasts"), summary.regionsCount.toString()),
@@ -45,14 +46,14 @@ fun Route.dashboardRoutes() {
                     listOf(label("Накопичено сплачено за послуги, грн", "Cumulative service payments, UAH"), amount(summary.servicesPaidUahCents))
                 )),
                 oms.urp3.service.DashboardPdfExportService.Section(label("Структура фінансування за областями", "Financing structure by oblast"),
-                    listOf(label("Область", "Oblast"), label("Загальна вартість, грн", "Total cost, UAH"), label("Без місцевого співфінансування, грн", "Excluding local co-financing, UAH"), label("Місцеве співфінансування, грн", "Local co-financing, UAH")),
-                    data.regionalInvestment.map { row -> listOf(if (en) oms.urp3.ukraineRegionNames.firstOrNull { it.ukrainianName == row.region }?.englishName ?: row.region else row.region,
-                        amount(row.total), amount(row.eib), amount(row.local)) }),
+                    listOfNotNull(label("Область", "Oblast"), label("Загальна вартість, грн", "Total cost, UAH"), if (legacy) label("Без місцевого співфінансування, грн", "Excluding local co-financing, UAH") else null, label("Місцеве співфінансування, грн", "Local co-financing, UAH")),
+                    data.regionalInvestment.map { row -> listOfNotNull(if (en) oms.urp3.ukraineRegionNames.firstOrNull { it.ukrainianName == row.region }?.englishName ?: row.region else row.region,
+                        amount(row.total), if (legacy) amount(row.eib) else null, amount(row.local)) }),
                 oms.urp3.service.DashboardPdfExportService.Section(label("Виконання субпроєктів", "Subproject completion"), listOf(label("Код субпроєкту", "Subproject code"), "%"),
                     data.subprojectProgress.map { listOf(it.code, if (it.hasCompleteAmounts) it.completionPct.toString() else "—") }),
-                oms.urp3.service.DashboardPdfExportService.Section(label("Сплачені кошти за договорами (частка ЄІБ)", "Contract payments (EIB share)"),
+                if (legacy) oms.urp3.service.DashboardPdfExportService.Section(label("Сплачені кошти за договорами (частка ЄІБ)", "Contract payments (EIB share)"),
                     listOf(label("Код субпроєкту", "Subproject code"), label("Сплачено, грн", "Paid, UAH"), label("Вартість без місцевого співфінансування, грн", "Eligible cost, UAH"), "%"),
-                    data.subprojectPaymentProgress.map { listOf(it.code, it.paidAmountUah?.toString() ?: "—", it.eligibleContractValueUah?.toString() ?: "—", it.paymentPct?.toString() ?: "—") }),
+                    data.subprojectPaymentProgress.map { listOf(it.code, it.paidAmountUah?.toString() ?: "—", it.eligibleContractValueUah?.toString() ?: "—", it.paymentPct?.toString() ?: "—") }) else null,
                 oms.urp3.service.DashboardPdfExportService.Section(label("Статус закупівель", "Procurement status"), listOf(label("Статус", "Status"), label("Кількість", "Count")),
                     data.procurementStatusCounts.map { listOf(if (en) it.label.substringAfter('/').trim() else it.label.substringBefore('/').trim(), it.value.toString()) }),
                 oms.urp3.service.DashboardPdfExportService.Section(label("Щомісячні виплати", "Monthly payments"), listOf(label("Місяць", "Month"), "UAH", "EUR"),

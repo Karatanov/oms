@@ -64,7 +64,9 @@ class ProcurementTablePdfExportService(
             title = labels["title"] + " — $title",
             totalLabel = labels["total"], filtersLabel = labels["filters"], noRecordsLabel = labels["no_records"],
             exportDateLabel = labels["export_date"], pageLabel = { page, total -> labels.page(page, total) },
-            columns = columns.map { LandscapeTablePdfExportService.Column(labels[it.first], it.second) },
+            columns = columns.map { (key, width) ->
+                LandscapeTablePdfExportService.Column(labels[key], width, legacyOnly = key == "estimated_eib" || key == "actual_eib")
+            },
             rows = records, filterSummary = filterSummary
         )
     )
