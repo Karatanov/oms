@@ -95,19 +95,6 @@ fun FeedbackDialog(currentScreen: Screen, onDismiss: () -> Unit) {
     val returnFocus = remember { FocusRequester() }
     val closeFocus = remember { FocusRequester() }
     val submitFocus = remember { FocusRequester() }
-    LaunchedEffect(confirmDiscard, receipt, sending) {
-        val target = when {
-            confirmDiscard -> returnFocus
-            receipt != null -> closeFocus
-            sending -> null
-            submitted != null -> submitFocus
-            else -> descriptionFocus
-        }
-        if (target != null) {
-            withFrameNanos { }
-            target.requestFocus()
-        }
-    }
     val dismiss: () -> Unit = {
         when {
             sending -> Unit
@@ -128,11 +115,25 @@ fun FeedbackDialog(currentScreen: Screen, onDismiss: () -> Unit) {
                     }.semantics { testTag = "feedback-dialog" },
                 shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val compact = maxWidth < 400.dp
-                Column(Modifier.padding(if (compact) 16.dp else 24.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 16.dp)) {
+                val compact = maxWidth < 480.dp
+                LaunchedEffect(confirmDiscard, receipt, sending) {
+                    val target = when {
+                        confirmDiscard -> returnFocus
+                        receipt != null -> closeFocus
+                        sending -> null
+                        submitted != null -> submitFocus
+                        compact -> null
+                        else -> descriptionFocus
+                    }
+                    if (target != null) {
+                        withFrameNanos { }
+                        target.requestFocus()
+                    }
+                }
+                Column(Modifier.padding(if (compact) 16.dp else 24.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Icon(Icons.Outlined.Feedback, null, tint = MaterialTheme.colorScheme.primary)
-                        Text(t("feedback_title"), style = MaterialTheme.typography.headlineSmall)
+                        Text(t("feedback_title"), style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall)
                     }
                     if (confirmDiscard) {
                         Text(t("feedback_discard_prompt"), style = MaterialTheme.typography.bodyLarge)
@@ -204,16 +205,20 @@ fun FeedbackDialog(currentScreen: Screen, onDismiss: () -> Unit) {
                                     if (description.length == FeedbackOptions.maxDescriptionLength) {
                                         Text(t("feedback_text_limit"), color = MaterialTheme.colorScheme.error)
                                     }
-                                    Text(
-                                        "${description.length} / ${FeedbackOptions.maxDescriptionLength}",
-                                        modifier = Modifier.align(Alignment.End),
-                                        color = if (description.length >= FeedbackOptions.maxDescriptionLength * .9)
-                                            MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                                    FlowRow(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        if (date.isNotEmpty()) Text("${t("feedback_date")}: ${date.split('-').reversed().joinToString(".")}",
+                                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(
+                                            "${description.length} / ${FeedbackOptions.maxDescriptionLength}",
+                                            color = if (description.length >= FeedbackOptions.maxDescriptionLength * .9)
+                                                MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
                             })
-                        if (date.isNotEmpty()) Text("${t("feedback_date")}: ${date.split('-').reversed().joinToString(".")}",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                         error?.let { ContentState(t(it), error = true, onRetry = if (!configured && !loading) ({ attempt++ }) else null) }
                         FlowRow(
