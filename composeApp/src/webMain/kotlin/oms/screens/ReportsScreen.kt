@@ -84,7 +84,8 @@ private data class ReportRow(
     val subprojectNameEn: String?,
     val subprojectCode: String?,
     val subprojectPartCode: String?,
-    val report: ApiInspectionReport
+    val report: ApiInspectionReport,
+    val subprojectUuid: String? = null
 )
 
 /** Retains the registry while a user opens a full-page SIR for read-only view. */
@@ -108,7 +109,7 @@ private object InspectionReportsScreenCache {
 fun invalidateInspectionReportsScreenCache() = InspectionReportsScreenCache.invalidate()
 
 private fun ReportRow.subprojectFilterKey(): String? =
-    subprojectName?.takeIf(String::isNotBlank) ?: subprojectNameEn?.takeIf(String::isNotBlank)
+    subprojectUuid
 
 private fun ReportRow.localizedSubprojectName(): String? =
     if (LocalizationManager.currentLanguage == Language.EN) subprojectNameEn?.takeIf(String::isNotBlank) ?: subprojectName
@@ -204,7 +205,7 @@ fun ReportsScreen(
             val subprojectNameEn = ancestry.getOrNull(1)?.nameEn
             val subprojectCode = ancestry.getOrNull(1)?.siteNumber
             val subprojectPartCode = ancestry.getOrNull(2)?.siteNumber
-            ReportRow(attachedProject.id, projectName, subprojectName, subprojectNameEn, subprojectCode, subprojectPartCode, item.report)
+            ReportRow(attachedProject.id, projectName, subprojectName, subprojectNameEn, subprojectCode, subprojectPartCode, item.report, ancestry.getOrNull(1)?.id)
         }.sortedByDescending { it.report.inspectionDate }
         InspectionReportsScreenCache.reports = reports
         InspectionReportsScreenCache.analytics = analytics
@@ -218,7 +219,11 @@ fun ReportsScreen(
         buildMap<String, String> {
             reports.forEach { row ->
                 row.subprojectFilterKey()?.let { key ->
-                    put(key, row.localizedSubprojectName()?.takeIf(String::isNotBlank) ?: key)
+                    val name = row.localizedSubprojectName()?.takeIf(String::isNotBlank)
+                        ?: row.subprojectNameEn?.takeIf(String::isNotBlank)
+                    val code = row.subprojectCode?.takeIf(String::isNotBlank)
+                    val label = listOfNotNull(name, code).distinct().joinToString(" — ")
+                    if (label.isNotBlank()) put(key, label)
                 }
             }
         }
@@ -385,7 +390,7 @@ fun ReportsScreen(
                 if (activeFilterCount > 0) {
                     @OptIn(ExperimentalLayoutApi::class)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        subprojectFilter?.let { ReportFilterChip(LocalizationManager.t("subproject"), subprojectLabels[it] ?: it) { subprojectFilter = null; subprojectPartCodeFilter = null } }
+                        subprojectFilter?.let { ReportFilterChip(LocalizationManager.t("subproject"), subprojectLabels[it] ?: LocalizationManager.t("subproject")) { subprojectFilter = null; subprojectPartCodeFilter = null } }
                         subprojectCodeFilter?.let { ReportFilterChip(LocalizationManager.t("subproject_code"), it) { subprojectCodeFilter = null } }
                         subprojectPartCodeFilter?.let { ReportFilterChip(LocalizationManager.t("subproject_part_code_label"), it) { subprojectPartCodeFilter = null } }
                         status?.let { ReportFilterChip(LocalizationManager.t("status"), LocalizationManager.t("${it}_status")) { status = null } }
@@ -552,6 +557,7 @@ fun ReportsScreen(
                                     it.copy(
                                         projectUuid = targetProjectUuid,
                                         projectName = ancestry.firstOrNull()?.name ?: it.projectName,
+                                        subprojectUuid = ancestry.getOrNull(1)?.id,
                                         subprojectName = ancestry.getOrNull(1)?.name,
                                         subprojectNameEn = ancestry.getOrNull(1)?.nameEn,
                                         subprojectCode = ancestry.getOrNull(1)?.siteNumber,
@@ -1551,7 +1557,7 @@ private fun ReportFilters(
                     modifier = Modifier.width(fieldWidth)
                 )
             }
-            FilterDropdown(LocalizationManager.t("subproject"), subprojects, subprojectFilter, onSubprojectFilterChange, Modifier.width(fieldWidth)) { subprojectLabels[it] ?: it }
+            FilterDropdown(LocalizationManager.t("subproject"), subprojects, subprojectFilter, onSubprojectFilterChange, Modifier.width(fieldWidth)) { subprojectLabels[it] ?: LocalizationManager.t("subproject") }
             FilterDropdown(LocalizationManager.t("subproject_code"), subprojectCodes, subprojectCodeFilter, onSubprojectCodeFilterChange, Modifier.width(fieldWidth)) { it }
             FilterDropdown(LocalizationManager.t("subproject_part_code_label"), partCodes, subprojectPartCodeFilter, onSubprojectPartCodeFilterChange, Modifier.width(fieldWidth)) { it }
             FilterDropdown(LocalizationManager.t("status"), statuses, statusFilter, onStatusFilterChange, Modifier.width(fieldWidth)) { LocalizationManager.t("${it}_status") }
