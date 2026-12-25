@@ -110,7 +110,13 @@ fun invalidateInspectionReportsScreenCache() = InspectionReportsScreenCache.inva
 private fun ReportRow.localizedSubprojectName(): String? =
     if (LocalizationManager.currentLanguage == Language.EN) subprojectNameEn?.takeIf(String::isNotBlank) ?: subprojectName
     else subprojectName
-private fun ReportRow.title(): String = "${localizedSubprojectName() ?: projectName} ${report.inspectionDate.toOmsDate()}"
+private fun ReportRow.title(): String = listOfNotNull(
+    localizedSubprojectName()?.takeIf { it.isNotBlank() } ?: projectName,
+    report.inspectionDate.toOmsDate(),
+    report.inspectionCode.trim(),
+    report.summary?.trim()
+).filter(String::isNotBlank).distinctBy { it.lowercase() }.joinToString(" · ")
+
 private fun ReportRow.matchesSearch(terms: List<String>): Boolean {
     if (terms.isEmpty()) return true
     val fields = listOfNotNull(
@@ -452,7 +458,15 @@ fun ReportsScreen(
                 ) {
                     visible.forEach { row ->
                         Row(Modifier.width(1_115.dp).padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Text(row.report.inspectionDate.toOmsDate(), Modifier.width(105.dp))
+                            Column(Modifier.width(105.dp).padding(end = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(row.report.inspectionDate.toOmsDate())
+                                row.report.inspectionCode.takeIf { it.isNotBlank() }?.let { code ->
+                                    ExpandableTableText(code, Modifier.fillMaxWidth(), maxLines = 1,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary)
+                                }
+                            }
                             ReportIdentity(row, Modifier.width(220.dp).padding(end = 8.dp), mobile = false)
                             Text(row.subprojectCode ?: "—", Modifier.width(150.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(row.subprojectPartCode ?: "—", Modifier.width(160.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1404,7 +1418,7 @@ private fun ReportIdentity(row: ReportRow, modifier: Modifier, mobile: Boolean) 
     val project = row.localizedSubprojectName()?.takeIf { it.isNotBlank() } ?: row.projectName
     val summary = row.report.summary?.trim()?.takeUnless {
         it.isBlank() || it.equals(project.trim(), ignoreCase = true) ||
-            (mobile && it.equals(row.report.inspectionCode, ignoreCase = true))
+            it.equals(row.report.inspectionCode.trim(), ignoreCase = true)
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         ExpandableTableText(project.ifBlank { "—" }, Modifier.fillMaxWidth(), maxLines = 2,
