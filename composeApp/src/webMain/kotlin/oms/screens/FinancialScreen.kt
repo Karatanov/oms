@@ -1,4 +1,6 @@
 package oms.screens
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 
 import oms.components.rememberTablePageSize
 import oms.components.rememberTableSetting
@@ -1578,20 +1580,32 @@ private fun PaymentMonitoringCodeSearch(
     filteredCount: Int,
     totalCount: Int
 ) {
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-        oms.components.WorkspaceSearchField(
-            value = codeQuery,
-            onValueChange = onCodeQueryChange,
-            label = LocalizationManager.t("subproject_code"),
-            modifier = Modifier.widthIn(max = 240.dp).fillMaxWidth()
-        )
-        Text(
-            LocalizationManager.t("payment_monitoring_filtered_count")
-                .replace("{shown}", oms.components.formatGroupedNumber(filteredCount.toLong()))
-                .replace("{total}", oms.components.formatGroupedNumber(totalCount.toLong())),
-            style = MaterialTheme.typography.bodySmall
-        )
+    val shown = oms.components.formatGroupedNumber(filteredCount.toLong())
+    val total = oms.components.formatGroupedNumber(totalCount.toLong())
+    val description = LocalizationManager.t("payment_monitoring_filtered_count")
+        .replace("{shown}", shown).replace("{total}", total)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val compact = maxWidth < 480.dp
+        val fieldWidth = when {
+            maxWidth < 260.dp -> maxWidth
+            compact -> (maxWidth - 92.dp).coerceAtMost(240.dp)
+            else -> 240.dp
+        }
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            oms.components.WorkspaceSearchField(
+                value = codeQuery,
+                onValueChange = onCodeQueryChange,
+                label = LocalizationManager.t("subproject_code"),
+                modifier = Modifier.width(fieldWidth)
+            )
+            Text(
+                if (compact) "$shown / $total" else description,
+                modifier = Modifier.clearAndSetSemantics { contentDescription = description },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
