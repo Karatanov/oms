@@ -706,6 +706,10 @@ fun FinancialScreen(
                 context = paymentScope,
                 codeQuery = monitoringCodeQuery,
                 onCodeQueryChange = { monitoringCodeQuery = it },
+                onFindPayments = { code ->
+                    monitoringCodeQuery = code.trim()
+                    registerRequest++
+                },
                 resetRevision = filterResetRevision,
                 message = paymentMonitoringMessage,
                 messageIsError = paymentMonitoringMessageIsError
@@ -1446,6 +1450,7 @@ private fun PaymentMonitoringCard(
     projects: List<PaymentProjectContext>,
     context: PaymentMonitoringScope,
     codeQuery: String,
+    onFindPayments: (String) -> Unit,
     onCodeQueryChange: (String) -> Unit,
     resetRevision: Int,
     message: String?,
@@ -1541,7 +1546,9 @@ private fun PaymentMonitoringCard(
                                     )
                                     oms.components.MobileSortDirectionButton(ascending) { selectSort(sort) }
                                 }
-                                visibleRows.forEach { item -> MobileMonitoringItem(item, sort) }
+                                visibleRows.forEach { item ->
+                                    MobileMonitoringItem(item, sort, onFindPayments = onFindPayments)
+                                }
                                 MobileMonitoringItem(totals, sort, total = true)
                             }
                         } else {
@@ -1731,7 +1738,7 @@ private fun PaymentMonitoringTransactionTable(
     }
     val totals = remember(filteredRows) { paymentTransactionTotals(filteredRows) }
     LaunchedEffect(normalizedQuery, selectedMonth) { page = 0 }
-    if (transactions.isEmpty()) return
+    if (transactions.isEmpty() && normalizedQuery.isBlank()) return
     Text(
         title,
         style = MaterialTheme.typography.titleSmall
@@ -1887,7 +1894,8 @@ private fun PaymentMonitoringHeader(
 private fun MobileMonitoringItem(
     item: oms.data.ApiPaymentMonitoringItem,
     sort: PaymentMonitoringSort,
-    total: Boolean = false
+    total: Boolean = false,
+    onFindPayments: ((String) -> Unit)? = null
 ) {
     var expanded by remember(item.code, total) { mutableStateOf(false) }
     val title = if (total) LocalizationManager.t("table_total") else item.code
@@ -1930,6 +1938,16 @@ private fun MobileMonitoringItem(
                         textAlign = androidx.compose.ui.text.style.TextAlign.End,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = if (selected || total) FontWeight.Bold else FontWeight.Medium)
+                }
+            }
+            if (expanded && onFindPayments != null && item.code.isNotBlank()) {
+                oms.components.WorkspaceOutlinedButton(
+                    onClick = { onFindPayments(item.code) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(LocalizationManager.t("payment_register_title"))
+                    Spacer(Modifier.width(6.dp))
+                    Icon(Icons.Default.KeyboardArrowDown, null, Modifier.size(18.dp))
                 }
             }
         }
