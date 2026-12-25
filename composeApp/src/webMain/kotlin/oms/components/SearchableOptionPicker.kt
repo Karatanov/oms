@@ -52,7 +52,8 @@ fun <T> SearchableOptionPicker(
     enabled: Boolean = true,
     maxSuggestions: Int = 50,
     loadOptionsOnInput: (suspend () -> List<T>)? = null,
-    placeholder: String? = null
+    placeholder: String? = null,
+    restoreSelectionOnDismiss: Boolean = false
 ) {
     val host = LocalOptionOverlay.current
     val inputFocus = remember { FocusRequester() }
@@ -114,7 +115,13 @@ fun <T> SearchableOptionPicker(
                     host.dismiss(id)
                     onSelect(choice)
                 },
-                onDismiss = { host.dismiss(id) },
+                onDismiss = {
+                    if (restoreSelectionOnDismiss) {
+                        query = TextFieldValue(selectedLabel)
+                        moreMatches = false
+                    }
+                    host.dismiss(id)
+                },
                 focusOnOpen = false
             )
         }
@@ -220,6 +227,9 @@ fun <T> SearchableOptionPicker(
                         searchOptions(query.text)
                     }
                 } else {
+                    if (restoreSelectionOnDismiss && host.menu?.id !== id) {
+                        query = TextFieldValue(selectedLabel)
+                    }
                     searchVersion++
                     pendingLoad?.cancel()
                     loading = false

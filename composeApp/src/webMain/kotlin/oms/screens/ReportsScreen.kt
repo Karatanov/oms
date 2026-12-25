@@ -1574,9 +1574,9 @@ private fun ReportFilters(
             }
             SearchableOptionPicker(
                 options = remember(subprojects) { listOf("") + subprojects },
-                selected = subprojectFilter,
+                selected = subprojectFilter.orEmpty(),
+                restoreSelectionOnDismiss = true,
                 label = LocalizationManager.t("subproject"),
-                placeholder = LocalizationManager.t("all"),
                 onSelect = { onSubprojectFilterChange(it.takeIf(String::isNotEmpty)) },
                 itemLabel = { id ->
                     if (id.isEmpty()) LocalizationManager.t("all")
