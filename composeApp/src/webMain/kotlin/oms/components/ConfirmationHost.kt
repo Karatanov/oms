@@ -48,29 +48,39 @@ fun ConfirmationHost(content: @Composable () -> Unit) {
                             shape = MaterialTheme.shapes.extraLarge,
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                         ) {
-                            BoxWithConstraints(Modifier.fillMaxWidth().padding(20.dp)) {
-                                val narrow = maxWidth < 400.dp
+                            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                                val narrow = maxWidth < 440.dp
                                 val actionColor = if (request.archive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                                    Surface(
-                                        shape = MaterialTheme.shapes.medium,
-                                        color = if (request.archive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer
+                                Column(
+                                    Modifier.fillMaxWidth().padding(if (narrow) 14.dp else 20.dp),
+                                    verticalArrangement = Arrangement.spacedBy(if (narrow) 10.dp else 16.dp)
+                                ) {
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(
-                                            if (request.archive) Icons.Outlined.Archive else Icons.Outlined.Delete,
-                                            contentDescription = null,
-                                            tint = actionColor,
-                                            modifier = Modifier.padding(12.dp).size(24.dp)
+                                        Surface(
+                                            shape = MaterialTheme.shapes.medium,
+                                            color = if (request.archive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer
+                                        ) {
+                                            Icon(
+                                                if (request.archive) Icons.Outlined.Archive else Icons.Outlined.Delete,
+                                                contentDescription = null,
+                                                tint = actionColor,
+                                                modifier = Modifier.padding(8.dp).size(20.dp)
+                                            )
+                                        }
+                                        Text(
+                                            LocalizationManager.t(
+                                                if (request.archive) "archive"
+                                                else if (request.permanentlyDelete) "confirm_permanent_delete_title"
+                                                else "confirm_delete_title"
+                                            ),
+                                            modifier = Modifier.weight(1f),
+                                            style = if (narrow) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge
                                         )
                                     }
-                                    Text(
-                                        LocalizationManager.t(
-                                            if (request.archive) "archive"
-                                            else if (request.permanentlyDelete) "confirm_permanent_delete_title"
-                                            else "confirm_delete_title"
-                                        ),
-                                        style = MaterialTheme.typography.titleLarge
-                                    )
                                     if (request.archive && request.name.isNotBlank()) {
                                         Surface(
                                             modifier = Modifier.fillMaxWidth(),
@@ -86,7 +96,7 @@ fun ConfirmationHost(content: @Composable () -> Unit) {
                                             if (request.permanentlyDelete) "confirm_permanent_delete_message"
                                             else "confirm_delete_message"
                                         ).replace("{name}", request.name),
-                                        style = MaterialTheme.typography.bodyLarge
+                                        style = if (narrow) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge
                                     )
                                     request.details?.takeIf(String::isNotBlank)?.let {
                                         Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
