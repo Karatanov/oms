@@ -1572,7 +1572,19 @@ private fun ReportFilters(
                     modifier = Modifier.width(fieldWidth)
                 )
             }
-            FilterDropdown(LocalizationManager.t("subproject"), subprojects, subprojectFilter, onSubprojectFilterChange, Modifier.width(fieldWidth)) { subprojectLabels[it] ?: LocalizationManager.t("subproject") }
+            SearchableOptionPicker(
+                options = remember(subprojects) { listOf("") + subprojects },
+                selected = subprojectFilter,
+                label = LocalizationManager.t("subproject"),
+                placeholder = LocalizationManager.t("all"),
+                onSelect = { onSubprojectFilterChange(it.takeIf(String::isNotEmpty)) },
+                itemLabel = { id ->
+                    if (id.isEmpty()) LocalizationManager.t("all")
+                    else subprojectLabels[id] ?: LocalizationManager.t("subproject")
+                },
+                modifier = Modifier.width(fieldWidth),
+                maxSuggestions = subprojects.size + 1
+            )
             FilterDropdown(LocalizationManager.t("subproject_code"), subprojectCodes, subprojectCodeFilter, onSubprojectCodeFilterChange, Modifier.width(fieldWidth)) { it }
             FilterDropdown(LocalizationManager.t("subproject_part_code_label"), partCodes, subprojectPartCodeFilter, onSubprojectPartCodeFilterChange, Modifier.width(fieldWidth)) { it }
             FilterDropdown(LocalizationManager.t("status"), statuses, statusFilter, onStatusFilterChange, Modifier.width(fieldWidth)) { LocalizationManager.t("${it}_status") }
