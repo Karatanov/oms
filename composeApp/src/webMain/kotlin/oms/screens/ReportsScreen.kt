@@ -352,15 +352,10 @@ fun ReportsScreen(
                     if (hasSearchOrFilters) oms.components.WorkspaceTextButton(onClick = ::resetFilters) { Text(LocalizationManager.t("reset_filters")) }
                 }
                 if (filtersExpanded) {
-                    if (inspectionYears.isNotEmpty()) {
-                        val yearLabel = LocalizationManager.t("inspection_year_filter")
-                        InlineOptionPicker(
-                            options = inspectionYears, selected = inspectionYear, prompt = yearLabel,
-                            onSelect = { inspectionYear = it; inspectionMonth = null }, itemLabel = { "$yearLabel: $it" },
-                            clearLabel = LocalizationManager.t("all"), onClear = { inspectionYear = null; inspectionMonth = null }
-                        )
-                    }
                     ReportFilters(
+                        years = inspectionYears,
+                        year = inspectionYear,
+                        onYearChange = { inspectionYear = it; inspectionMonth = null },
                         reports = reports,
                         subprojectFilter = subprojectFilter,
                         onSubprojectFilterChange = { subprojectFilter = it; subprojectPartCodeFilter = null },
@@ -1499,6 +1494,9 @@ private fun ReportMobileCard(row: ReportRow, onPreview: () -> Unit, actions: @Co
 
 @Composable
 private fun ReportFilters(
+    years: List<String>,
+    year: String?,
+    onYearChange: (String?) -> Unit,
     reports: List<ReportRow>,
     subprojectFilter: String?,
     onSubprojectFilterChange: (String?) -> Unit,
@@ -1530,9 +1528,18 @@ private fun ReportFilters(
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columns = if (maxWidth >= 900.dp) 3 else if (maxWidth >= 540.dp) 2 else 1
-        val fieldWidth = (maxWidth - 12.dp * (columns - 1) - 1.dp) / columns
+        val gap = 8.dp
+        val fieldWidth = (maxWidth - gap * (columns - 1) - 1.dp) / columns
         @OptIn(ExperimentalLayoutApi::class)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (years.isNotEmpty()) {
+                InlineOptionPicker(
+                    options = years, selected = year, prompt = LocalizationManager.t("inspection_year_filter"),
+                    onSelect = { onYearChange(it) }, showSelectionContext = true,
+                    clearLabel = LocalizationManager.t("all"), onClear = { onYearChange(null) },
+                    modifier = Modifier.width(fieldWidth)
+                )
+            }
             FilterDropdown(LocalizationManager.t("subproject"), subprojects, subprojectFilter, onSubprojectFilterChange, Modifier.width(fieldWidth)) { it }
             FilterDropdown(LocalizationManager.t("subproject_code"), subprojectCodes, subprojectCodeFilter, onSubprojectCodeFilterChange, Modifier.width(fieldWidth)) { it }
             FilterDropdown(LocalizationManager.t("subproject_part_code_label"), partCodes, subprojectPartCodeFilter, onSubprojectPartCodeFilterChange, Modifier.width(fieldWidth)) { it }
