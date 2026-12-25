@@ -191,6 +191,21 @@ fun AdaptiveChartRow(first: @Composable () -> Unit, second: @Composable () -> Un
 }
 
 @Composable
+internal fun pageSummary(currentPage: Int, pageCount: Int, pageSize: Int, total: Int): String {
+    val count = formatGroupedNumber(total.toLong())
+    if (oms.layout.LocalMobileLayout.current) {
+        if (total == 0) return "0 / 0"
+        val offset = currentPage.toLong() * pageSize
+        val end = minOf(offset + pageSize, total.toLong())
+        return "${formatGroupedNumber(offset + 1)}–${formatGroupedNumber(end)} / $count"
+    }
+    return LocalizationManager.t("page_of")
+        .replace("{page}", if (total == 0) "0" else formatGroupedNumber(currentPage.toLong() + 1))
+        .replace("{pages}", if (total == 0) "0" else formatGroupedNumber(pageCount.toLong()))
+        .replace("{total}", count)
+}
+
+@Composable
 internal fun PageSizePicker(pageSize: Int, onPageSize: (Int) -> Unit, allowAll: Boolean = true) {
     InlineOptionPicker(
         options = if (allowAll) listOf(20, 50, 100, Int.MAX_VALUE) else listOf(20, 50, 100),

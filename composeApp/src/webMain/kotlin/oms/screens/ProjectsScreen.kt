@@ -794,10 +794,7 @@ private fun ProjectPagination(
         oms.components.PageNavigation(
             currentPage = currentPage,
             pageCount = pageCount,
-            summary = LocalizationManager.t("page_of")
-                .replace("{page}", (if (total == 0) 0 else currentPage + 1).toString())
-                .replace("{pages}", (if (total == 0) 0 else pageCount).toString())
-                .replace("{total}", total.toString()),
+            summary = oms.components.pageSummary(currentPage, pageCount, pageSize, total),
             onPage = onPage
         )
     })

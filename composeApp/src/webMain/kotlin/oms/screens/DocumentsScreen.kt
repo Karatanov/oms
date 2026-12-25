@@ -600,7 +600,7 @@ private fun DocumentPagination(
         oms.components.PageNavigation(
             currentPage = currentPage,
             pageCount = pageCount,
-            summary = if (total == 0) "0 / 0" else "${currentPage * pageSize + 1}–${minOf((currentPage + 1) * pageSize, total)} / $total",
+            summary = oms.components.pageSummary(currentPage, pageCount, pageSize, total),
             onPage = onPage
         )
     })
