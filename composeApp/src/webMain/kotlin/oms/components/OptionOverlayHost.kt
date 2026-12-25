@@ -89,9 +89,11 @@ fun OptionOverlayHost(content: @Composable () -> Unit) {
                 val bottom = with(density) { menu.anchor.bottom.toDp() }.coerceIn(margin, viewportBottom)
                 val below = (maxHeight - bottom - margin).coerceAtLeast(0.dp)
                 val above = (top - margin).coerceAtLeast(0.dp)
-                val desired = (rowHeight * menu.labels.size.coerceAtLeast(1) + 8.dp + if (menu.multiSelect) 44.dp else 0.dp).coerceAtMost(320.dp)
+                // Use single-line rows only to choose a side. Wrapped rows can use the remaining space.
+                val menuLimit = 320.dp
+                val desired = (rowHeight * menu.labels.size.coerceAtLeast(1) + 8.dp + if (menu.multiSelect) 44.dp else 0.dp).coerceAtMost(menuLimit)
                 val openBelow = below >= desired || below >= above
-                val height = desired.coerceAtMost(if (openBelow) below else above).coerceAtLeast(1.dp)
+                val height = menuLimit.coerceAtMost(if (openBelow) below else above).coerceAtLeast(1.dp)
                 val y = (if (openBelow) bottom else top - height)
                     .coerceIn(margin, (maxHeight - height - margin).coerceAtLeast(margin))
                 val requester = remember(menu.id) { FocusRequester() }
@@ -129,7 +131,8 @@ fun OptionOverlayHost(content: @Composable () -> Unit) {
                     interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                     indication = null, onClickLabel = LocalizationManager.t("close"), onClick = menu.onDismiss))
                 Surface(
-                    modifier = Modifier.offset(left, y).width(width).heightIn(max = height)
+                    modifier = Modifier.offset(left, y).width(width).height(height)
+                        .wrapContentHeight(if (openBelow) Alignment.Top else Alignment.Bottom)
                         .focusRequester(requester)
                         .onFocusChanged { menuFocused = it.hasFocus }
                         .onPreviewKeyEvent { event ->
