@@ -595,9 +595,7 @@ private fun DocumentPagination(
     onPage: (Int) -> Unit
 ) {
     oms.components.AdaptivePagination(sizeControls = {
-        Text(LocalizationManager.t("rows_per_page"), style = MaterialTheme.typography.bodySmall)
-        Spacer(Modifier.width(8.dp))
-        InlineOptionPicker(listOf(20, 50, 100), pageSize, LocalizationManager.t("rows_per_page"), onPageSize, modifier = Modifier.width(100.dp), fillWidth = false)
+        oms.components.PageSizePicker(pageSize, onPageSize, allowAll = false)
     }, navigation = {
         oms.components.PageNavigation(
             currentPage = currentPage,

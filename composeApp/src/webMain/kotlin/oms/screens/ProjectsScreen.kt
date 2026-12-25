@@ -789,10 +789,7 @@ private fun ProjectPagination(
     onPageSize: (Int) -> Unit, onPage: (Int) -> Unit
 ) {
     oms.components.AdaptivePagination(sizeControls = {
-        Text(LocalizationManager.t("rows_per_page"), style = MaterialTheme.typography.bodySmall)
-        Spacer(Modifier.width(8.dp))
-        InlineOptionPicker(listOf(20, 50, 100, Int.MAX_VALUE), pageSize, LocalizationManager.t("rows_per_page"), onPageSize,
-            itemLabel = { if (it == Int.MAX_VALUE) LocalizationManager.t("all") else it.toString() }, fillWidth = false)
+        oms.components.PageSizePicker(pageSize, onPageSize)
     }, navigation = {
         oms.components.PageNavigation(
             currentPage = currentPage,

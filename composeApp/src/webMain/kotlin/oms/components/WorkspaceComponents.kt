@@ -190,6 +190,20 @@ fun AdaptiveChartRow(first: @Composable () -> Unit, second: @Composable () -> Un
     }
 }
 
+@Composable
+internal fun PageSizePicker(pageSize: Int, onPageSize: (Int) -> Unit, allowAll: Boolean = true) {
+    InlineOptionPicker(
+        options = if (allowAll) listOf(20, 50, 100, Int.MAX_VALUE) else listOf(20, 50, 100),
+        selected = pageSize,
+        prompt = LocalizationManager.t("rows_per_page"),
+        onSelect = onPageSize,
+        itemLabel = { if (it == Int.MAX_VALUE) LocalizationManager.t("all") else it.toString() },
+        fillWidth = false,
+        showSelectionContext = true,
+        compact = !oms.layout.LocalMobileLayout.current
+    )
+}
+
 /** Keep page-size and previous/next controls together, wrapping between groups. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

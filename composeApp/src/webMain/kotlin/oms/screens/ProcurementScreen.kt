@@ -498,16 +498,7 @@ private fun ProcurementPagination(
     onPage: (Int) -> Unit
 ) {
     oms.components.AdaptivePagination(sizeControls = {
-        Text(LocalizationManager.t("rows_per_page"), style = MaterialTheme.typography.bodySmall)
-        Spacer(Modifier.width(8.dp))
-        InlineOptionPicker(
-            options = listOf(20, 50, 100, Int.MAX_VALUE),
-            selected = pageSize,
-            prompt = LocalizationManager.t("rows_per_page"),
-            onSelect = onPageSize,
-            itemLabel = { if (it == Int.MAX_VALUE) LocalizationManager.t("all") else it.toString() },
-            fillWidth = false
-        )
+        oms.components.PageSizePicker(pageSize, onPageSize)
     }, navigation = {
         oms.components.PageNavigation(
             currentPage = currentPage,
