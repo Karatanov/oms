@@ -229,7 +229,9 @@ fun <T> SearchableOptionPicker(
                     event.type == KeyEventType.KeyDown &&
                         (event.key == Key.DirectionDown || event.key == Key.DirectionUp) ->
                         host.focusSuggestions(id, fromEnd = event.key == Key.DirectionUp)
-                    event.type == KeyEventType.KeyDown && event.key == Key.Escape -> {
+                    event.type == KeyEventType.KeyDown && event.key == Key.Escape &&
+                        (host.menu?.id === id || query.text != selectedLabel || loading ||
+                            loadFailed || noMatches || emptyOptions || moreMatches) -> {
                         query = TextFieldValue(selectedLabel)
                         loadFailed = false
                         searchVersion++

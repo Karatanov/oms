@@ -190,7 +190,7 @@ fun OmsTooltipBox(
         .onKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown || !enabled) false
             else when {
-                event.key == Key.Escape -> {
+                event.key == Key.Escape && (pinned || host.entry?.id === id) -> {
                     dismiss()
                     true
                 }
