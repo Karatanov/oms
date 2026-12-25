@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import oms.charts.chartVerticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.focus.FocusRequester
@@ -41,7 +41,8 @@ fun WasmSafeOverlay(onDismiss: (() -> Unit)? = null, errorMessage: String? = nul
         modifier = Modifier.fillMaxSize()
             .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
             .focusRequester(requester)
-            .onPreviewKeyEvent { event ->
+            // Let focused pickers and search fields handle Escape before the dialog.
+            .onKeyEvent { event ->
                 if (event.type == KeyEventType.KeyDown && event.key == Key.Escape && onDismiss != null) {
                     onDismiss(); true
                 } else false
@@ -58,8 +59,8 @@ fun WasmSafeOverlay(onDismiss: (() -> Unit)? = null, errorMessage: String? = nul
             Modifier.align(if (maxHeight < 480.dp) Alignment.TopCenter else Alignment.Center)
                 .padding(if (maxWidth < 600.dp) 8.dp else 12.dp)
                 .widthIn(max = 960.dp).fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-            .semantics { paneTitle = LocalizationManager.t("edit_dialog") },
+                .chartVerticalScroll(rememberScrollState())
+                .semantics { paneTitle = LocalizationManager.t("edit_dialog") },
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.fillMaxWidth()) { content() }
             errorMessage?.let { message ->
