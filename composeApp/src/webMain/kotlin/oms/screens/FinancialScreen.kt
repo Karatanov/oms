@@ -1715,40 +1715,92 @@ private fun PaymentMonitoringTransactionTable(
     val pageCount = if (rows.isEmpty()) 1 else (rows.size - 1) / pageSize + 1
     val safePage = page.coerceIn(0, pageCount - 1)
     val visibleRows = rows.drop(safePage * pageSize).take(pageSize)
-    oms.components.ScrollableTable(
-        modifier = Modifier.fillMaxWidth(),
-        header = {
-            Row(Modifier.width(600.dp)) {
-                PaymentSourceHeader(LocalizationManager.t("date"), 110.dp, PaymentMonitoringTransactionSort.Date, sort, ascending, ::selectSort)
-                PaymentSourceHeader(LocalizationManager.t("subproject_code"), 160.dp, PaymentMonitoringTransactionSort.Code, sort, ascending, ::selectSort)
-                PaymentSourceHeader(LocalizationManager.t("tranche"), 90.dp, PaymentMonitoringTransactionSort.Tranche, sort, ascending, ::selectSort)
-                PaymentSourceHeader(LocalizationManager.currencyLabel("UAH"), 130.dp, PaymentMonitoringTransactionSort.Uah, sort, ascending, ::selectSort, true)
-                PaymentSourceHeader("EUR", 110.dp, PaymentMonitoringTransactionSort.Eur, sort, ascending, ::selectSort, true)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth < 600.dp) {
+            Column(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    InlineOptionPicker(
+                        options = PaymentMonitoringTransactionSort.entries.toList(),
+                        selected = sort,
+                        prompt = LocalizationManager.t("documents_sort"),
+                        onSelect = { if (it != sort) selectSort(it) },
+                        itemLabel = {
+                            when (it) {
+                                PaymentMonitoringTransactionSort.Date -> LocalizationManager.t("date")
+                                PaymentMonitoringTransactionSort.Code -> LocalizationManager.t("subproject_code")
+                                PaymentMonitoringTransactionSort.Tranche -> LocalizationManager.t("tranche")
+                                PaymentMonitoringTransactionSort.Uah -> LocalizationManager.currencyLabel("UAH")
+                                PaymentMonitoringTransactionSort.Eur -> "EUR"
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    oms.components.MobileSortDirectionButton(ascending) { selectSort(sort) }
+                }
+                visibleRows.forEach { row ->
+                    val tranche = row.batchId?.let { if (it == 8) "A" else "B" } ?: "—"
+                    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(row.code, style = MaterialTheme.typography.titleSmall)
+                        Text("${row.paymentDate.toOmsDate()} · ${LocalizationManager.t("tranche")} $tranche",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        MobilePaymentAmounts(row.amountUah.asUahTableValue(), row.amountEur?.formatUiAmount() ?: "—")
+                    }
+                    HorizontalDivider()
+                }
+                Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow).padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(LocalizationManager.t("table_total"), style = MaterialTheme.typography.titleSmall)
+                    MobilePaymentAmounts(totals.amountUah.asUahTableValue(), totals.amountEur.asUahTableValue())
+                }
+            }
+        } else {
+            oms.components.ScrollableTable(
+                modifier = Modifier.fillMaxWidth(),
+                header = {
+                    Row(Modifier.width(600.dp)) {
+                        PaymentSourceHeader(LocalizationManager.t("date"), 110.dp, PaymentMonitoringTransactionSort.Date, sort, ascending, ::selectSort)
+                        PaymentSourceHeader(LocalizationManager.t("subproject_code"), 160.dp, PaymentMonitoringTransactionSort.Code, sort, ascending, ::selectSort)
+                        PaymentSourceHeader(LocalizationManager.t("tranche"), 90.dp, PaymentMonitoringTransactionSort.Tranche, sort, ascending, ::selectSort)
+                        PaymentSourceHeader(LocalizationManager.currencyLabel("UAH"), 130.dp, PaymentMonitoringTransactionSort.Uah, sort, ascending, ::selectSort, true)
+                        PaymentSourceHeader("EUR", 110.dp, PaymentMonitoringTransactionSort.Eur, sort, ascending, ::selectSort, true)
+                    }
+                }
+            ) {
+                visibleRows.forEach { row ->
+                    Row(Modifier.width(600.dp).padding(vertical = 4.dp)) {
+                        PaymentMonitoringCell(row.paymentDate, 110.dp)
+                        PaymentMonitoringCell(row.code, 160.dp)
+                        PaymentMonitoringCell(row.batchId?.let { if (it == 8) "A" else "B" } ?: "—", 90.dp)
+                        PaymentMonitoringCell(row.amountUah.asUahTableValue(), 130.dp)
+                        PaymentMonitoringCell(row.amountEur?.formatUiAmount() ?: "—", 110.dp)
+                    }
+                    HorizontalDivider()
+                }
+                Row(Modifier.width(600.dp).height(44.dp).background(MaterialTheme.colorScheme.surfaceContainerLow),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    PaymentMonitoringTotalLabel(110.dp)
+                    PaymentMonitoringCell("—", 160.dp, heading = true)
+                    PaymentMonitoringCell("—", 90.dp, heading = true)
+                    PaymentMonitoringCell(totals.amountUah.asUahTableValue(), 130.dp, heading = true)
+                    PaymentMonitoringCell(totals.amountEur.asUahTableValue(), 110.dp, heading = true)
+                }
+                HorizontalDivider()
             }
         }
-    ) {
-        visibleRows.forEach { row ->
-            Row(Modifier.width(600.dp).padding(vertical = 4.dp)) {
-                PaymentMonitoringCell(row.paymentDate, 110.dp)
-                PaymentMonitoringCell(row.code, 160.dp)
-                PaymentMonitoringCell(row.batchId?.let { if (it == 8) "A" else "B" } ?: "—", 90.dp)
-                PaymentMonitoringCell(row.amountUah.asUahTableValue(), 130.dp)
-                PaymentMonitoringCell(row.amountEur?.formatUiAmount() ?: "—", 110.dp)
-            }
-            HorizontalDivider()
-        }
-        Row(Modifier.width(600.dp).height(44.dp).background(MaterialTheme.colorScheme.surfaceContainerLow),
-            verticalAlignment = Alignment.CenterVertically) {
-            PaymentMonitoringTotalLabel(110.dp)
-            PaymentMonitoringCell("—", 160.dp, heading = true)
-            PaymentMonitoringCell("—", 90.dp, heading = true)
-            PaymentMonitoringCell(totals.amountUah.asUahTableValue(), 130.dp, heading = true)
-            PaymentMonitoringCell(totals.amountEur.asUahTableValue(), 110.dp, heading = true)
-        }
-        HorizontalDivider()
     }
     PaymentTablePagination(safePage, pageCount, rows.size, pageSize,
         onPageSize = { pageSize = it; page = 0 }, onPage = { page = it })
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MobilePaymentAmounts(uah: String, eur: String) {
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("$uah ${LocalizationManager.currencyLabel("UAH")}", style = MaterialTheme.typography.labelLarge)
+        Text("$eur EUR", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 @Composable
