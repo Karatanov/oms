@@ -71,8 +71,8 @@ fun <T> SearchableOptionPicker(
     var loadFailed by remember { mutableStateOf(false) }
     var searchVersion by remember { mutableStateOf(0) }
     val selectedLabel = selected?.let(itemLabel).orEmpty()
-    LaunchedEffect(selected, selectedLabel) { query = TextFieldValue(selectedLabel) }
-    LaunchedEffect(options) { availableOptions = options }
+    var previousLabel by remember(selected) { mutableStateOf(selectedLabel) }
+    var previousSelection by remember { mutableStateOf(selected) }
     DisposableEffect(id, enabled) {
         onDispose {
             searchVersion++
@@ -82,7 +82,7 @@ fun <T> SearchableOptionPicker(
         }
     }
 
-    fun showMatches(entered: String, source: List<T>) {
+    fun showMatches(entered: String, source: List<T>, focusMenu: Boolean = false) {
         val limit = maxSuggestions.coerceAtLeast(1)
         val candidates = source.rankedOptions(entered, limit.coerceAtMost(Int.MAX_VALUE - 1) + 1, itemLabel)
         val initial = candidates.take(limit)
@@ -122,8 +122,22 @@ fun <T> SearchableOptionPicker(
                     }
                     host.dismiss(id)
                 },
-                focusOnOpen = false
+                focusOnOpen = focusMenu
             )
+        }
+    }
+
+    LaunchedEffect(options) { availableOptions = options }
+    LaunchedEffect(selected, selectedLabel, LocalizationManager.currentLanguage, availableOptions, maxSuggestions) {
+        val selectionChanged = previousSelection != selected
+        val editing = !selectionChanged && query.text != previousLabel
+        if (!editing && query.text != selectedLabel) query = TextFieldValue(selectedLabel)
+        previousSelection = selected
+        previousLabel = selectedLabel
+
+        val openMenu = host.menu?.takeIf { it.id === id }
+        if (enabled && !loading && !loadFailed && (openMenu != null || (inputFocused && (noMatches || emptyOptions)))) {
+            showMatches(if (editing) query.text else "", availableOptions, openMenu?.focusOnOpen == true)
         }
     }
 
