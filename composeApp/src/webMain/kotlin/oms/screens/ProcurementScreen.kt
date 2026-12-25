@@ -1,5 +1,8 @@
 package oms.screens
 
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+
 import oms.components.rememberTableSetting
 import oms.components.rememberTablePageSize
 
@@ -380,6 +383,8 @@ fun ProcurementScreen(
                     )
                 }
                 Spacer(Modifier.height(8.dp))
+                val listStart = remember { BringIntoViewRequester() }
+                Spacer(Modifier.height(1.dp).bringIntoViewRequester(listStart))
                 Box(Modifier.onGloballyPositioned { tableTopInRootPx = it.positionInRoot().y }) {
                     ProcurementTable(
                         pageRecords, records.orEmpty(), trancheFilter, { trancheFilter = it }, oblastFilter, { oblastFilter = it }, subprojectFilter, { subprojectFilter = it },
@@ -395,8 +400,8 @@ fun ProcurementScreen(
                             currentPage = currentPage,
                             pageCount = pageCount,
                             total = visibleRecords.size,
-                            onPageSize = { pageSize = it },
-                            onPage = { currentPage = it.coerceIn(0, pageCount - 1) }
+                            onPageSize = { pageSize = it; scope.launch { listStart.bringIntoView() } },
+                            onPage = { currentPage = it.coerceIn(0, pageCount - 1); scope.launch { listStart.bringIntoView() } }
                         )
                     }
                 }

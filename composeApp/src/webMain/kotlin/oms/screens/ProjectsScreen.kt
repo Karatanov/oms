@@ -1,5 +1,8 @@
 package oms.screens
 
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+
 import oms.data.WorkspaceBrand
 import oms.components.PageArrow
 import oms.components.rememberTableSetting
@@ -553,8 +556,10 @@ fun ProjectsTable(
     val pageRows = if (pageSize == Int.MAX_VALUE) sortedProjects
     else sortedProjects.drop(currentPage * pageSize).take(pageSize)
 
+    val listStart = remember { BringIntoViewRequester() }
+    val pagingScope = rememberCoroutineScope()
     Column(Modifier.fillMaxWidth()) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
+        BoxWithConstraints(Modifier.fillMaxWidth().bringIntoViewRequester(listStart)) {
             if (maxWidth >= 1000.dp) Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -655,8 +660,12 @@ fun ProjectsTable(
         if (pageCount > 1) {
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                ProjectPagination(pageSize, currentPage, pageCount, sortedProjects.size, { pageSize = it }) {
+                ProjectPagination(pageSize, currentPage, pageCount, sortedProjects.size, {
+                    pageSize = it
+                    pagingScope.launch { listStart.bringIntoView() }
+                }) {
                     currentPage = it.coerceIn(0, pageCount - 1)
+                    pagingScope.launch { listStart.bringIntoView() }
                 }
             }
         }

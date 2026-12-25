@@ -1,5 +1,8 @@
 package oms.screens
 
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+
 import oms.components.optionSearchTerms
 
 import oms.components.rememberTablePageSize
@@ -283,6 +286,8 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
             }
         }
         if (visibleDocuments.isNotEmpty()) {
+            val listStart = remember { BringIntoViewRequester() }
+            Spacer(Modifier.height(1.dp).bringIntoViewRequester(listStart))
             if (oms.layout.LocalMobileLayout.current) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -320,7 +325,13 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
                     }
                 }
             }
-            DocumentPagination(pageSize, currentPage, pageCount, visibleDocuments.size, { pageSize = it }, { currentPage = it })
+            DocumentPagination(pageSize, currentPage, pageCount, visibleDocuments.size, {
+                pageSize = it
+                scope.launch { listStart.bringIntoView() }
+            }, {
+                currentPage = it
+                scope.launch { listStart.bringIntoView() }
+            })
         }
     }
     SnackbarHost(uploadNotice, modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter).padding(12.dp))
