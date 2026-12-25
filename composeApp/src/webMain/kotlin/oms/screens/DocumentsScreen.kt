@@ -291,8 +291,7 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
                         prompt = LocalizationManager.t("documents_sort"),
                         onSelect = { if (it != sort) selectSort(it) },
                         itemLabel = { LocalizationManager.t(it.labelKey()) }, modifier = Modifier.weight(1f))
-                    TableActionIconButton(LocalizationManager.t(if (ascending) "sort_ascending" else "sort_descending"),
-                        if (ascending) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward) {
+                    oms.components.MobileSortDirectionButton(ascending) {
                         ascending = !ascending; currentPage = 0
                     }
                 }

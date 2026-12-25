@@ -4,6 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import oms.localization.LocalizationManager
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -38,6 +43,25 @@ fun TableActionIconButton(
             ) {
                 Icon(icon, contentDescription = tooltip, modifier = Modifier.size(18.dp))
             }
+        }
+    }
+}
+
+@Composable
+internal fun MobileSortDirectionButton(ascending: Boolean, onClick: () -> Unit) {
+    val state = LocalizationManager.t(if (ascending) "sorted_ascending_state" else "sorted_descending_state")
+    val action = LocalizationManager.t(if (ascending) "sort_descending" else "sort_ascending")
+    OmsTooltipBox(tooltip = { Text(action) }) {
+        WorkspaceIconButton(
+            onClick = onClick,
+            modifier = Modifier.size(48.dp).semantics { stateDescription = state }.chartControlFocus()
+        ) {
+            Icon(
+                if (ascending) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
+                contentDescription = action,
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
         }
     }
 }

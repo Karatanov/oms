@@ -412,8 +412,7 @@ fun ReportsScreen(
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     InlineOptionPicker(ReportSort.entries.toList(), sort, LocalizationManager.t("reports_sort"),
                         onSelect = { sort = it }, itemLabel = { LocalizationManager.t(it.labelKey()) }, modifier = Modifier.weight(1f))
-                    TableActionIconButton(LocalizationManager.t(if (ascending) "sort_ascending" else "sort_descending"),
-                        if (ascending) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward) { ascending = !ascending }
+                    oms.components.MobileSortDirectionButton(ascending) { ascending = !ascending }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     visible.forEach { row ->
