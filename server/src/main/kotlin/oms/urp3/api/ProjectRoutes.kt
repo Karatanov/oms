@@ -539,8 +539,11 @@ fun Route.projectRoutes() {
                     "ts_contract_amount_uah", "ts_eib_financing_uah", "ts_local_financing_uah", "ts_local_cofinancing_pct",
                     "csc_contract_amount_uah", "csc_eib_financing_uah", "csc_local_financing_uah", "csc_local_cofinancing_pct"
                 )
+                val visibleHeaders = subprojectHeaders.filter { header ->
+                    oms.urp3.config.Deployment.legacy || (header != "tranche" && !header.endsWith("_eib_financing_uah"))
+                }
                 subprojectsSheet.createRow(0).apply {
-                    subprojectHeaders.forEachIndexed { index, header -> createCell(index).setCellValue(header) }
+                    visibleHeaders.forEachIndexed { index, header -> createCell(index).setCellValue(header) }
                 }
                 projects.asSequence()
                     .filter { it.projectType == ProjectType.SUBPROJECT }
@@ -553,38 +556,23 @@ fun Route.projectRoutes() {
                         subprojectsSheet.createRow(index + 1).apply {
                             createCell(0).setCellValue(subproject.siteNumber)
                             createCell(1).setCellValue(subproject.name)
-                            createCell(2).setCellValue(subproject.trancheNumber.toString())
-                            createCell(3).setCellValue(subproject.region.orEmpty())
-                            createCell(4).setCellValue(monitoring?.municipalityNameUk.orEmpty())
-                            createCell(5).setCellValue(monitoring?.municipalityNameEn.orEmpty())
-                            createCell(6).setCellValue(monitoring?.beneficiaryNameUk.orEmpty())
-                            createCell(7).setCellValue(monitoring?.beneficiaryNameEn.orEmpty())
-                            setNumeric(8, works.contractAmountUah)
-                            setNumeric(9, works.eibFinancingUah)
-                            setNumeric(10, works.localFinancingUah)
-                            setNumeric(11, works.localCofinancingPct)
-                            setNumeric(12, technicalSupervision.contractAmountUah)
-                            setNumeric(13, technicalSupervision.eibFinancingUah)
-                            setNumeric(14, technicalSupervision.localFinancingUah)
-                            setNumeric(15, technicalSupervision.localCofinancingPct)
-                            setNumeric(16, engineerConsultant.contractAmountUah)
-                            setNumeric(17, engineerConsultant.eibFinancingUah)
-                            setNumeric(18, engineerConsultant.localFinancingUah)
-                            setNumeric(19, engineerConsultant.localCofinancingPct)
+                            var column = 2
+                            if (oms.urp3.config.Deployment.legacy) createCell(column++).setCellValue(subproject.trancheNumber.toString())
+                            createCell(column++).setCellValue(subproject.region.orEmpty())
+                            createCell(column++).setCellValue(monitoring?.municipalityNameUk.orEmpty())
+                            createCell(column++).setCellValue(monitoring?.municipalityNameEn.orEmpty())
+                            createCell(column++).setCellValue(monitoring?.beneficiaryNameUk.orEmpty())
+                            createCell(column++).setCellValue(monitoring?.beneficiaryNameEn.orEmpty())
+                            for (totals in listOf(works, technicalSupervision, engineerConsultant)) {
+                                setNumeric(column++, totals.contractAmountUah)
+                                if (oms.urp3.config.Deployment.legacy) setNumeric(column++, totals.eibFinancingUah)
+                                setNumeric(column++, totals.localFinancingUah)
+                                setNumeric(column++, totals.localCofinancingPct)
+                            }
                         }
                     }
-                if (!oms.urp3.config.Deployment.legacy) {
-                    var lastColumn = subprojectHeaders.lastIndex
-                    for (index in subprojectHeaders.indices.reversed()) {
-                        val header = subprojectHeaders[index]
-                        if (header == "tranche" || header.endsWith("_eib_financing_uah")) {
-                            subprojectsSheet.shiftColumns(index + 1, lastColumn, -1)
-                            lastColumn--
-                        }
-                    }
-                }
                 subprojectsSheet.createFreezePane(0, 1)
-                subprojectHeaders.indices.forEach(subprojectsSheet::autoSizeColumn)
+                visibleHeaders.indices.forEach(subprojectsSheet::autoSizeColumn)
                 workbook.write(this)
             }
         }
