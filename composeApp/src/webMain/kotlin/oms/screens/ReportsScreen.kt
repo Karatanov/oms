@@ -266,21 +266,35 @@ fun ReportsScreen(
 
     @Composable
     fun ReportActions(row: ReportRow, compact: Boolean = false) {
-        if (!compact) TableActionIconButton(LocalizationManager.t("preview_report"), Icons.Default.Visibility) { onPreviewInspection(row.report.uuid) }
-        if (canCreateReports) TableActionIconButton(LocalizationManager.t("edit_inspection"), Icons.Default.Edit) { onEditInspection(row.report.uuid) }
+        @Composable
+        fun ReportAction(label: String, icon: ImageVector, onClick: () -> Unit) {
+            if (!compact) {
+                TableActionIconButton(label, icon, onClick)
+                return
+            }
+            oms.components.OmsTooltipBox(tooltip = { Text(label) }) {
+                oms.components.WorkspaceIconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
+                    Icon(icon, label, Modifier.size(20.dp),
+                        tint = if (icon == Icons.Default.Delete) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+        if (!compact) ReportAction(LocalizationManager.t("preview_report"), Icons.Default.Visibility) { onPreviewInspection(row.report.uuid) }
+        if (canCreateReports) ReportAction(LocalizationManager.t("edit_inspection"), Icons.Default.Edit) { onEditInspection(row.report.uuid) }
         else if (!compact) Spacer(Modifier.width(48.dp))
         if (canReviewReports && row.report.status == "pending_review") {
-            TableActionIconButton(LocalizationManager.t("review_report"), Icons.Default.RateReview) { reportToReview = row }
+            ReportAction(LocalizationManager.t("review_report"), Icons.Default.RateReview) { reportToReview = row }
         } else if (!compact) {
             Spacer(Modifier.width(48.dp))
         }
-        TableActionIconButton(LocalizationManager.t("open_source_file"), Icons.Default.FileDownload) {
+        ReportAction(LocalizationManager.t("open_source_file"), Icons.Default.FileDownload) {
             oms.data.openOmsDownload(oms.data.omsApiUrl("/inspection-reports/${row.report.uuid}/source-file"))
         }
-        TableActionIconButton(LocalizationManager.t("download_report_pdf"), Icons.Default.PictureAsPdf) {
+        ReportAction(LocalizationManager.t("download_report_pdf"), Icons.Default.PictureAsPdf) {
             oms.data.openOmsDownload(oms.data.omsApiUrl("/inspection-reports/${row.report.uuid}/export-pdf"))
         }
-        if (canCreateReports) TableActionIconButton(LocalizationManager.t("delete_report"), Icons.Default.Delete) {
+        if (canCreateReports) ReportAction(LocalizationManager.t("delete_report"), Icons.Default.Delete) {
             deletion.show(row.title()) { scope.launch {
                 if (OmsApiClient.deleteInspectionReport(row.report.uuid)) {
                     reports = reports.filterNot { it.report.uuid == row.report.uuid }
@@ -1415,7 +1429,7 @@ private fun ReportMobileCard(row: ReportRow, onPreview: () -> Unit, actions: @Co
                 Text(LocalizationManager.t("preview_report"))
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { actions() }
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { actions() }
         }
     }
 }
