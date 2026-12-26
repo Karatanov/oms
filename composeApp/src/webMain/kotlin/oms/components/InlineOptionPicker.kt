@@ -149,7 +149,7 @@ fun <T> InlineOptionPicker(
         Column {
             Text(
                 selected?.let { if (showSelectionContext) "$prompt: ${itemLabel(it)}" else itemLabel(it) } ?: prompt,
-                maxLines = 1,
+                maxLines = if (!compact && fillWidth && oms.layout.LocalMobileLayout.current) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
                 style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodyMedium
             )

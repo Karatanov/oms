@@ -145,7 +145,7 @@ fun <T> MultiSelectOptionPicker(
             enabled = enabled && !expanded && selected.isNotEmpty(),
             tooltip = { Text("$prompt: ${selected.joinToString(", ", transform = itemLabel)}") }
         ) {
-            Text(displayLabel, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            Text(displayLabel, maxLines = if (fillWidth && oms.layout.LocalMobileLayout.current) 2 else 1, overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyMedium)
         }
         if (selected.size > 1) {
