@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.ArrowDropUp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -213,10 +214,17 @@ fun <T> SearchableOptionPicker(
                     Icon(Icons.Default.Refresh, LocalizationManager.t("retry"))
                 }
             } else {
-                OmsTooltipBox(tooltip = { Text(LocalizationManager.t("picker_show_options")) }, enabled = enabled) {
-                    IconButton(onClick = { searchOptions("") }, enabled = enabled,
-                        modifier = if (enabled) Modifier.buttonHandCursor() else Modifier) {
-                        Icon(Icons.Default.ArrowDropDown, LocalizationManager.t("picker_show_options"))
+                val openMenu = host.menu?.takeIf { it.id === id }
+                val actionLabel = LocalizationManager.t(if (openMenu == null) "picker_show_options" else "close")
+                OmsTooltipBox(tooltip = { Text(actionLabel) }, enabled = enabled) {
+                    IconButton(
+                        onClick = {
+                            if (openMenu == null) searchOptions("") else openMenu.onDismiss()
+                        },
+                        enabled = enabled,
+                        modifier = if (enabled) Modifier.buttonHandCursor() else Modifier
+                    ) {
+                        Icon(if (openMenu == null) Icons.Default.ArrowDropDown else Icons.Default.ArrowDropUp, actionLabel)
                     }
                 }
             }
