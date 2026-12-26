@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ClearAll
 import androidx.compose.material.icons.filled.VerticalAlignTop
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.material3.*
@@ -184,6 +185,21 @@ fun OptionOverlayHost(content: @Composable () -> Unit) {
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            val clear = menu.clearIndex
+                            if (clear != null && selectedCount > 0 && listState.firstVisibleItemIndex > clear) {
+                                val clearLabel = menu.labels[clear]
+                                OmsTooltipBox(tooltip = { Text(clearLabel) }) {
+                                    WorkspaceIconButton(
+                                        onClick = {
+                                            requester.requestFocus()
+                                            menu.onChoose(clear)
+                                        },
+                                        modifier = Modifier.size(40.dp)
+                                    ) {
+                                        Icon(Icons.Default.ClearAll, clearLabel, Modifier.size(20.dp))
+                                    }
+                                }
+                            }
                             if (listState.canScrollBackward) {
                                 WorkspaceIconButton(
                                     onClick = {
