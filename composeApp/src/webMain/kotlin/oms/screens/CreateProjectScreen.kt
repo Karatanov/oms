@@ -34,9 +34,8 @@ fun CreateProjectScreen(onCancel: () -> Unit = {}, onCreated: () -> Unit = {}) {
             oms.components.PageHeading(L.t("create_project"), Icons.Default.CreateNewFolder)
             Text(L.t("project_created_hint"), color = MaterialTheme.colorScheme.onSurfaceVariant)
             ProjectForm(state, parents, editing = false, loadParentsOnOpen = {
-                // Parent projects are only relevant for a nested item and are
-                // therefore loaded on the first click of that exact picker.
-                if (parents.isEmpty()) parents = runCatching { OmsApiClient.projects() }.getOrDefault(emptyList())
+                // Let the picker distinguish a failed request from an empty result.
+                if (parents.isEmpty()) parents = OmsApiClient.projects()
                 parents
             })
             if (state.currentRate == null) oms.components.ContentState(L.t("project_money_rate_unavailable"))

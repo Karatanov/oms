@@ -16,7 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import oms.components.*
 import oms.data.WorkspaceBrand
 import oms.data.ApiProject
@@ -31,7 +31,6 @@ internal fun ProjectForm(
     loadParentsOnOpen: (suspend () -> List<ApiProject>)? = null
 ) {
     var geocoding by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
     fun programmeParent(options: List<ApiProject>): ApiProject? =
         options.firstOrNull {
             WorkspaceBrand.legacySources && it.projectType.equals("project", true) &&
@@ -52,11 +51,6 @@ internal fun ProjectForm(
                     if (type == state.projectType) return
                     state.projectType = type
                     state.parentUuid = null
-                    if (type == "subproject") scope.launch {
-                        val options = loadParentsOnOpen?.invoke() ?: parents
-                        if (state.projectType == "subproject" && state.parentUuid == null)
-                            state.parentUuid = programmeParent(options)?.uuid
-                    }
                 }
                 if (oms.layout.LocalMobileLayout.current) {
                     InlineOptionPicker(
@@ -100,10 +94,34 @@ internal fun ProjectForm(
                                 restoreSelectionOnDismiss = true
                             )
                         } else {
-                            InlineOptionPicker(
-                                choices, selectedParent, L.t("select_parent_project"),
-                                selectParent, parentLabel, loadOptionsOnOpen = loadChoices
-                            )
+                            var attempt by remember { mutableStateOf(0) }
+                            var loading by remember { mutableStateOf(parents.isEmpty()) }
+                            var failed by remember { mutableStateOf(false) }
+                            LaunchedEffect(attempt) {
+                                try {
+                                    val options = loadParentsOnOpen?.invoke() ?: parents
+                                    if (state.projectType == "subproject" && state.parentUuid == null)
+                                        state.parentUuid = programmeParent(options)?.uuid
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (_: Exception) {
+                                    failed = true
+                                } finally {
+                                    loading = false
+                                }
+                            }
+                            when {
+                                loading -> ContentState(L.t("loading_records"), loading = true)
+                                failed -> ContentState(L.t("picker_load_failed"), error = true, onRetry = {
+                                    failed = false
+                                    loading = true
+                                    attempt++
+                                })
+                                else -> InlineOptionPicker(
+                                    choices, selectedParent, L.t("select_parent_project"),
+                                    selectParent, parentLabel, loadOptionsOnOpen = loadChoices
+                                )
+                            }
                         }
                     }
                 }
