@@ -826,7 +826,7 @@ fun FinancialScreen(
                 pinnedStartContent = {
                     pageRows.forEach { row ->
                         Row(Modifier.width(160.dp).padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Text(row.subprojectCode ?: "—", Modifier.width(160.dp))
+                            FinancialRecordIdentity(row)
                         }
                         HorizontalDivider()
                     }
@@ -836,7 +836,7 @@ fun FinancialScreen(
                         if (ledgerReady && visibleActs.isEmpty()) Text(LocalizationManager.t(emptyRecordsMessage))
                         pageRows.forEach { row ->
                             Row(Modifier.width(financialTableWidth).padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                Text(row.subprojectCode ?: "—", Modifier.width(160.dp))
+                                FinancialRecordIdentity(row)
                                 Text(LocalizationManager.t("record_type_${row.act.recordType}"), Modifier.width(95.dp))
                                 Box(Modifier.width(210.dp)) { FinancialPaymentPurposeBadge(row.act.recordType, row.act.paymentPurpose) }
                                 if (WorkspaceBrand.legacySources) Text(row.trancheNumber.financialTrancheCode(), Modifier.width(95.dp))
@@ -1502,6 +1502,21 @@ private fun FinancialProjectLevelDropdown(
             InlineOptionPicker(
                 options = options, selected = selected, prompt = label, onSelect = { onSelect(it.id) },
                 itemLabel = itemLabel, enabled = enabled, loadOptionsOnOpen = loadOptionsOnOpen
+            )
+        }
+    }
+}
+
+@Composable
+private fun FinancialRecordIdentity(row: ProjectActRow) {
+    Column(Modifier.width(160.dp).padding(end = 8.dp)) {
+        ExpandableTableText(row.subprojectCode ?: "—", Modifier.fillMaxWidth())
+        row.act.referenceNumber.trim().takeIf { it.isNotEmpty() }?.let { reference ->
+            ExpandableTableText(
+                if (reference.startsWith("№")) reference else "№ $reference",
+                Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
