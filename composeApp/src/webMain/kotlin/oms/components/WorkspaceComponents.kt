@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FirstPage
 import androidx.compose.material.icons.filled.LastPage
 import androidx.compose.material.icons.Icons
@@ -216,15 +217,16 @@ internal fun pageSummary(currentPage: Int, pageCount: Int, pageSize: Int, total:
 
 @Composable
 internal fun PageSizePicker(pageSize: Int, onPageSize: (Int) -> Unit, allowAll: Boolean = true) {
+    val mobile = oms.layout.LocalMobileLayout.current
     InlineOptionPicker(
         options = if (allowAll) listOf(20, 50, 100, Int.MAX_VALUE) else listOf(20, 50, 100),
         selected = pageSize,
-        prompt = LocalizationManager.t("rows_per_page"),
+        prompt = LocalizationManager.t(if (mobile) "rows_per_page_short" else "rows_per_page"),
         onSelect = onPageSize,
         itemLabel = { if (it == Int.MAX_VALUE) LocalizationManager.t("all") else it.toString() },
         fillWidth = false,
         showSelectionContext = true,
-        compact = !oms.layout.LocalMobileLayout.current
+        compact = !mobile
     )
 }
 
@@ -319,7 +321,10 @@ fun PageNavigation(currentPage: Int, pageCount: Int, summary: String, onPage: (I
                     tooltip = { Text(LocalizationManager.t("pagination_jump")) }
                 ) {
                     WorkspaceOutlinedButton(onClick = { editing = true }, contentPadding = PaddingValues(6.dp)) {
-                        Text(formatGroupedNumber(currentPage.toLong() + 1), maxLines = 1)
+                        Text(formatGroupedNumber(currentPage.toLong() + 1),
+                            modifier = Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.width(4.dp))
+                        Icon(Icons.Default.Edit, LocalizationManager.t("pagination_jump"), Modifier.size(16.dp))
                     }
                 }
             } else if (mobile && pageCount > 2) {
