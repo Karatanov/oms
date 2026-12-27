@@ -40,12 +40,13 @@ fun CreateProjectScreen(onCancel: () -> Unit = {}, onCreated: () -> Unit = {}) {
                 parents
             })
             if (state.currentRate == null) oms.components.ContentState(L.t("project_money_rate_unavailable"))
+            ProjectValidationSummary(state)
             error?.let { oms.components.ContentState(it, error = true) }
             oms.components.WrappingActions(Modifier.fillMaxWidth()) {
                 oms.components.WorkspaceOutlinedButton(onClick = onCancel, enabled = !saving) { Text(L.t("cancel")) }
                 oms.components.WorkspaceButton(enabled = !saving, onClick = {
-                    error = state.validate(false)
-                    if (error == null) scope.launch {
+                    error = null
+                    if (state.validate(false) == null) scope.launch {
                         saving = true
                         runCatching { OmsApiClient.createProject(state.createRequest()) }
                             .onSuccess { runCatching { ProjectRepository.refresh(force = true) }; onCreated() }

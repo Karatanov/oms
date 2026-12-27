@@ -265,3 +265,12 @@ private fun ProjectFieldValidation(state: ProjectFormState, key: String, modifie
         message?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
     }
 }
+
+@Composable
+internal fun ProjectValidationSummary(state: ProjectFormState) {
+    if (state.validationAttempt == 0) return
+    val count = state.errors().size
+    if (count > 0) {
+        ContentState(L.t("project_invalid_fields").replace("{count}", count.toString()), error = true)
+    }
+}

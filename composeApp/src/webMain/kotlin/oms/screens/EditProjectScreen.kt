@@ -51,12 +51,13 @@ fun EditProjectScreen(project: Project, onCancel: () -> Unit = {}, onSaved: (Pro
             } else {
                 ProjectForm(form, emptyList(), editing = true)
                 if (form.currentRate == null) oms.components.ContentState(L.t("project_money_rate_unavailable"))
+                ProjectValidationSummary(form)
                 error?.let { oms.components.ContentState(it, error = true) }
                 oms.components.WrappingActions(Modifier.fillMaxWidth()) {
                     oms.components.WorkspaceOutlinedButton(onClick = onCancel, enabled = !saving) { Text(L.t("cancel")) }
                     oms.components.WorkspaceButton(enabled = !saving, onClick = {
-                        error = form.validate(true)
-                        if (error == null) scope.launch {
+                        error = null
+                        if (form.validate(true) == null) scope.launch {
                             saving = true
                             runCatching { OmsApiClient.updateProject(project.id, form.updateRequest()) }
                                 .onSuccess { runCatching { ProjectRepository.refresh(force = true) }; onSaved(ProjectRepository.projects.firstOrNull { it.id == project.id } ?: project) }
