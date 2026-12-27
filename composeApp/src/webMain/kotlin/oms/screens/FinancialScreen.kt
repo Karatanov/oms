@@ -832,7 +832,29 @@ fun FinancialScreen(
                     )
                 }
             }
-            oms.components.ScrollableTable(
+            if (ledgerReady && visibleActs.isEmpty()) {
+                if (referenceKey.isNotEmpty() && ledgerRows.isNotEmpty()) {
+                    Surface(
+                        Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow
+                    ) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(LocalizationManager.t("financial_reference_no_matches"),
+                                style = MaterialTheme.typography.bodyMedium)
+                            oms.components.WorkspaceTextButton(onClick = {
+                                referenceQuery = ""
+                                currentPage = 0
+                            }) {
+                                Text(LocalizationManager.t("financial_clear_reference")
+                                    .replace("{count}", ledgerRows.size.toString()))
+                            }
+                        }
+                    }
+                } else {
+                    oms.components.ContentState(LocalizationManager.t(emptyRecordsMessage))
+                }
+            } else oms.components.ScrollableTable(
                 Modifier.fillMaxWidth()
                     .onGloballyPositioned { tableTopInRootPx = it.positionInRoot().y },
                 pageScrollState = pageScrollState,
@@ -848,7 +870,6 @@ fun FinancialScreen(
                 },
                 header = { FinancialTableHeader(sort, ascending, ::selectSort); HorizontalDivider() }
             ) {
-                        if (ledgerReady && visibleActs.isEmpty()) Text(LocalizationManager.t(if (referenceKey.isEmpty()) emptyRecordsMessage else "picker_no_matches"))
                         pageRows.forEach { row ->
                             Row(Modifier.width(financialTableWidth).padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 FinancialRecordIdentity(row)
