@@ -850,10 +850,20 @@ fun FinancialScreen(
                                 if (canManageFinancials) {
                                     TableActionIconButton(LocalizationManager.t("edit_financial_record_tooltip"), Icons.Default.Edit) { errorMessage = null; editAct = row }
                                     TableActionIconButton(LocalizationManager.t("delete_financial_record_tooltip"), Icons.Default.Delete) {
-                                        deletion.show(row.act.referenceNumber) { scope.launch {
-                                            if (OmsApiClient.deleteFinancialRecord(row.projectUuid, row.act.uuid)) reloadKey++
-                                            else errorMessage = LocalizationManager.t("error_delete_act")
-                                        } }
+                                        val record = row.act
+                                        val type = LocalizationManager.t("record_type_${record.recordType}")
+                                        val details = listOfNotNull(
+                                            "${record.recordDate.toOmsDate()} · ${record.amount.toMoney(record.currency)}",
+                                            listOfNotNull(row.subprojectCode, row.subprojectName)
+                                                .filter { it.isNotBlank() }.distinct().joinToString(" — "),
+                                            row.subprojectPartName
+                                        ).filter { it.isNotBlank() }.joinToString("\n")
+                                        deletion.showWithDetails("$type ${record.referenceNumber}".trim(), details, null) {
+                                            scope.launch {
+                                                if (OmsApiClient.deleteFinancialRecord(row.projectUuid, record.uuid)) reloadKey++
+                                                else errorMessage = LocalizationManager.t("error_delete_act")
+                                            }
+                                        }
                                     }
                                 } else Spacer(Modifier.width(96.dp))
                             }
