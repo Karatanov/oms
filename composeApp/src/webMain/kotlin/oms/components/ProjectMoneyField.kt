@@ -3,6 +3,10 @@ package oms.components
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
@@ -14,6 +18,30 @@ import oms.data.ProjectAmountDto
 import oms.data.ProjectExchangeRate
 import oms.localization.LocalizationManager as L
 import kotlin.math.floor
+
+private val groupedAmount = Regex("[0-9]{1,3}([ \u00A0\u202F][0-9]{3}){1,4}([.,][0-9]{0,2})?")
+
+private fun String.amountInputText(): String =
+    if (groupedAmount.matches(this)) filterNot { it.isWhitespace() } else this
+
+private val amountDisplay = VisualTransformation { input ->
+    val integerLength = input.text.takeWhile { it in '0'..'9' }.length
+    val separators = (1 until integerLength).filter { (integerLength - it) % 3 == 0 }
+    val formatted = buildString {
+        input.text.forEachIndexed { index, char ->
+            if (index in separators) append('\u00A0')
+            append(char)
+        }
+    }
+    TransformedText(AnnotatedString(formatted), object : OffsetMapping {
+        override fun originalToTransformed(offset: Int): Int = offset + separators.count { it < offset }
+        override fun transformedToOriginal(offset: Int): Int {
+            var original = offset
+            for (position in separators) if (position < original) original--
+            return original
+        }
+    })
+}
 
 data class ProjectMoneyDraft(
     val amount: String = "",
@@ -59,14 +87,19 @@ fun ProjectMoneyField(label: String, value: ProjectMoneyDraft, currentRate: Proj
             val narrow = availableWidth < 480.dp * scale
             val pairCurrency = narrow && availableWidth >= 316.dp * scale
             val amountField: @Composable () -> Unit = {
-                OutlinedTextField(value.amount, { if (amountInput.matches(it)) {
-                    val changed = value.copy(amount = it)
+                OutlinedTextField(value.amount, { input ->
+                    val amount = input.amountInputText()
+                    if (amountInput.matches(amount)) {
+                    val changed = value.copy(amount = amount)
                     onChange(if (currentRate != null && !value.edited) changed.withRate(currentRate) else changed.recalculate())
-                } }, label = { Text(L.t("amount") + ", " + value.currency + if (amountRequired) " *" else "") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+                } }, label = { Text(L.t("amount") + ", " + value.currency + if (amountRequired) " *" else "") }, singleLine = true, visualTransformation = amountDisplay, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
             }
             val convertedField: @Composable () -> Unit = {
-                OutlinedTextField(value.converted, { if (amountInput.matches(it)) onChange(value.copy(converted = it, edited = true)) },
-                    label = { Text(L.t("project_money_equivalent") + ", " + counterpart) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value.converted, { input ->
+                    val converted = input.amountInputText()
+                    if (amountInput.matches(converted)) onChange(value.copy(converted = converted, edited = true))
+                },
+                    label = { Text(L.t("project_money_equivalent") + ", " + counterpart) }, singleLine = true, visualTransformation = amountDisplay, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
             }
             val currencyPicker: @Composable () -> Unit = {
                 InlineOptionPicker(listOf("EUR", "UAH"), value.currency, L.t("currency"), { selected ->
