@@ -86,8 +86,6 @@ fun TooltipOverlayHost(content: @Composable () -> Unit) {
                 val textScroll = key(tooltip.id) { rememberScrollState() }
                 val density = LocalDensity.current
                 val width = 300.dp.coerceAtMost((maxWidth - 16.dp).coerceAtLeast(1.dp))
-                val x = with(density) { tooltip.bounds.left.toDp() }
-                    .coerceIn(8.dp, (maxWidth - width - 8.dp).coerceAtLeast(8.dp))
                 val bottom = with(density) { tooltip.bounds.bottom.toDp() }
                 val top = with(density) { tooltip.bounds.top.toDp() }
                 // A generic tooltip fits in 164dp, but the project-status
@@ -100,14 +98,18 @@ fun TooltipOverlayHost(content: @Composable () -> Unit) {
                 val aboveSpace = (top - gap - 8.dp).coerceAtLeast(1.dp)
                 val below = belowSpace >= 172.dp || belowSpace >= aboveSpace
                 val availableHeight = (if (below) belowSpace else aboveSpace).coerceAtMost(maxTooltipHeight)
-                var measuredHeight by remember(tooltip.id, width, availableHeight) { mutableStateOf<androidx.compose.ui.unit.Dp?>(null) }
-                val placedHeight = (measuredHeight ?: availableHeight).coerceAtMost(availableHeight)
+                var measuredSize by remember(tooltip.id) { mutableStateOf<androidx.compose.ui.unit.IntSize?>(null) }
+                val placedWidth = with(density) { measuredSize?.width?.toDp() ?: width }.coerceAtMost(width)
+                val placedHeight = with(density) { measuredSize?.height?.toDp() ?: availableHeight }.coerceAtMost(availableHeight)
+                val center = with(density) { tooltip.bounds.center.x.toDp() }
+                val x = (center - placedWidth / 2f)
+                    .coerceIn(8.dp, (maxWidth - placedWidth - 8.dp).coerceAtLeast(8.dp))
                 val y = (if (below) bottom + gap else top - placedHeight - gap)
                     .coerceIn(8.dp, (maxHeight - placedHeight - 8.dp).coerceAtLeast(8.dp))
                 Surface(
                     Modifier.offset(x, y).widthIn(max = width).heightIn(max = availableHeight)
                         .onGloballyPositioned { if (it.isAttached) tooltipBounds = it.boundsInRoot() }
-                        .onSizeChanged { measuredHeight = with(density) { it.height.toDp() } }
+                        .onSizeChanged { measuredSize = it }
                         .onPreviewKeyEvent { event ->
                             if (event.type == KeyEventType.KeyDown && event.key == Key.Escape && tooltip.onDismiss != null) {
                                 tooltip.onDismiss.invoke()
