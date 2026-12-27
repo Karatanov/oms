@@ -217,9 +217,11 @@ fun FinancialScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var pageSize by rememberTablePageSize("financial")
     var currentPage by remember { mutableStateOf(0) }
+    var referenceQuery by remember { mutableStateOf("") }
     var monitoringCodeQuery by rememberTableSetting("financial.monitoring.search", "") { it }
     var filterResetRevision by remember { mutableStateOf(0) }
     val resetAllFilters: () -> Unit = {
+        referenceQuery = ""
         recordTypeFilter = null
         paymentPurposeFilter = null
         trancheFilter = null
@@ -400,7 +402,7 @@ fun FinancialScreen(
     }
     val selectedMonthLabel = chartMonthFilter?.let { "${it.toMonthName()} ${it.take(4)}" }
     val selectedPaymentScopeLabel = listOfNotNull(selectedChartScopeLabel, selectedMonthLabel).joinToString(" · ").ifBlank { null }
-    val visibleActs = acts.filter {
+    val ledgerRows = acts.filter {
         (recordTypeFilter == null || it.act.recordType == recordTypeFilter) &&
             (paymentPurposeFilter == null || it.act.paymentPurpose == paymentPurposeFilter) &&
             (trancheFilter == null || it.trancheNumber.isFinancialTranche(trancheFilter!!)) &&
@@ -423,6 +425,10 @@ fun FinancialScreen(
             FinancialSort.Author -> ""
         }
     }.let { if (ascending) it else it.reversed() })
+    val referenceTerm = referenceQuery.trim().removePrefix("№").trim()
+    val visibleActs = if (referenceTerm.isEmpty()) ledgerRows else ledgerRows.filter {
+        it.act.referenceNumber.contains(referenceTerm, ignoreCase = true)
+    }
     val pageCount = if (visibleActs.isEmpty() || pageSize == Int.MAX_VALUE) 1
     else (visibleActs.size + pageSize - 1) / pageSize
     // Filters change the data set just like on the Subprojects screen: start
@@ -722,6 +728,7 @@ fun FinancialScreen(
         }
 
         if (useLedger) {
+            val pdfLabel = LocalizationManager.t(if (referenceTerm.isEmpty()) "export_pdf" else "pdf_without_reference_search")
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 if (maxWidth >= 1000.dp) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Text(LocalizationManager.t("financial_records"), style = MaterialTheme.typography.titleLarge)
@@ -745,8 +752,8 @@ fun FinancialScreen(
                                 )
                             )
                         },
-                        enabled = visibleActs.isNotEmpty()
-                    ) { Icon(Icons.Default.PictureAsPdf, null); Spacer(Modifier.width(6.dp)); Text(LocalizationManager.t("export_pdf")) }
+                        enabled = ledgerRows.isNotEmpty()
+                    ) { Icon(Icons.Default.PictureAsPdf, null); Spacer(Modifier.width(6.dp)); Text(pdfLabel) }
                     FinancialPagination(pageSize, currentPage, pageCount, visibleActs.size, { pageSize = it }) { currentPage = it.coerceIn(0, pageCount - 1) }
                 } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(LocalizationManager.t("financial_records"), style = MaterialTheme.typography.titleLarge)
@@ -759,14 +766,20 @@ fun FinancialScreen(
                                     recordTypeFilter, paymentPurposeFilter, trancheFilter, subprojectFilter, regionFilter, chartMonthFilter, yearFilter,
                                     sort.name.replaceFirstChar { it.lowercase() }, ascending, financialPdfFilterSummary
                                 ))
-                            }, enabled = visibleActs.isNotEmpty()
-                        ) { Icon(Icons.Default.PictureAsPdf, null); Spacer(Modifier.width(6.dp)); Text(LocalizationManager.t("export_pdf")) }
+                            }, enabled = ledgerRows.isNotEmpty()
+                        ) { Icon(Icons.Default.PictureAsPdf, null); Spacer(Modifier.width(6.dp)); Text(pdfLabel) }
                         Spacer(Modifier.width(8.dp))
                         FinancialPagination(pageSize, currentPage, pageCount, visibleActs.size, { pageSize = it }) { currentPage = it.coerceIn(0, pageCount - 1) }
                     }
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                oms.components.WorkspaceSearchField(
+                    value = referenceQuery,
+                    onValueChange = { referenceQuery = it.take(500); currentPage = 0 },
+                    label = LocalizationManager.t("reference_number"),
+                    modifier = if (oms.layout.LocalMobileLayout.current) Modifier.fillMaxWidth() else Modifier.width(240.dp)
+                )
                 oms.components.CurrencySelector(displayCurrency) { displayCurrency = it }
                 FilterDropdown(
                     label = LocalizationManager.t("type"),
@@ -833,7 +846,7 @@ fun FinancialScreen(
                 },
                 header = { FinancialTableHeader(sort, ascending, ::selectSort); HorizontalDivider() }
             ) {
-                        if (ledgerReady && visibleActs.isEmpty()) Text(LocalizationManager.t(emptyRecordsMessage))
+                        if (ledgerReady && visibleActs.isEmpty()) Text(LocalizationManager.t(if (referenceTerm.isEmpty()) emptyRecordsMessage else "picker_no_matches"))
                         pageRows.forEach { row ->
                             Row(Modifier.width(financialTableWidth).padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 FinancialRecordIdentity(row)
