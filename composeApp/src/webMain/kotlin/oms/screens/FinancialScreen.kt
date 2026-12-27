@@ -1396,7 +1396,7 @@ private fun FinancialProjectTargetSelector(
         FinancialProjectLevelDropdown(
             LocalizationManager.t("select_project"), rootProjects, rootUuid,
             onSelect = { selected ->
-                if (selected != rootUuid || allowRootTarget) {
+                if (selected != rootUuid || (allowRootTarget && selectedTargetUuid == null)) {
                     rootUuid = selected
                     subprojectUuid = null
                     partUuid = null
@@ -1439,15 +1439,26 @@ private fun FinancialProjectTargetSelector(
                 }
             }
         )
-        if (partUuid != null && subprojectUuid != null) {
-            oms.components.WorkspaceTextButton(
-                onClick = {
-                    partUuid = null
-                    onTargetSelect(subprojectUuid)
-                },
-                modifier = Modifier.align(androidx.compose.ui.Alignment.End)
-            ) {
-                Text(LocalizationManager.t("select_whole_subproject"))
+        val wholeProject = rootUuid?.takeIf { id -> allowRootTarget && rootProjects.any { it.id == id } }
+        if (subprojectUuid != null && (partUuid != null || wholeProject != null)) {
+            oms.components.WrappingActions(Modifier.fillMaxWidth()) {
+                if (partUuid != null) {
+                    oms.components.WorkspaceTextButton(onClick = {
+                        partUuid = null
+                        onTargetSelect(subprojectUuid)
+                    }) {
+                        Text(LocalizationManager.t("select_whole_subproject"))
+                    }
+                }
+                if (wholeProject != null) {
+                    oms.components.WorkspaceTextButton(onClick = {
+                        partUuid = null
+                        subprojectUuid = null
+                        onTargetSelect(wholeProject)
+                    }) {
+                        Text(LocalizationManager.t("select_whole_project"))
+                    }
+                }
             }
         }
     }
