@@ -1058,7 +1058,14 @@ private fun ActEditorDialog(
         loadingBasisActs = false
     }
     val parsedAmount = amount.replace(',', '.').toDoubleOrNull()
-    val valid = projectUuid != null && reference.isNotBlank() && parsedAmount?.let { it.isFinite() && it > 0 } == true && date.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))
+    val amountValid = parsedAmount != null && parsedAmount.isFinite() && parsedAmount > 0
+    val pendingFields = buildList {
+        if (projectUuid == null) add(LocalizationManager.t("project"))
+        if (reference.isBlank()) add(LocalizationManager.t("reference_number"))
+        if (!amountValid) add(LocalizationManager.t("amount"))
+        if (!oms.components.isValidIsoDate(date)) add(LocalizationManager.t("date"))
+    }
+    val valid = pendingFields.isEmpty()
     Card(Modifier.widthIn(max = 720.dp).fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(
             Modifier.padding(20.dp).heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
@@ -1068,7 +1075,7 @@ private fun ActEditorDialog(
             FinancialProjectTargetSelector(availableProjects, projectUuid, {
                 loadProjectsOnOpen().also { availableProjects = it }
             }) { projectUuid = it }
-            OutlinedTextField(reference, { reference = it.safeTextInput(500) }, label = { Text(LocalizationManager.t("reference_number")) }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(reference, { reference = it.safeTextInput(500) }, label = { Text(LocalizationManager.t("reference_number") + " *") }, modifier = Modifier.fillMaxWidth())
             oms.components.WrappingActions(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("invoice", "act", "payment", "advance").forEach { type -> oms.components.WorkspaceFilterChip(selected = recordType == type, onClick = { recordType = type }, label = { Text(LocalizationManager.t("record_type_$type")) }) }
             }
@@ -1110,8 +1117,12 @@ private fun ActEditorDialog(
                         .replace(',', '.')
                     amount = if (filtered.matches(Regex("\\d{0,13}(\\.\\d{0,2})?"))) filtered else amount
                 },
-                label = { Text("${LocalizationManager.t("amount")}, $currency") },
+                label = { Text("${LocalizationManager.t("amount")}, $currency *") },
                 modifier = Modifier.fillMaxWidth(),
+                isError = amount.isNotBlank() && !amountValid,
+                supportingText = if (amount.isNotBlank() && !amountValid) {
+                    { Text(LocalizationManager.t("financial_positive_amount")) }
+                } else null,
                 visualTransformation = oms.components.amountDisplay,
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                     keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal
@@ -1136,6 +1147,13 @@ private fun ActEditorDialog(
                     label = { Text(LocalizationManager.t("description")) },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 1
+                )
+            }
+            if (!valid) {
+                Text(
+                    LocalizationManager.t("financial_pending_fields").replace("{fields}", pendingFields.joinToString(", ")),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             oms.components.WrappingActions(Modifier.fillMaxWidth()) {
