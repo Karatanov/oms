@@ -872,24 +872,42 @@ fun FinancialScreen(
             errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
     }
-    if (addAct || editAct != null) { WasmSafeOverlay(onDismiss = { addAct = false; editAct = null }, errorMessage = errorMessage) {
+    if (addAct || editAct != null) {
+        var savingAct by remember { mutableStateOf(false) }
+        val dismissEditor: () -> Unit = {
+            if (!savingAct) {
+                addAct = false
+                editAct = null
+            }
+        }
+        WasmSafeOverlay(onDismiss = if (savingAct) null else dismissEditor, errorMessage = errorMessage) {
             ActEditorDialog(editAct, ProjectRepository.projects, acts, {
                 ProjectRepository.refresh(force = ProjectRepository.projects.isEmpty())
                 ProjectRepository.projects
-            }, { addAct = false; editAct = null }) { projectUuid, request ->
+            }, dismissEditor, savingAct) { projectUuid, request ->
+                if (savingAct) return@ActEditorDialog
+                val existing = editAct
+                savingAct = true
+                errorMessage = null
                 scope.launch {
-                    errorMessage = null
-                    runCatching {
-                        if (editAct == null) OmsApiClient.createFinancialRecord(projectUuid, request)
-                        else OmsApiClient.updateFinancialRecord(editAct!!.projectUuid, editAct!!.act.uuid, projectUuid, request)
-                    }.onSuccess { errorMessage = null; addAct = false; editAct = null; reloadKey++ }
-                        .onFailure { exception ->
-                            errorMessage = LocalizationManager.t("error_save_act")
-                                .replace("{message}", exception.message ?: LocalizationManager.t("unknown_error"))
-                        }
+                    try {
+                        if (existing == null) OmsApiClient.createFinancialRecord(projectUuid, request)
+                        else OmsApiClient.updateFinancialRecord(existing.projectUuid, existing.act.uuid, projectUuid, request)
+                        addAct = false
+                        editAct = null
+                        reloadKey++
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
+                    } catch (exception: Exception) {
+                        errorMessage = LocalizationManager.t("error_save_act")
+                            .replace("{message}", exception.message ?: LocalizationManager.t("unknown_error"))
+                    } finally {
+                        savingAct = false
+                    }
                 }
             }
-        } }
+        }
+    }
     if (showTransferDialog) { WasmSafeOverlay(onDismiss = { showTransferDialog = false }, errorMessage = errorMessage) {
             FinancialTransferDialog(
                 projects = ProjectRepository.projects,
@@ -1013,6 +1031,7 @@ private fun ActEditorDialog(
     knownFinancialRows: List<ProjectActRow>,
     loadProjectsOnOpen: suspend () -> List<oms.model.Project>,
     onDismiss: () -> Unit,
+    saving: Boolean,
     onSave: (String, oms.data.FinancialRecordRequest) -> Unit
 ) {
     var availableProjects by remember { mutableStateOf(projects) }
@@ -1284,8 +1303,10 @@ private fun ActEditorDialog(
                 )
             }
             oms.components.WrappingActions(Modifier.fillMaxWidth()) {
-                oms.components.WorkspaceOutlinedButton(onClick = onDismiss) { Text(LocalizationManager.t("cancel")) }
-                oms.components.WorkspaceButton(onClick = { onSave(projectUuid!!, oms.data.FinancialRecordRequest(recordType, reference, parsedAmount!!, currency, date, description = description.ifBlank { null }, milestone = null, paymentPurpose = paymentPurpose)) }, enabled = valid) { Text(LocalizationManager.t("save")) }
+                oms.components.WorkspaceOutlinedButton(onClick = onDismiss, enabled = !saving) { Text(LocalizationManager.t("cancel")) }
+                oms.components.WorkspaceButton(onClick = { onSave(projectUuid!!, oms.data.FinancialRecordRequest(recordType, reference, parsedAmount!!, currency, date, description = description.ifBlank { null }, milestone = null, paymentPurpose = paymentPurpose)) }, enabled = valid && !saving) {
+                    oms.components.FormSubmitLabel(LocalizationManager.t("save"), saving)
+                }
             }
         }
     }
