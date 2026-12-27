@@ -143,7 +143,7 @@ internal fun ProjectForm(
                 { field("constructionContractNumber", "contract_number", it)() },
                 { ProjectFieldValidation(state, "constructionContractSigningDate", it) { OmsDateField(state["constructionContractSigningDate"], { value -> state["constructionContractSigningDate"] = value }, L.t("contract_date"), Modifier.fillMaxWidth()) } }
             )
-            FormEqualTriplet(
+            ConstructionDates(
                 { ProjectFieldValidation(state, "constructionStartDate", it) { OmsDateField(state["constructionStartDate"], { value -> state["constructionStartDate"] = value }, L.t("construction_start_date"), Modifier.fillMaxWidth()) } },
                 { ProjectFieldValidation(state, "projectedCompletionTime", it) { OmsDateField(state["projectedCompletionTime"], { value -> state["projectedCompletionTime"] = value }, L.t("planned_end_date"), Modifier.fillMaxWidth()) } },
                 { ProjectFieldValidation(state, "endDate", it) { OmsDateField(state["endDate"], { value -> state["endDate"] = value }, L.t("actual_end_date"), Modifier.fillMaxWidth()) } }
@@ -264,20 +264,22 @@ private fun FormTriplet(
 }
 
 @Composable
-private fun FormEqualTriplet(
-    first: @Composable (Modifier) -> Unit,
-    second: @Composable (Modifier) -> Unit,
-    third: @Composable (Modifier) -> Unit
+private fun ConstructionDates(
+    start: @Composable (Modifier) -> Unit,
+    plannedEnd: @Composable (Modifier) -> Unit,
+    actualEnd: @Composable (Modifier) -> Unit
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth < 900.dp) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            first(Modifier.fillMaxWidth())
-            second(Modifier.fillMaxWidth())
-            third(Modifier.fillMaxWidth())
+        val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+        if (maxWidth < 900.dp * scale) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                start(Modifier.fillMaxWidth())
+                FormPair(plannedEnd, actualEnd, rowMinWidth = 640.dp * scale)
+            }
         } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            first(Modifier.weight(1f))
-            second(Modifier.weight(1f))
-            third(Modifier.weight(1f))
+            start(Modifier.weight(1f))
+            plannedEnd(Modifier.weight(1f))
+            actualEnd(Modifier.weight(1f))
         }
     }
 }
