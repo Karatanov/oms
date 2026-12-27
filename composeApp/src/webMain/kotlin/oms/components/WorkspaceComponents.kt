@@ -60,10 +60,11 @@ fun PageHeading(
     iconText: String? = null,
     actions: (@Composable () -> Unit)? = null
 ) {
+    val mobile = oms.layout.LocalMobileLayout.current
     BoxWithConstraints(Modifier.fillMaxWidth()
         .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium)
         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium)
-        .padding(12.dp)) {
+        .padding(horizontal = if (mobile) 10.dp else 12.dp, vertical = if (mobile) 8.dp else 12.dp)) {
         // FlowRow introduces another layout scope, so retain this constraint
         // before composing the responsive action area.
         val availableWidth = maxWidth
@@ -89,7 +90,7 @@ fun PageHeading(
                         title,
                         modifier = Modifier.semantics { heading() }
                             .then(if (titleTruncated) Modifier.buttonHandCursor() else Modifier),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = if (mobile) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         onTextLayout = { titleTruncated = it.hasVisualOverflow }
@@ -111,7 +112,7 @@ fun PageHeading(
                 }
             }
         } else {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (mobile) 4.dp else 8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { HeadingText(Modifier.weight(1f)) }
                 actions?.let { content ->
                     FlowRow(
@@ -275,18 +276,24 @@ fun AdaptivePagination(sizeControls: @Composable () -> Unit, navigation: @Compos
 
 @Composable
 fun FormSectionTitle(text: String, icon: ImageVector) {
-    HorizontalDivider(Modifier.padding(top = 8.dp, bottom = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
+    val mobile = oms.layout.LocalMobileLayout.current
+    if (!mobile) HorizontalDivider(Modifier.padding(top = 8.dp, bottom = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
     Row(
         modifier = Modifier.fillMaxWidth()
             .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = .45f), MaterialTheme.shapes.small)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 10.dp, vertical = if (mobile) 5.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Box(Modifier.size(28.dp).background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.small), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(if (mobile) 24.dp else 28.dp).background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.small), contentAlignment = Alignment.Center) {
             Icon(icon, null, Modifier.size(OmsDimensions.IconSize), tint = MaterialTheme.colorScheme.primary)
         }
-        Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        Text(
+            text,
+            modifier = Modifier.weight(1f).semantics { heading() },
+            style = if (mobile) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onPrimaryContainer
+        )
     }
 }
 
