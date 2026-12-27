@@ -1008,17 +1008,25 @@ private fun FinancialTransferDialog(
 ) {
     var availableProjects by remember { mutableStateOf(projects) }
     var projectUuid by remember { mutableStateOf(projects.firstOrNull { it.projectType.equals("project", true) }?.id) }
+    val mobile = oms.layout.LocalMobileLayout.current
     Card(Modifier.widthIn(max = 620.dp).fillMaxWidth()) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(LocalizationManager.t("financial_transfer_title"), style = MaterialTheme.typography.titleLarge)
+        Column(Modifier.padding(if (mobile) 12.dp else 20.dp),
+            verticalArrangement = Arrangement.spacedBy(if (mobile) 8.dp else 12.dp)) {
+            Text(LocalizationManager.t("financial_transfer_title"),
+                style = if (mobile) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
             FinancialProjectTargetSelector(availableProjects, projectUuid, {
                 loadProjectsOnOpen().also { availableProjects = it }
-            }) { projectUuid = it }
-            Text(LocalizationManager.t("financial_import_hint"), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End)) {
+            }, allowRootTarget = true) { projectUuid = it }
+            Text(LocalizationManager.t("financial_import_hint"),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            oms.components.WrappingActions(Modifier.fillMaxWidth()) {
                 oms.components.WorkspaceOutlinedButton(onClick = onDismiss) { Text(LocalizationManager.t("cancel")) }
-                oms.components.WorkspaceOutlinedButton(onClick = { projectUuid?.let(onExport) }, enabled = projectUuid != null) { Text(LocalizationManager.t("export_to_excel")) }
-                oms.components.WorkspaceButton(onClick = { projectUuid?.let(onImport) }, enabled = projectUuid != null) { Text(LocalizationManager.t("import_xls")) }
+                oms.components.WorkspaceOutlinedButton(onClick = { projectUuid?.let(onExport) }, enabled = projectUuid != null) {
+                    Text(LocalizationManager.t("export_to_excel"))
+                }
+                oms.components.WorkspaceButton(onClick = { projectUuid?.let(onImport) }, enabled = projectUuid != null) {
+                    Text(LocalizationManager.t("import_xls"))
+                }
             }
         }
     }
@@ -1318,6 +1326,7 @@ private fun FinancialProjectTargetSelector(
     projects: List<oms.model.Project>,
     selectedTargetUuid: String?,
     loadProjectsOnOpen: suspend () -> List<oms.model.Project>,
+    allowRootTarget: Boolean = false,
     onTargetSelect: (String?) -> Unit
 ) {
     var availableProjects by remember { mutableStateOf(projects) }
@@ -1365,11 +1374,11 @@ private fun FinancialProjectTargetSelector(
         FinancialProjectLevelDropdown(
             LocalizationManager.t("select_project"), rootProjects, rootUuid,
             onSelect = { selected ->
-                if (selected != rootUuid) {
+                if (selected != rootUuid || allowRootTarget) {
                     rootUuid = selected
                     subprojectUuid = null
                     partUuid = null
-                    onTargetSelect(null)
+                    onTargetSelect(if (allowRootTarget) selected else null)
                 }
             },
             loadOptionsOnOpen = { loadAndRemember().filter { it.projectType.equals("project", true) } }
