@@ -1280,6 +1280,17 @@ private fun FinancialProjectTargetSelector(
                 }
             }
         )
+        if (partUuid != null && subprojectUuid != null) {
+            oms.components.WorkspaceTextButton(
+                onClick = {
+                    partUuid = null
+                    onTargetSelect(subprojectUuid)
+                },
+                modifier = Modifier.align(androidx.compose.ui.Alignment.End)
+            ) {
+                Text(LocalizationManager.t("select_whole_subproject"))
+            }
+        }
     }
 }
 
