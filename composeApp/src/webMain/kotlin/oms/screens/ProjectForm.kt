@@ -81,13 +81,30 @@ internal fun ProjectForm(
                 if (state.projectType != "project") {
                     val parentType = if (state.projectType == "subproject") "project" else "subproject"
                     val choices = parents.filter { it.projectType == parentType }
+                    val selectedParent = choices.firstOrNull { it.uuid == state.parentUuid }
+                    val parentLabel: (ApiProject) -> String = { "${it.siteNumber} — ${it.name}" }
+                    val selectParent: (ApiProject) -> Unit = { state.parentUuid = it.uuid }
+                    val loadChoices: suspend () -> List<ApiProject> = {
+                        (loadParentsOnOpen?.invoke() ?: choices).filter { it.projectType == parentType }
+                    }
                     ProjectFieldValidation(state, "parent") {
-                    InlineOptionPicker(choices, choices.firstOrNull { it.uuid == state.parentUuid },
-                        L.t(if (parentType == "project") "select_parent_project" else "select_parent_subproject"),
-                        { state.parentUuid = it.uuid }, { "${it.siteNumber} — ${it.name}" },
-                        loadOptionsOnOpen = {
-                            (loadParentsOnOpen?.invoke() ?: choices).filter { it.projectType == parentType }
-                        })
+                        if (parentType == "subproject") {
+                            SearchableOptionPicker(
+                                options = choices,
+                                selected = selectedParent,
+                                label = L.t("select_parent_subproject"),
+                                onSelect = selectParent,
+                                itemLabel = parentLabel,
+                                placeholder = L.t("parent_subproject_search"),
+                                loadOptionsOnInput = if (parents.isEmpty()) loadChoices else null,
+                                restoreSelectionOnDismiss = true
+                            )
+                        } else {
+                            InlineOptionPicker(
+                                choices, selectedParent, L.t("select_parent_project"),
+                                selectParent, parentLabel, loadOptionsOnOpen = loadChoices
+                            )
+                        }
                     }
                 }
             }
