@@ -10,6 +10,7 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,9 +48,17 @@ fun HoldToScrollButton(
                     val continuousJob = scope.launch {
                         delay(viewConfiguration.longPressTimeoutMillis)
                         suppressClick = true
+                        // Preserve the original speed per 16 ms, independent of display refresh rate.
+                        var previous = withFrameNanos { it }
+                        var elapsedMs = 0f
                         while (isActive) {
-                            scrollState.scrollBy(sign * continuousPixelsPerFrame)
-                            delay(16)
+                            val now = withFrameNanos { it }
+                            // Avoid jumping across columns when a background tab resumes.
+                            val deltaMs = ((now - previous) / 1_000_000f).coerceIn(0f, 50f)
+                            previous = now
+                            elapsedMs += deltaMs
+                            val speed = .35f + .65f * (elapsedMs / 350f).coerceAtMost(1f)
+                            scrollState.scrollBy(sign * continuousPixelsPerFrame * speed * deltaMs / 16f)
                         }
                     }
                     try {
