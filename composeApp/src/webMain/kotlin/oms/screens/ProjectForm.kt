@@ -172,6 +172,7 @@ internal fun ProjectForm(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ContractInformationCard(
     state: ProjectFormState, prefix: String,
@@ -194,7 +195,19 @@ private fun ContractInformationCard(
             FormTriplet(
                 { modifier -> ProjectFieldValidation(state, prefix + "StartDate", modifier) { OmsDateField(startDate, onStartDateChange, L.t("contract_start_date"), Modifier.fillMaxWidth()) } },
                 { modifier -> ProjectFieldValidation(state, prefix + "PlannedEndDate", modifier) { OmsDateField(plannedEndDate, onPlannedEndDateChange, L.t("contract_planned_end_date"), Modifier.fillMaxWidth()) } },
-                { modifier -> OutlinedTextField(duration, {}, label = { Text(L.t("contract_duration")) }, readOnly = true, singleLine = true, modifier = modifier) }
+                { modifier ->
+                    FlowRow(
+                        modifier = modifier,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(L.t("contract_duration"), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(duration.ifBlank { "—" }, style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary)
+                    }
+                }
             )
         }
     }
@@ -238,9 +251,9 @@ private fun FormTriplet(
     third: @Composable (Modifier) -> Unit
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth < 900.dp) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            first(Modifier.fillMaxWidth())
-            second(Modifier.fillMaxWidth())
+        val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+        if (maxWidth < 900.dp * scale) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FormPair(first, second, rowMinWidth = 640.dp * scale)
             third(Modifier.fillMaxWidth())
         } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             first(Modifier.weight(1f))
