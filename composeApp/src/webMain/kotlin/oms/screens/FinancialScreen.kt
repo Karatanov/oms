@@ -1024,9 +1024,12 @@ private fun ActEditorDialog(
     var date by remember { mutableStateOf(existing?.act?.paymentDate ?: existing?.act?.recordDate ?: currentIsoDate()) }
     var description by remember { mutableStateOf(existing?.act?.description ?: existing?.act?.milestone ?: "") }
     var paymentPurpose by remember { mutableStateOf(existing?.act?.paymentPurpose ?: "works") }
-    var basisActs by remember { mutableStateOf<List<ApiFinancialRecord>>(emptyList()) }
-    var loadingBasisActs by remember { mutableStateOf(false) }
-    LaunchedEffect(recordType, projectUuid, availableProjects, knownFinancialRows) {
+    var basisActs by remember(projectUuid, recordType) { mutableStateOf<List<ApiFinancialRecord>>(emptyList()) }
+    var loadingBasisActs by remember(projectUuid, recordType) { mutableStateOf(false) }
+    var basisLoadFailed by remember(projectUuid, recordType) { mutableStateOf(false) }
+    var basisAttempt by remember(projectUuid, recordType) { mutableStateOf(0) }
+    LaunchedEffect(recordType, projectUuid, availableProjects, knownFinancialRows, basisAttempt) {
+        basisLoadFailed = false
         val selectedTargetUuid = projectUuid
         if (recordType !in setOf("payment", "advance") || selectedTargetUuid == null) {
             basisActs = emptyList()
@@ -1052,7 +1055,14 @@ private fun ActEditorDialog(
             localActs
         } else {
             basisTargetUuids.flatMap { targetUuid ->
-                runCatching { OmsApiClient.financials(targetUuid).data }.getOrDefault(emptyList())
+                try {
+                    OmsApiClient.financials(targetUuid).data
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    basisLoadFailed = true
+                    emptyList()
+                }
             }.filter { it.recordType.equals("act", true) }
         }.distinctBy { it.uuid }
         loadingBasisActs = false
@@ -1096,6 +1106,15 @@ private fun ActEditorDialog(
                 InlineOptionPicker(options = listOf("works", "equipment", "technical_supervision", "engineer_consultant"),
                     selected = paymentPurpose, showSelectionContext = compactRecord, prompt = LocalizationManager.t("payment_purpose"), onSelect = { paymentPurpose = it },
                     itemLabel = { LocalizationManager.t("payment_purpose_$it") })
+            }
+            if (basisLoadFailed && !loadingBasisActs) {
+                oms.components.ContentState(
+                    LocalizationManager.t("payment_basis_load_failed"),
+                    onRetry = { basisAttempt++ }
+                )
+            }
+            if (loadingBasisActs && basisActs.isNotEmpty()) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
             }
             if (recordType in setOf("payment", "advance") && basisActs.isNotEmpty()) {
                 val selectedBasis = basisActs.firstOrNull { it.referenceNumber == description }
