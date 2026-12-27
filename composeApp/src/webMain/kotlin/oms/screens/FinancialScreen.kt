@@ -1008,6 +1008,12 @@ private fun FinancialTransferDialog(
 ) {
     var availableProjects by remember { mutableStateOf(projects) }
     var projectUuid by remember { mutableStateOf(projects.firstOrNull { it.projectType.equals("project", true) }?.id) }
+    val target = availableProjects.firstOrNull { it.id == projectUuid }
+    LaunchedEffect(availableProjects) {
+        if (projectUuid == null) {
+            projectUuid = availableProjects.singleOrNull { it.projectType.equals("project", true) }?.id
+        }
+    }
     val mobile = oms.layout.LocalMobileLayout.current
     Card(Modifier.widthIn(max = 620.dp).fillMaxWidth()) {
         Column(Modifier.padding(if (mobile) 12.dp else 20.dp),
@@ -1019,12 +1025,28 @@ private fun FinancialTransferDialog(
             }, allowRootTarget = true) { projectUuid = it }
             Text(LocalizationManager.t("financial_import_hint"),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (target != null) {
+                val level = when {
+                    target.projectType.equals("subproject_part", true) -> "subproject_part"
+                    target.projectType.equals("subproject", true) -> "subproject"
+                    else -> "project"
+                }
+                val title = if (target.siteNumber.isBlank() || target.siteNumber.equals(target.name, true))
+                    target.name else "${target.siteNumber} — ${target.name}"
+                Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
+                    Text("${LocalizationManager.t(level)} · $title",
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.labelLarge)
+                }
+            }
             oms.components.WrappingActions(Modifier.fillMaxWidth()) {
                 oms.components.WorkspaceOutlinedButton(onClick = onDismiss) { Text(LocalizationManager.t("cancel")) }
-                oms.components.WorkspaceOutlinedButton(onClick = { projectUuid?.let(onExport) }, enabled = projectUuid != null) {
+                oms.components.WorkspaceOutlinedButton(onClick = { target?.id?.let(onExport) }, enabled = target != null) {
                     Text(LocalizationManager.t("export_to_excel"))
                 }
-                oms.components.WorkspaceButton(onClick = { projectUuid?.let(onImport) }, enabled = projectUuid != null) {
+                oms.components.WorkspaceButton(onClick = { target?.id?.let(onImport) }, enabled = target != null) {
                     Text(LocalizationManager.t("import_xls"))
                 }
             }
