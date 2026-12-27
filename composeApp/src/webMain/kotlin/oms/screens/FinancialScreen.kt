@@ -1024,6 +1024,9 @@ private fun ActEditorDialog(
     var date by remember { mutableStateOf(existing?.act?.paymentDate ?: existing?.act?.recordDate ?: currentIsoDate()) }
     var description by remember { mutableStateOf(existing?.act?.description ?: existing?.act?.milestone ?: "") }
     var paymentPurpose by remember { mutableStateOf(existing?.act?.paymentPurpose ?: "works") }
+    var originalPayment by remember(projectUuid, recordType) {
+        mutableStateOf<Pair<String, String>?>(null)
+    }
     var basisActs by remember(projectUuid, recordType) { mutableStateOf<List<ApiFinancialRecord>>(emptyList()) }
     var loadingBasisActs by remember(projectUuid, recordType) { mutableStateOf(false) }
     var basisLoadFailed by remember(projectUuid, recordType) { mutableStateOf(false) }
@@ -1176,6 +1179,11 @@ private fun ActEditorDialog(
                             chosenActId = act.uuid
                             changingAct = false
                             description = act.referenceNumber
+                            // Keep the original payment through successive act selections.
+                            if (originalPayment == null && parsedAmount != null && amountValid &&
+                                (parsedAmount != act.amount || currency != act.currency)) {
+                                originalPayment = amount to currency
+                            }
                             amount = act.amount.toString()
                             currency = act.currency
                         },
@@ -1210,7 +1218,10 @@ private fun ActEditorDialog(
                     val filtered = entered.take(32)
                         .filter { it.isDigit() || it == '.' || it == ',' }
                         .replace(',', '.')
-                    amount = if (filtered.matches(Regex("\\d{0,13}(\\.\\d{0,2})?"))) filtered else amount
+                    if (filtered != amount && filtered.matches(Regex("\\d{0,13}(\\.\\d{0,2})?"))) {
+                        originalPayment = null
+                        amount = filtered
+                    }
                 },
                 label = { Text("${LocalizationManager.t("amount")}, $currency *") },
                 modifier = Modifier.fillMaxWidth(),
@@ -1224,11 +1235,24 @@ private fun ActEditorDialog(
                 ),
                 singleLine = true
             )
+            originalPayment?.let { (previousAmount, previousCurrency) ->
+                val previousValue = previousAmount.replace(',', '.').toDouble()
+                if (previousValue != parsedAmount || previousCurrency != currency) {
+                    oms.components.WorkspaceTextButton(onClick = {
+                        amount = previousAmount
+                        currency = previousCurrency
+                        originalPayment = null
+                    }) {
+                        Text(LocalizationManager.t("payment_restore_amount")
+                            .replace("{amount}", previousValue.toMoney(previousCurrency)))
+                    }
+                }
+            }
             if (compactRecord) {
                 InlineOptionPicker(
                     options = listOf("EUR", "UAH"), selected = currency,
                     prompt = LocalizationManager.t("record_currency_short"), showSelectionContext = true,
-                    onSelect = { currency = it }, itemLabel = { it }
+                    onSelect = { if (currency != it) originalPayment = null; currency = it }, itemLabel = { it }
                 )
             } else {
                 Text(LocalizationManager.t("original_record_currency"), style = MaterialTheme.typography.labelLarge)
@@ -1236,7 +1260,7 @@ private fun ActEditorDialog(
                     listOf("EUR", "UAH").forEach { code ->
                         oms.components.WorkspaceFilterChip(
                             selected = currency == code,
-                            onClick = { currency = code },
+                            onClick = { if (currency != code) originalPayment = null; currency = code },
                             label = { Text(LocalizationManager.t("currency_${code.lowercase()}")) }
                         )
                     }
