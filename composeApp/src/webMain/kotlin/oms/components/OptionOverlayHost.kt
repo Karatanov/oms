@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ClearAll
 import androidx.compose.material.icons.filled.VerticalAlignTop
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -177,14 +178,19 @@ fun OptionOverlayHost(content: @Composable () -> Unit) {
                             verticalAlignment = Alignment.CenterVertically) {
                             val total = menu.labels.size - if (menu.clearIndex != null && menu.clearIndex in menu.labels.indices) 1 else 0
                             val selectedCount = menu.selectedIndexes.count { it != menu.clearIndex }
-                            Text(
-                                LocalizationManager.t("picker_selection_count")
-                                    .replace("{count}", selectedCount.toString())
-                                    .replace("{total}", total.toString()),
-                                Modifier.weight(1f).padding(start = 8.dp),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            val countLabel = LocalizationManager.t("picker_selection_count")
+                                .replace("{count}", selectedCount.toString())
+                                .replace("{total}", total.toString())
+                            BoxWithConstraints(Modifier.weight(1f).padding(start = 8.dp)) {
+                                val compactCount = maxWidth < 160.dp * density.fontScale
+                                Text(
+                                    if (compactCount) "$selectedCount / $total" else countLabel,
+                                    modifier = Modifier.clearAndSetSemantics { contentDescription = countLabel },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (selectedCount > 0) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                             val clear = menu.clearIndex
                             if (clear != null && selectedCount > 0 && listState.firstVisibleItemIndex > clear) {
                                 val clearLabel = menu.labels[clear]
@@ -213,7 +219,11 @@ fun OptionOverlayHost(content: @Composable () -> Unit) {
                                         LocalizationManager.t("chart_scroll_start"), Modifier.size(18.dp))
                                 }
                             }
-                            WorkspaceTextButton(onClick = menu.onDismiss) {
+                            if (width < 320.dp * density.fontScale.coerceAtLeast(1f)) {
+                                WorkspaceIconButton(onClick = menu.onDismiss, modifier = Modifier.size(40.dp)) {
+                                    Icon(Icons.Default.Close, LocalizationManager.t("close"), Modifier.size(20.dp))
+                                }
+                            } else WorkspaceTextButton(onClick = menu.onDismiss) {
                                 Text(LocalizationManager.t("close"))
                             }
                         }
