@@ -95,7 +95,9 @@ fun TooltipOverlayHost(content: @Composable () -> Unit) {
                 val indicator = MaterialTheme.colorScheme.inverseOnSurface
                 val textScroll = key(tooltip.id) { rememberScrollState() }
                 val density = LocalDensity.current
-                val width = 300.dp.coerceAtMost((maxWidth - 16.dp).coerceAtLeast(1.dp))
+                val pinned = tooltip.onDismiss != null
+                val widthLimit = if (pinned) 400.dp else 300.dp
+                val width = widthLimit.coerceAtMost((maxWidth - 16.dp).coerceAtLeast(1.dp))
                 val bottom = with(density) { tooltip.bounds.bottom.toDp() }
                 val top = with(density) { tooltip.bounds.top.toDp() }
                 // A generic tooltip fits in 164dp, but the project-status
@@ -106,8 +108,13 @@ fun TooltipOverlayHost(content: @Composable () -> Unit) {
                 val gap = 6.dp
                 val belowSpace = (maxHeight - bottom - gap - 8.dp).coerceAtLeast(1.dp)
                 val aboveSpace = (top - gap - 8.dp).coerceAtLeast(1.dp)
-                val below = belowSpace >= 172.dp || belowSpace >= aboveSpace
-                val availableHeight = (if (below) belowSpace else aboveSpace).coerceAtMost(maxTooltipHeight)
+                val below = belowSpace >= aboveSpace ||
+                    belowSpace >= (if (pinned) maxTooltipHeight else 172.dp)
+                // In a short viewport let a pinned explanation overlap its anchor
+                // rather than clipping the close button and the first lines of text.
+                val sideSpace = if (below) belowSpace else aboveSpace
+                val availableHeight = sideSpace.coerceAtLeast(if (pinned) 96.dp else 1.dp)
+                    .coerceAtMost(maxTooltipHeight)
                 var measuredSize by remember(tooltip.id) { mutableStateOf<androidx.compose.ui.unit.IntSize?>(null) }
                 val placedWidth = with(density) { measuredSize?.width?.toDp() ?: width }.coerceAtMost(width)
                 val placedHeight = with(density) { measuredSize?.height?.toDp() ?: availableHeight }.coerceAtMost(availableHeight)
