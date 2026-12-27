@@ -426,8 +426,9 @@ fun FinancialScreen(
         }
     }.let { if (ascending) it else it.reversed() })
     val referenceTerm = referenceQuery.trim().removePrefix("№").trim()
-    val visibleActs = if (referenceTerm.isEmpty()) ledgerRows else ledgerRows.filter {
-        it.act.referenceNumber.contains(referenceTerm, ignoreCase = true)
+    val referenceKey = oms.urp3.financialReferenceKey(referenceTerm)
+    val visibleActs = if (referenceKey.isEmpty()) ledgerRows else ledgerRows.filter {
+        oms.urp3.financialReferenceKey(it.act.referenceNumber).contains(referenceKey, ignoreCase = true)
     }
     val pageCount = if (visibleActs.isEmpty() || pageSize == Int.MAX_VALUE) 1
     else (visibleActs.size + pageSize - 1) / pageSize
@@ -439,7 +440,7 @@ fun FinancialScreen(
     LaunchedEffect(visibleActs.size, pageSize) { currentPage = currentPage.coerceIn(0, pageCount - 1) }
     val pageRows = if (pageSize == Int.MAX_VALUE) visibleActs else visibleActs.drop(currentPage * pageSize).take(pageSize)
     val financialPdfFilterSummary = buildList {
-        if (referenceTerm.isNotEmpty()) add("${LocalizationManager.t("reference_number")}: $referenceTerm")
+        if (referenceKey.isNotEmpty()) add("${LocalizationManager.t("reference_number")}: $referenceTerm")
         recordTypeFilter?.let { add("${LocalizationManager.t("type")}: ${LocalizationManager.t("record_type_$it")}") }
         paymentPurposeFilter?.let { add("${LocalizationManager.t("payment_purpose")}: ${LocalizationManager.t("payment_purpose_$it")}") }
         trancheFilter?.let { add("${LocalizationManager.t("tranche")}: ${it.financialTrancheCode()}") }
@@ -847,7 +848,7 @@ fun FinancialScreen(
                 },
                 header = { FinancialTableHeader(sort, ascending, ::selectSort); HorizontalDivider() }
             ) {
-                        if (ledgerReady && visibleActs.isEmpty()) Text(LocalizationManager.t(if (referenceTerm.isEmpty()) emptyRecordsMessage else "picker_no_matches"))
+                        if (ledgerReady && visibleActs.isEmpty()) Text(LocalizationManager.t(if (referenceKey.isEmpty()) emptyRecordsMessage else "picker_no_matches"))
                         pageRows.forEach { row ->
                             Row(Modifier.width(financialTableWidth).padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 FinancialRecordIdentity(row)
