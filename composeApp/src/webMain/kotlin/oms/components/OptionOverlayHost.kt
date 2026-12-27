@@ -275,11 +275,19 @@ fun OptionOverlayHost(content: @Composable () -> Unit) {
                                 Text(displayLabel, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
                                     color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
                                 when {
-                                    menu.multiSelect && !isClearAction -> Checkbox(
+                                    isClearAction -> Icon(
+                                        Icons.Default.ClearAll, null, Modifier.size(20.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    menu.multiSelect -> Checkbox(
                                         checked = isSelected,
                                         onCheckedChange = null
                                     )
-                                    isSelected -> Icon(Icons.Default.Check, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                                    isSelected -> Icon(
+                                        Icons.Default.Check, null, Modifier.size(18.dp),
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                    else -> Spacer(Modifier.size(18.dp))
                                 }
                             }
                         }
