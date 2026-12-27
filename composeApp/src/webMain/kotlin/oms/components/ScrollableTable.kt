@@ -49,7 +49,6 @@ fun ScrollableTable(
     var tableTopInRoot by remember { mutableStateOf(0f) }
     var tableTopInPage by remember { mutableStateOf<Float?>(null) }
     var tableHeight by remember { mutableStateOf(0) }
-    var tableViewportWidth by remember { mutableStateOf(0) }
     var headerHeight by remember { mutableStateOf(0) }
     // Browser/Wasm scrolling is applied as a layer transform, so layout
     // coordinates alone can remain stale while the page moves.  Keep the
@@ -75,13 +74,6 @@ fun ScrollableTable(
         liveTableTop + tableHeight > contentTop
     val navigatorVisible = showScrollControls && interactive && scroll.maxValue > 0 && tableVisibleInViewport
     val mobile = oms.layout.LocalMobileLayout.current
-    val navigationStep = (tableViewportWidth * .8f).coerceIn(1f, 720f)
-    DisposableEffect(navigatorId, navigatorVisible, navigationStep, mobile) {
-        if (navigatorVisible) navigatorOverlay.show(navigatorId, scroll, navigationStep, mobile)
-        else navigatorOverlay.dismiss(navigatorId)
-        onDispose { navigatorOverlay.dismiss(navigatorId) }
-    }
-
     // Keep a wide table's intrinsic width inside its own viewport. Without
     // this clip, Compose/Wasm can propagate the child width to the page and
     // create a horizontal scrollbar above the table and its charts.
@@ -92,6 +84,15 @@ fun ScrollableTable(
         val canPinStart = pinnedStartWidth != null && maxWidth - pinnedStartWidth >= 240.dp &&
             pinnedStartHeader != null && pinnedStartContent != null
         val inset = if (canPinStart) pinnedStartWidth ?: 0.dp else 0.dp
+        // Keep some data visible across steps, including the first step that pins the identifier.
+        val navigationStep = with(androidx.compose.ui.platform.LocalDensity.current) {
+            ((maxWidth - inset).toPx() * .8f).coerceIn(1f, 720f)
+        }
+        DisposableEffect(navigatorId, navigatorVisible, navigationStep, mobile) {
+            if (navigatorVisible) navigatorOverlay.show(navigatorId, scroll, navigationStep, mobile)
+            else navigatorOverlay.dismiss(navigatorId)
+            onDispose { navigatorOverlay.dismiss(navigatorId) }
+        }
         Column(
             Modifier.fillMaxWidth()
                 .onGloballyPositioned { coordinates ->
@@ -102,7 +103,6 @@ fun ScrollableTable(
                     tableTopInRoot = top
                     tableTopInPage = top + (pageScrollState?.value ?: 0)
                     tableHeight = coordinates.size.height
-                    tableViewportWidth = coordinates.size.width
                 }
         ) {
             // The header itself must live outside the clipped horizontal-scroll
