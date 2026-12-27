@@ -166,17 +166,36 @@ fun ContentState(message: String, loading: Boolean = false, error: Boolean = fal
                     style = MaterialTheme.typography.bodyMedium, color = foreground)
             }
         }
-        if (maxWidth >= 440.dp) {
+        val textScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+        if (onRetry == null) {
+            Message(Modifier.fillMaxWidth())
+        } else if (maxWidth >= 440.dp * textScale) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Message(Modifier.weight(1f))
                 RetryAction()
             }
+        } else if (maxWidth >= 240.dp * textScale) {
+            val retryLabel = LocalizationManager.t("retry")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Message(Modifier.weight(1f))
+                OmsTooltipBox(tooltip = { Text(retryLabel) }, enabled = !loading) {
+                    WorkspaceIconButton(
+                        onClick = onRetry,
+                        enabled = !loading,
+                        modifier = Modifier.size(44.dp).chartControlFocus(),
+                        colors = IconButtonDefaults.iconButtonColors(
+                            containerColor = foreground.copy(alpha = .08f),
+                            contentColor = foreground
+                        )
+                    ) {
+                        Icon(Icons.Outlined.Refresh, retryLabel, Modifier.size(20.dp))
+                    }
+                }
+            }
         } else {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Message(Modifier.fillMaxWidth())
-                if (onRetry != null) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { RetryAction() }
-                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { RetryAction() }
             }
         }
     }
