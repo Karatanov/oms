@@ -42,6 +42,7 @@ private data class TooltipEntry(
     val id: Any,
     val bounds: Rect,
     val content: @Composable () -> Unit,
+    val dismissAutomatic: (() -> Unit)? = null,
     val onDismiss: (() -> Unit)? = null
 )
 private class TooltipOverlayState {
@@ -71,14 +72,20 @@ fun TooltipOverlayHost(content: @Composable () -> Unit) {
                 .onGloballyPositioned { if (it.isAttached) hostOrigin = it.positionInRoot() }
                 .onPointerEvent(PointerEventType.Press, pass = PointerEventPass.Initial) { event ->
                     val entry = state.entry ?: return@onPointerEvent
-                    val dismiss = entry.onDismiss ?: return@onPointerEvent
                     val press = event.changes.firstOrNull { it.pressed && !it.previousPressed }
                         ?: return@onPointerEvent
                     val point = hostOrigin + press.position
-                    // Leave the original control's toggle and the underlying tap intact.
-                    if (!entry.bounds.contains(point) && tooltipBounds?.contains(point) == false) {
-                        dismiss()
+                    if (entry.dismissAutomatic != null) {
+                        entry.dismissAutomatic.invoke()
+                        return@onPointerEvent
                     }
+                    // Leave the original control's toggle and the underlying tap intact.
+                    if (!entry.bounds.contains(point) && tooltipBounds?.contains(point) != true) {
+                        entry.onDismiss?.invoke()
+                    }
+                }
+                .onPointerEvent(PointerEventType.Scroll, pass = PointerEventPass.Initial) {
+                    state.entry?.dismissAutomatic?.invoke()
                 }
         ) {
             content()
@@ -183,6 +190,7 @@ fun OmsTooltipBox(
                 id = id,
                 bounds = bounds,
                 content = { currentTooltip() },
+                dismissAutomatic = if (!pinned && !forceOpen) { { dismiss() } } else null,
                 onDismiss = if (pinned) { { dismiss() } } else null
             )
         }
