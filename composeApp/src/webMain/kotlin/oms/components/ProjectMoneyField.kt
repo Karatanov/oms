@@ -55,6 +55,9 @@ fun ProjectMoneyField(label: String, value: ProjectMoneyDraft, currentRate: Proj
             // Keep the constraint value outside nested layout scopes: their receivers
             // otherwise hide BoxWithConstraintsScope.maxWidth on Kotlin/JS.
             val availableWidth = maxWidth
+            val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+            val narrow = availableWidth < 480.dp * scale
+            val pairCurrency = narrow && availableWidth >= 316.dp * scale
             val amountField: @Composable () -> Unit = {
                 OutlinedTextField(value.amount, { if (amountInput.matches(it)) {
                     val changed = value.copy(amount = it)
@@ -69,7 +72,7 @@ fun ProjectMoneyField(label: String, value: ProjectMoneyDraft, currentRate: Proj
                 InlineOptionPicker(listOf("EUR", "UAH"), value.currency, L.t("currency"), { selected ->
                     val changed = value.copy(currency = selected, amount = value.converted.ifBlank { value.amount }, converted = value.amount)
                     onChange(if (currentRate != null && !value.edited) changed.withRate(currentRate) else changed.recalculate())
-                }, { L.t("currency_${it.lowercase()}") })
+                }, { if (pairCurrency) it else L.t("currency_${it.lowercase()}") })
             }
             val rateField: @Composable (Modifier) -> Unit = { modifier ->
                 OutlinedTextField(value.rate, { if (rateInput.matches(it)) onChange(value.copy(rate = it, date = currentIsoDate(), edited = true).recalculate()) },
@@ -80,7 +83,7 @@ fun ProjectMoneyField(label: String, value: ProjectMoneyDraft, currentRate: Proj
                     Text(
                         L.t(if (value.edited) "project_money_manual" else "project_money_nbu") + " " + value.date.toOmsDate(),
                         style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.weight(1f), maxLines = 2
+                        modifier = Modifier.weight(1f)
                     )
                     OmsTooltipBox(tooltip = { Text(L.t("project_money_reset")) }) {
                         WorkspaceIconButton(
@@ -93,7 +96,7 @@ fun ProjectMoneyField(label: String, value: ProjectMoneyDraft, currentRate: Proj
                     }
                 }
             }
-            if (availableWidth >= 820.dp) {
+            if (availableWidth >= 820.dp * scale) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { amountField() }
                     Box(Modifier.width(132.dp)) { currencyPicker() }
@@ -101,7 +104,7 @@ fun ProjectMoneyField(label: String, value: ProjectMoneyDraft, currentRate: Proj
                     Box(Modifier.width(156.dp)) { rateField(Modifier) }
                     Box(Modifier.width(174.dp)) { rateInfo() }
                 }
-            } else if (availableWidth >= 480.dp) {
+            } else if (!narrow) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) { amountField() }
@@ -115,11 +118,25 @@ fun ProjectMoneyField(label: String, value: ProjectMoneyDraft, currentRate: Proj
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    amountField()
-                    currencyPicker()
+                    if (pairCurrency) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f)) { amountField() }
+                            Box(Modifier.width(84.dp * scale)) { currencyPicker() }
+                        }
+                    } else {
+                        amountField()
+                        currencyPicker()
+                    }
                     convertedField()
-                    rateField(Modifier)
-                    rateInfo()
+                    if (availableWidth >= 400.dp * scale) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            rateField(Modifier.width(212.dp * scale))
+                            Box(Modifier.weight(1f)) { rateInfo() }
+                        }
+                    } else {
+                        rateField(Modifier)
+                        rateInfo()
+                    }
                 }
             }
         }
