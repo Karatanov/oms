@@ -2,6 +2,9 @@ package oms.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.border
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -126,13 +129,14 @@ internal fun ProjectForm(
                 { lat, lon -> state["latitude"] = lat; state["longitude"] = lon })
             Text(L.t(if (geocoding) "gps_automatic_hint" else "gps_manual_hint"), style = MaterialTheme.typography.bodySmall)
             FormPair(
-                { modifier -> ProjectFieldValidation(state, "latitude", modifier) { OutlinedTextField(state["latitude"], { value -> value.coordinateInputOrNull()?.let { state["latitude"] = it } }, label = { Text(L.t("latitude")) }, enabled = !geocoding, modifier = Modifier.fillMaxWidth()) } },
-                { modifier -> ProjectFieldValidation(state, "longitude", modifier) { OutlinedTextField(state["longitude"], { value -> value.coordinateInputOrNull()?.let { state["longitude"] = it } }, label = { Text(L.t("longitude")) }, enabled = !geocoding, modifier = Modifier.fillMaxWidth()) } }
+                { CoordinateField(state, "latitude", geocoding, it) },
+                { CoordinateField(state, "longitude", geocoding, it) },
+                rowMinWidth = 332.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
             )
         }
     }
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(if (oms.layout.LocalMobileLayout.current) 12.dp else 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             FormSectionTitle(L.t("construction_contractor_information"), Icons.Default.Engineering)
             field("contractorName", "contractor_name", Modifier.fillMaxWidth())()
             FormPair(
@@ -180,7 +184,7 @@ private fun ContractInformationCard(
     duration: String
 ) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(if (oms.layout.LocalMobileLayout.current) 12.dp else 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             FormSectionTitle(title, icon)
             ProjectFieldValidation(state, prefix + "Name") { OutlinedTextField(name, onNameChange, label = { Text(L.t("organization_name")) }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
             FormPair(
@@ -197,9 +201,29 @@ private fun ContractInformationCard(
 }
 
 @Composable
-private fun FormPair(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
+private fun CoordinateField(state: ProjectFormState, key: String, geocoding: Boolean, modifier: Modifier) {
+    ProjectFieldValidation(state, key, modifier) {
+        OutlinedTextField(
+            value = state[key],
+            onValueChange = { value -> value.coordinateInputOrNull()?.let { state[key] = it } },
+            label = { Text(L.t(key)) },
+            enabled = !geocoding,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            isError = state.validationAttempt > 0 && key in state.errors(),
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+private fun FormPair(
+    first: @Composable (Modifier) -> Unit,
+    second: @Composable (Modifier) -> Unit,
+    rowMinWidth: Dp = 700.dp
+) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth < 700.dp) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (maxWidth < rowMinWidth) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             first(Modifier.fillMaxWidth()); second(Modifier.fillMaxWidth())
         } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             first(Modifier.weight(1f)); second(Modifier.weight(1f))
