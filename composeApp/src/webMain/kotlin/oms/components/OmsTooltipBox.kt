@@ -23,6 +23,8 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -90,6 +92,7 @@ fun TooltipOverlayHost(content: @Composable () -> Unit) {
         ) {
             content()
             state.entry?.let { tooltip ->
+                val indicator = MaterialTheme.colorScheme.inverseOnSurface
                 val textScroll = key(tooltip.id) { rememberScrollState() }
                 val density = LocalDensity.current
                 val width = 300.dp.coerceAtMost((maxWidth - 16.dp).coerceAtLeast(1.dp))
@@ -131,7 +134,23 @@ fun TooltipOverlayHost(content: @Composable () -> Unit) {
                     Row(verticalAlignment = androidx.compose.ui.Alignment.Top) {
                         Box(
                             Modifier.weight(1f, fill = false)
-                                .padding(start = 10.dp, end = if (tooltip.onDismiss == null) 10.dp else 0.dp)
+                                .drawWithContent {
+                                    drawContent()
+                                    val range = textScroll.maxValue
+                                    val inset = 6.dp.toPx()
+                                    val track = size.height - inset * 2
+                                    if (range <= 0 || track <= 0f) return@drawWithContent
+                                    val x = size.width - 4.dp.toPx()
+                                    val thumb = (track * size.height / (size.height + range))
+                                        .coerceIn(minOf(16.dp.toPx(), track), track)
+                                    val y = inset + (track - thumb) * (textScroll.value.toFloat() / range)
+                                    val stroke = 3.dp.toPx()
+                                    drawLine(indicator.copy(alpha = .16f), Offset(x, inset),
+                                        Offset(x, inset + track), stroke, StrokeCap.Round)
+                                    drawLine(indicator.copy(alpha = .8f), Offset(x, y),
+                                        Offset(x, y + thumb), stroke, StrokeCap.Round)
+                                }
+                                .padding(start = 10.dp, end = if (tooltip.onDismiss == null) 10.dp else 8.dp)
                                 .verticalScroll(textScroll)
                                 .padding(vertical = 8.dp)
                         ) {
