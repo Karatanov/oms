@@ -79,19 +79,31 @@ fun ProjectMoneyField(label: String, value: ProjectMoneyDraft, currentRate: Proj
                 label = { Text(L.t("project_money_rate")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = modifier.fillMaxWidth())
             }
             val rateInfo: @Composable () -> Unit = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        L.t(if (value.edited) "project_money_manual" else "project_money_nbu") + " " + value.date.toOmsDate(),
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OmsTooltipBox(tooltip = { Text(L.t("project_money_reset")) }) {
-                        WorkspaceIconButton(
-                            onClick = { currentRate?.let { onChange(value.withRate(it)) } },
-                            enabled = currentRate != null,
-                            modifier = Modifier.size(36.dp).chartControlFocus()
-                        ) {
-                            Icon(Icons.Default.Refresh, contentDescription = L.t("project_money_reset"), modifier = Modifier.size(18.dp))
+                val source = when {
+                    value.edited -> L.t("project_money_manual")
+                    value.rate.isNotBlank() -> L.t("project_money_nbu")
+                    else -> ""
+                }
+                val resetLabel = currentRate?.let {
+                    L.t("project_money_reset").replace("{rate}", it.uahPerEur).replace("{date}", it.date.toOmsDate())
+                }
+                if (source.isNotEmpty() || resetLabel != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            listOf(source, value.date.toOmsDate()).filter { it.isNotBlank() }.joinToString(" · "),
+                            style = if (value.edited) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodySmall,
+                            color = if (value.edited) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (currentRate != null && resetLabel != null) {
+                            OmsTooltipBox(tooltip = { Text(resetLabel) }) {
+                                WorkspaceIconButton(
+                                    onClick = { onChange(value.withRate(currentRate)) },
+                                    modifier = Modifier.size(36.dp).chartControlFocus()
+                                ) {
+                                    Icon(Icons.Default.Refresh, contentDescription = resetLabel, modifier = Modifier.size(18.dp))
+                                }
+                            }
                         }
                     }
                 }
