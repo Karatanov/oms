@@ -1119,15 +1119,16 @@ private fun ActEditorDialog(
             if (recordType in setOf("payment", "advance") && basisActs.isNotEmpty()) {
                 var chosenActId by remember(projectUuid, recordType) { mutableStateOf<String?>(null) }
                 var changingAct by remember(projectUuid, recordType) { mutableStateOf(false) }
-                var manualBasis by remember(projectUuid, recordType) { mutableStateOf(false) }
                 val matchedAct = basisActs.firstOrNull { it.uuid == chosenActId && it.referenceNumber == description }
                     ?: basisActs.singleOrNull { it.referenceNumber == description }
+                var manualBasis by remember(projectUuid, recordType) {
+                    mutableStateOf(matchedAct == null && description.isNotBlank())
+                }
                 val selectedBasis = matchedAct.takeUnless { manualBasis }
-                if (selectedBasis == null && (description.isNotBlank() || manualBasis)) {
+                if (manualBasis) {
                     OutlinedTextField(
                         value = description,
                         onValueChange = {
-                            manualBasis = true
                             chosenActId = null
                             description = it.safeTextInput(2_000)
                         },
@@ -1135,8 +1136,11 @@ private fun ActEditorDialog(
                         placeholder = { Text(LocalizationManager.t("payment_basis_hint")) },
                         modifier = Modifier.fillMaxWidth()
                     )
-                }
-                if (compactRecord && selectedBasis != null && !changingAct) {
+                    oms.components.WorkspaceTextButton(onClick = {
+                        manualBasis = false
+                        changingAct = true
+                    }) { Text(LocalizationManager.t("payment_choose_act")) }
+                } else if (compactRecord && selectedBasis != null && !changingAct) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.small,
@@ -1155,10 +1159,16 @@ private fun ActEditorDialog(
                         }
                     }
                 } else {
+                    val hasManualText = selectedBasis == null && description.isNotBlank()
+                    if (hasManualText) {
+                        Text("${LocalizationManager.t("payment_basis")} — $description",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     SearchableOptionPicker(
                         options = basisActs,
                         selected = selectedBasis,
-                        label = LocalizationManager.t(if (selectedBasis == null && (description.isNotBlank() || manualBasis))
+                        label = LocalizationManager.t(if (hasManualText)
                             "payment_choose_act" else "payment_basis"),
                         restoreSelectionOnDismiss = true,
                         onSelect = { act ->
@@ -1171,9 +1181,15 @@ private fun ActEditorDialog(
                         },
                         itemLabel = { act -> "${LocalizationManager.t("record_type_act")} ${act.referenceNumber} · ${act.recordDate.toOmsDate()} · ${act.amount.toMoney(act.currency)}" }
                     )
-                    if (compactRecord && changingAct && selectedBasis != null) {
-                        oms.components.WorkspaceTextButton(onClick = { changingAct = false }) {
-                            Text(LocalizationManager.t("cancel"))
+                    oms.components.WrappingActions(Modifier.fillMaxWidth()) {
+                        oms.components.WorkspaceTextButton(onClick = {
+                            manualBasis = true
+                            changingAct = false
+                        }) { Text(LocalizationManager.t("payment_manual_basis")) }
+                        if (compactRecord && changingAct && selectedBasis != null) {
+                            oms.components.WorkspaceTextButton(onClick = { changingAct = false }) {
+                                Text(LocalizationManager.t("cancel"))
+                            }
                         }
                     }
                 }
