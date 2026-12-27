@@ -56,6 +56,8 @@ fun OmsDateField(
 ) {
     val density = LocalDensity.current.density
     val inputFocus = remember { FocusRequester() }
+    val mobile = oms.layout.LocalMobileLayout.current
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val scope = rememberCoroutineScope()
     var anchorLeft by remember { mutableStateOf(16f) }
     var anchorTop by remember { mutableStateOf(16f) }
@@ -77,7 +79,11 @@ fun OmsDateField(
             scope.launch {
                 // The native input is removed after its change callback returns.
                 withFrameNanos { }
-                inputFocus.requestFocus()
+                if (mobile) {
+                    if (focused) focusManager.clearFocus()
+                } else {
+                    inputFocus.requestFocus()
+                }
             }
         }
     }
@@ -122,7 +128,8 @@ fun OmsDateField(
                         }
                     }
                 }
-                OmsTooltipBox(tooltip = { Text("${LocalizationManager.t("choose_date")} · Alt + ↓") }) {
+                val chooseDate = LocalizationManager.t("choose_date")
+                OmsTooltipBox(tooltip = { Text(if (mobile) chooseDate else "$chooseDate · Alt + ↓") }) {
                     WorkspaceIconButton(
                         onClick = { openCalendar() },
                         modifier = Modifier.size(40.dp).chartControlFocus().onGloballyPositioned { coordinates ->
@@ -131,7 +138,7 @@ fun OmsDateField(
                             anchorTop = (position.y + coordinates.size.height) / density
                         }
                     ) {
-                        Icon(Icons.Default.CalendarMonth, contentDescription = LocalizationManager.t("choose_date"),
+                        Icon(Icons.Default.CalendarMonth, contentDescription = chooseDate,
                             modifier = Modifier.size(20.dp))
                     }
                 }
