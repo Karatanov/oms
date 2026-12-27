@@ -1119,8 +1119,23 @@ private fun ActEditorDialog(
             if (recordType in setOf("payment", "advance") && basisActs.isNotEmpty()) {
                 var chosenActId by remember(projectUuid, recordType) { mutableStateOf<String?>(null) }
                 var changingAct by remember(projectUuid, recordType) { mutableStateOf(false) }
-                val selectedBasis = basisActs.firstOrNull { it.uuid == chosenActId && it.referenceNumber == description }
+                var manualBasis by remember(projectUuid, recordType) { mutableStateOf(false) }
+                val matchedAct = basisActs.firstOrNull { it.uuid == chosenActId && it.referenceNumber == description }
                     ?: basisActs.singleOrNull { it.referenceNumber == description }
+                val selectedBasis = matchedAct.takeUnless { manualBasis }
+                if (selectedBasis == null && (description.isNotBlank() || manualBasis)) {
+                    OutlinedTextField(
+                        value = description,
+                        onValueChange = {
+                            manualBasis = true
+                            chosenActId = null
+                            description = it.safeTextInput(2_000)
+                        },
+                        label = { Text(LocalizationManager.t("payment_basis")) },
+                        placeholder = { Text(LocalizationManager.t("payment_basis_hint")) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
                 if (compactRecord && selectedBasis != null && !changingAct) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -1143,9 +1158,11 @@ private fun ActEditorDialog(
                     SearchableOptionPicker(
                         options = basisActs,
                         selected = selectedBasis,
-                        label = LocalizationManager.t("payment_basis"),
+                        label = LocalizationManager.t(if (selectedBasis == null && (description.isNotBlank() || manualBasis))
+                            "payment_choose_act" else "payment_basis"),
                         restoreSelectionOnDismiss = true,
                         onSelect = { act ->
+                            manualBasis = false
                             chosenActId = act.uuid
                             changingAct = false
                             description = act.referenceNumber
