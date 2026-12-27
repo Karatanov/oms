@@ -297,6 +297,20 @@ fun PageNavigation(currentPage: Int, pageCount: Int, summary: String, onPage: (I
         if (lastPage > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             if (lastPage > 1) PageNavigationButton(LocalizationManager.t("first_page"), Icons.Default.FirstPage, currentPage > 0) { onPage(0) }
             PageArrow(forward = false, enabled = currentPage > 0) { onPage((currentPage - 1).coerceAtLeast(0)) }
+            if (oms.layout.LocalMobileLayout.current && pageCount > 2) {
+                // Bound the list even for very large datasets. The edge buttons still reach both ends.
+                val start = (currentPage - 25).coerceIn(0, (pageCount - 51).coerceAtLeast(0))
+                val end = minOf(start + 50, lastPage)
+                InlineOptionPicker(
+                    options = remember(start, end) { (start..end).toList() },
+                    selected = currentPage,
+                    prompt = LocalizationManager.t("pagination_jump"),
+                    itemLabel = { formatGroupedNumber(it.toLong() + 1) },
+                    onSelect = onPage,
+                    fillWidth = false,
+                    modifier = Modifier.weight(1f, fill = false).widthIn(max = 92.dp)
+                )
+            }
             PageArrow(forward = true, enabled = currentPage < lastPage) { onPage((currentPage + 1).coerceAtMost(lastPage)) }
             if (lastPage > 1) PageNavigationButton(LocalizationManager.t("last_page"), Icons.Default.LastPage, currentPage < lastPage) { onPage(lastPage) }
         }
