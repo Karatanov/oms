@@ -1,6 +1,15 @@
 package oms.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.border
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.*
@@ -285,6 +294,8 @@ fun PageArrow(forward: Boolean, enabled: Boolean, onClick: () -> Unit) {
 @Composable
 fun PageNavigation(currentPage: Int, pageCount: Int, summary: String, onPage: (Int) -> Unit) {
     val lastPage = (pageCount - 1).coerceAtLeast(0)
+    val mobile = oms.layout.LocalMobileLayout.current
+    var editing by remember(currentPage, pageCount, mobile) { mutableStateOf(false) }
     FlowRow(
         modifier = Modifier.widthIn(max = 440.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
@@ -294,15 +305,26 @@ fun PageNavigation(currentPage: Int, pageCount: Int, summary: String, onPage: (I
         Text(summary, style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        if (lastPage > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (editing) {
+            PageNumberEntry(pageCount, onCancel = { editing = false }) {
+                editing = false
+                onPage(it)
+            }
+        } else if (lastPage > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             if (lastPage > 1) PageNavigationButton(LocalizationManager.t("first_page"), Icons.Default.FirstPage, currentPage > 0) { onPage(0) }
             PageArrow(forward = false, enabled = currentPage > 0) { onPage((currentPage - 1).coerceAtLeast(0)) }
-            if (oms.layout.LocalMobileLayout.current && pageCount > 2) {
-                // Bound the list even for very large datasets. The edge buttons still reach both ends.
-                val start = (currentPage - 25).coerceIn(0, (pageCount - 51).coerceAtLeast(0))
-                val end = minOf(start + 50, lastPage)
+            if (mobile && pageCount > 51) {
+                OmsTooltipBox(
+                    modifier = Modifier.weight(1f, fill = false).widthIn(max = 92.dp),
+                    tooltip = { Text(LocalizationManager.t("pagination_jump")) }
+                ) {
+                    WorkspaceOutlinedButton(onClick = { editing = true }, contentPadding = PaddingValues(6.dp)) {
+                        Text(formatGroupedNumber(currentPage.toLong() + 1), maxLines = 1)
+                    }
+                }
+            } else if (mobile && pageCount > 2) {
                 InlineOptionPicker(
-                    options = remember(start, end) { (start..end).toList() },
+                    options = remember(pageCount) { (0 until pageCount).toList() },
                     selected = currentPage,
                     prompt = LocalizationManager.t("pagination_jump"),
                     itemLabel = { formatGroupedNumber(it.toLong() + 1) },
@@ -315,4 +337,32 @@ fun PageNavigation(currentPage: Int, pageCount: Int, summary: String, onPage: (I
             if (lastPage > 1) PageNavigationButton(LocalizationManager.t("last_page"), Icons.Default.LastPage, currentPage < lastPage) { onPage(lastPage) }
         }
     }
+}
+
+@Composable
+private fun PageNumberEntry(pageCount: Int, onCancel: () -> Unit, onPage: (Int) -> Unit) {
+    var input by remember { mutableStateOf("") }
+    val focus = remember { FocusRequester() }
+    val target = input.toIntOrNull()?.takeIf { it in 1..pageCount }
+    val jump = LocalizationManager.t("pagination_jump")
+    fun submit() { if (target != null) onPage(target - 1) }
+    Row(Modifier.widthIn(max = 320.dp), verticalAlignment = Alignment.CenterVertically) {
+        OutlinedTextField(
+            value = input,
+            onValueChange = { value -> if (value.all { it in '0'..'9' }) input = value },
+            modifier = Modifier.weight(1f).focusRequester(focus),
+            label = { Text(jump) },
+            placeholder = { Text("1–$pageCount") },
+            isError = input.isNotEmpty() && target == null,
+            supportingText = if (input.isNotEmpty() && target == null) {
+                { Text("1–$pageCount") }
+            } else null,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
+            keyboardActions = KeyboardActions(onGo = { submit() }, onDone = { submit() })
+        )
+        PageNavigationButton(jump, Icons.Default.Check, target != null) { submit() }
+        PageNavigationButton(LocalizationManager.t("cancel"), Icons.Default.Close, true, onCancel)
+    }
+    LaunchedEffect(Unit) { focus.requestFocus() }
 }
