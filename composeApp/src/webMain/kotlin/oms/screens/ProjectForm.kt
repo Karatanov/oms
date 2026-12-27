@@ -47,20 +47,35 @@ internal fun ProjectForm(
         Column(Modifier.padding(if (oms.layout.LocalMobileLayout.current) 12.dp else 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             FormSectionTitle(L.t("basic_information"), Icons.Default.Folder)
             if (!editing) {
-                oms.components.WrappingActions(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("project", "subproject", "subproject_part").forEach { type ->
-                        oms.components.WorkspaceFilterChip(selected = state.projectType == type, onClick = {
-                            state.projectType = type
-                            state.parentUuid = null
-                            // A newly created subproject belongs to the programme by
-                            // default.  Loading happens in the background so changing
-                            // the type never blocks the form.
-                            if (type == "subproject") scope.launch {
-                                val options = loadParentsOnOpen?.invoke() ?: parents
-                                if (state.projectType == "subproject" && state.parentUuid == null)
-                                    state.parentUuid = programmeParent(options)?.uuid
-                            }
-                        }, label = { Text(L.t(type)) })
+                val types = listOf("project", "subproject", "subproject_part")
+                fun selectType(type: String) {
+                    if (type == state.projectType) return
+                    state.projectType = type
+                    state.parentUuid = null
+                    if (type == "subproject") scope.launch {
+                        val options = loadParentsOnOpen?.invoke() ?: parents
+                        if (state.projectType == "subproject" && state.parentUuid == null)
+                            state.parentUuid = programmeParent(options)?.uuid
+                    }
+                }
+                if (oms.layout.LocalMobileLayout.current) {
+                    InlineOptionPicker(
+                        options = types,
+                        selected = state.projectType,
+                        prompt = L.t("project_type"),
+                        onSelect = { selectType(it) },
+                        itemLabel = { L.t(it) },
+                        showSelectionContext = true
+                    )
+                } else {
+                    WrappingActions(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        types.forEach { type ->
+                            WorkspaceFilterChip(
+                                selected = state.projectType == type,
+                                onClick = { selectType(type) },
+                                label = { Text(L.t(type)) }
+                            )
+                        }
                     }
                 }
                 if (state.projectType != "project") {
