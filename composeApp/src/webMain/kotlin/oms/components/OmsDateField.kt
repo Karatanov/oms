@@ -1,5 +1,8 @@
 package oms.components
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
@@ -100,7 +103,8 @@ fun OmsDateField(
             onValueChange(entered.toIsoDateOrNull() ?: entered)
         },
         label = { Text(if (required) "$label *" else label) },
-        placeholder = { Text(LocalizationManager.t("date_format_hint")) },
+        placeholder = { Text(LocalizationManager.t(if (mobile) "date_digits_hint" else "date_format_hint")) },
+        keyboardOptions = if (mobile) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
         modifier = modifier.focusRequester(inputFocus).onFocusChanged { focused = it.isFocused }.onPreviewKeyEvent { event ->
             if (event.type == KeyEventType.KeyDown && event.isAltPressed && event.key == Key.DirectionDown) {
                 openCalendar()
@@ -110,7 +114,7 @@ fun OmsDateField(
         readOnly = false,
         singleLine = true,
         isError = showError,
-        supportingText = if (showError) ({ Text(LocalizationManager.t("date_invalid")) }) else null,
+        supportingText = if (showError) ({ Text(LocalizationManager.t(if (mobile) "date_digits_invalid" else "date_invalid")) }) else null,
         trailingIcon = {
             Row {
                 if (!required && displayValue.isNotEmpty()) {
