@@ -27,9 +27,7 @@ fun EditProjectScreen(project: Project, onCancel: () -> Unit = {}, onSaved: (Pro
     LaunchedEffect(project.id, loadAttempt) {
         runCatching { OmsApiClient.projectDetails(project.id).data }
             .onSuccess { details ->
-                state = ProjectFormState(details).also { form ->
-                    runCatching { OmsApiClient.projectExchangeRate() }.getOrNull()?.let(form::applyRate)
-                }
+                state = ProjectFormState(details)
             }.onFailure { error = L.t("error_load_project") }
     }
     MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(onPrimary = Color.White)) {
@@ -50,7 +48,6 @@ fun EditProjectScreen(project: Project, onCancel: () -> Unit = {}, onSaved: (Pro
                 oms.components.ContentState(L.t("loading_records"), loading = true)
             } else {
                 ProjectForm(form, emptyList(), editing = true)
-                if (form.currentRate == null) oms.components.ContentState(L.t("project_money_rate_unavailable"))
                 ProjectValidationSummary(form)
                 error?.let { oms.components.ContentState(it, error = true) }
                 oms.components.WrappingActions(Modifier.fillMaxWidth()) {

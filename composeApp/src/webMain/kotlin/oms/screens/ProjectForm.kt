@@ -167,6 +167,7 @@ internal fun ProjectForm(
                 { ConstructionTypeSelector(state["constructionType"], { value -> state["constructionType"] = value }, it) }
             )
             FormSectionTitle(L.t("financial_parameters"), Icons.Default.AccountBalanceWallet)
+            ProjectRateStatus(state)
             ProjectFieldValidation(state, "budget") {
             ProjectMoneyField(L.t("total_project_cost"), state.money.getValue("budget"), state.currentRate, amountRequired = true) { state.money = state.money + ("budget" to it) }
             }
@@ -386,5 +387,26 @@ internal fun ProjectValidationSummary(state: ProjectFormState) {
         ) {
             ContentState(L.t("project_invalid_fields").replace("{count}", count.toString()), error = true)
         }
+    }
+}
+
+@Composable
+private fun ProjectRateStatus(state: ProjectFormState) {
+    if (state.currentRate != null) return
+    var attempt by remember(state) { mutableStateOf(0) }
+    var failed by remember(state, attempt) { mutableStateOf(false) }
+    LaunchedEffect(state, attempt) {
+        try {
+            state.applyRate(oms.data.OmsApiClient.projectExchangeRate())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            failed = true
+        }
+    }
+    if (failed) {
+        ContentState(L.t("project_money_rate_unavailable"), onRetry = { attempt++ })
+    } else {
+        LinearProgressIndicator(Modifier.fillMaxWidth())
     }
 }

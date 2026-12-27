@@ -24,11 +24,6 @@ fun CreateProjectScreen(onCancel: () -> Unit = {}, onCreated: () -> Unit = {}) {
     var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(Unit) {
-        // The NBU rate enriches monetary fields but must never block access to
-        // a create form.  The client marks this lightweight request as silent.
-        runCatching { OmsApiClient.projectExchangeRate() }.getOrNull()?.let(state::applyRate)
-    }
     MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(onPrimary = Color.White)) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(oms.layout.workspacePadding()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             oms.components.PageHeading(L.t("create_project"), Icons.Default.CreateNewFolder)
@@ -38,7 +33,6 @@ fun CreateProjectScreen(onCancel: () -> Unit = {}, onCreated: () -> Unit = {}) {
                 if (parents.isEmpty()) parents = OmsApiClient.projects()
                 parents
             })
-            if (state.currentRate == null) oms.components.ContentState(L.t("project_money_rate_unavailable"))
             ProjectValidationSummary(state)
             error?.let { oms.components.ContentState(it, error = true) }
             oms.components.WrappingActions(Modifier.fillMaxWidth()) {
