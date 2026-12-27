@@ -2,6 +2,10 @@ package oms.components
 
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -90,12 +94,16 @@ fun OmsDateField(
             }
         }
     }
+    val digitsMode = mobile && (displayValue.all { it in '0'..'9' } ||
+        displayValue.matches(Regex("[0-9]{2}[.][0-9]{2}[.][0-9]{4}")))
     OutlinedTextField(
-        value = displayValue,
+        value = if (digitsMode) displayValue.replace(".", "") else displayValue,
+        visualTransformation = if (digitsMode) mobileDateMask else VisualTransformation.None,
         onValueChange = { rawValue ->
             val raw = rawValue.trim()
             val dateOnly = pastedDateTime.matchEntire(raw)?.groupValues?.get(1) ?: raw
             val sanitized = dateOnly.replace('/', '.').filter { it.isDigit() || it == '.' || it == '-' }.take(10)
+            if (digitsMode && sanitized.length > 8 && sanitized.all { it in '0'..'9' }) return@OutlinedTextField
             val entered = if (sanitized.length == 8 && sanitized.all { it in '0'..'9' }) {
                 "${sanitized.take(2)}.${sanitized.substring(2, 4)}.${sanitized.takeLast(4)}"
             } else sanitized
@@ -149,6 +157,29 @@ fun OmsDateField(
             }
         }
     )
+}
+
+// Keep separators out of the editable buffer so backspace always removes a digit.
+private val mobileDateMask = VisualTransformation { input ->
+    val digits = input.text
+    val formatted = buildString {
+        digits.forEachIndexed { index, digit ->
+            if (index == 2 || index == 4) append('.')
+            append(digit)
+        }
+    }
+    TransformedText(AnnotatedString(formatted), object : OffsetMapping {
+        override fun originalToTransformed(offset: Int): Int = when {
+            offset > 4 -> offset + 2
+            offset > 2 -> offset + 1
+            else -> offset
+        }
+        override fun transformedToOriginal(offset: Int): Int = when {
+            offset > 5 -> offset - 2
+            offset > 2 -> offset - 1
+            else -> offset
+        }
+    })
 }
 
 fun isValidIsoDate(value: String): Boolean {
