@@ -1236,12 +1236,20 @@ private fun FinancialProjectTargetSelector(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FinancialProjectLevelDropdown(
             LocalizationManager.t("select_project"), rootProjects, rootUuid,
-            onSelect = { selected -> rootUuid = selected; subprojectUuid = null; partUuid = null; onTargetSelect(null) },
+            onSelect = { selected ->
+                if (selected != rootUuid) {
+                    rootUuid = selected
+                    subprojectUuid = null
+                    partUuid = null
+                    onTargetSelect(null)
+                }
+            },
             loadOptionsOnOpen = { loadAndRemember().filter { it.projectType.equals("project", true) } }
         )
         FinancialProjectLevelDropdown(
             LocalizationManager.t("select_subproject"), subprojects, subprojectUuid,
             onSelect = { selected ->
+                if (selected == subprojectUuid && partUuid != null) return@FinancialProjectLevelDropdown
                 subprojectUuid = selected
                 partUuid = null
                 availableProjects.firstOrNull { it.id == selected }?.parentProjectUuid?.let { rootUuid = it }
@@ -1265,6 +1273,7 @@ private fun FinancialProjectTargetSelector(
             LocalizationManager.t("select_subproject_part"), parts, partUuid,
             onSelect = { selected -> partUuid = selected; onTargetSelect(selected) },
             enabled = subprojectUuid != null,
+            searchable = parts.size > 8,
             loadOptionsOnOpen = {
                 loadAndRemember().filter {
                     it.projectType.equals("subproject_part", true) && it.parentProjectUuid == subprojectUuid
@@ -1286,7 +1295,7 @@ private fun FinancialProjectLevelDropdown(
 ) {
     val selected = options.firstOrNull { it.id == selectedUuid }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, style = MaterialTheme.typography.labelLarge)
+        if (!searchable && selected != null) Text(label, style = MaterialTheme.typography.labelLarge)
         val itemLabel: (oms.model.Project) -> String = { project ->
                 if (project.siteNumber.equals(project.name, ignoreCase = true)) project.name
                 else "${project.siteNumber} — ${project.name}"
@@ -1294,7 +1303,9 @@ private fun FinancialProjectLevelDropdown(
         if (searchable) {
             SearchableOptionPicker(
                 options, selected, label, { onSelect(it.id) }, itemLabel,
-                enabled = enabled, loadOptionsOnInput = loadOptionsOnOpen
+                enabled = enabled,
+                restoreSelectionOnDismiss = true,
+                loadOptionsOnInput = if (options.isEmpty()) loadOptionsOnOpen else null
             )
         } else {
             InlineOptionPicker(
