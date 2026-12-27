@@ -49,7 +49,9 @@ test('Leaflet controls participate in corner layout instead of overflowing the m
 test('Finance transaction siblings use vertical layout and Procurement reset stays above the table', () => {
     const screens = path.resolve(__dirname, '../composeApp/src/webMain/kotlin/oms/screens');
     const finance = fs.readFileSync(path.join(screens, 'FinancialScreen.kt'), 'utf8');
-    assert.match(finance, /Column\(Modifier\.fillMaxWidth\(\)\.onGloballyPositioned \{ onRegisterPosition/);
+    const register = finance.slice(finance.indexOf('var registerTop by remember'));
+    assert.match(register, /Column\(Modifier\.fillMaxWidth\(\)\.onGloballyPositioned\s*\{\s*registerTop = it\.positionInRoot\(\)\.y\s*onRegisterPosition\(registerTop\)\s*\},\s*verticalArrangement = Arrangement\.spacedBy\([^)]+\)\)\s*\{\s*PaymentMonitoringTransactionTable\(/);
+    assert.match(register, /onReturnToRegister = \{ onScrollToSection\(registerTop\) \}/);
     const procurement = fs.readFileSync(path.join(screens, 'ProcurementScreen.kt'), 'utf8');
     assert.equal((procurement.match(/ProcurementResetFiltersButton\(hasActiveFilters, ::resetFilters\)/g) || []).length, 2);
     assert.doesNotMatch(procurement, /3 -> ProcurementResetFiltersButton/);
