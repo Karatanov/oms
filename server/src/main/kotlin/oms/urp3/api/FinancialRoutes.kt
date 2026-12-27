@@ -378,6 +378,7 @@ fun Route.financialRoutes() {
             FinancialTablePdfExportService.Language.EN
         } else FinancialTablePdfExportService.Language.UK
         val currency = call.request.queryParameters["currency"]?.uppercase().takeIf { it in setOf("EUR", "UAH") } ?: "EUR"
+        val reference = call.request.queryParameters["reference"].orEmpty().trim().take(500)
         val recordType = call.request.queryParameters["recordType"]?.takeIf { it in setOf("invoice", "act", "payment", "advance") }
         val paymentPurpose = call.request.queryParameters["paymentPurpose"]?.takeIf { it in setOf("works", "equipment", "technical_supervision", "engineer_consultant") }
         val tranche = call.request.queryParameters["tranche"]?.toIntOrNull()?.takeIf { it in setOf(1, 2) }
@@ -414,6 +415,7 @@ fun Route.financialRoutes() {
             oms.urp3.service.financialDisplayCents(record, currency)
         val rows = AppContainer.financialRecordService.getAll().mapNotNull(::rowFor)
             .filter { row ->
+                (reference.isEmpty() || row.record.referenceNumber.contains(reference, ignoreCase = true)) &&
                 (recordType == null || row.record.recordType.name.equals(recordType, ignoreCase = true)) &&
                     (paymentPurpose == null || row.record.paymentPurpose == paymentPurpose) &&
                     isRequestedTranche(row.trancheNumber) &&

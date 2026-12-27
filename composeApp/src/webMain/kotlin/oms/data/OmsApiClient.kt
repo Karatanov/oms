@@ -278,10 +278,12 @@ object OmsApiClient {
         year: Int?,
         sort: String,
         ascending: Boolean,
-        filterSummary: String
+        filterSummary: String,
+        reference: String = ""
     ): String {
         val parameters = buildList {
             add("lang=$language")
+            if (reference.isNotBlank()) add("reference=${reference.encodeURLParameter()}")
             add("currency=${currency.encodeURLParameter()}")
             recordType?.let { add("recordType=${it.encodeURLParameter()}") }
             paymentPurpose?.let { add("paymentPurpose=${it.encodeURLParameter()}") }

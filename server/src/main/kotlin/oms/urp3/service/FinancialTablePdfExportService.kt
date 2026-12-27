@@ -50,7 +50,11 @@ class FinancialTablePdfExportService(
     private fun values(row: Row, currency: String, language: Language): List<String> {
         val record = row.record
         return listOf(
-            type(record.recordType.name.lowercase(), language),
+            buildString {
+                append(type(record.recordType.name.lowercase(), language))
+                val reference = record.referenceNumber.trim()
+                if (reference.isNotEmpty()) append(if (reference.startsWith("№")) " $reference" else " № $reference")
+            },
             if (record.recordType.name.lowercase() in setOf("payment", "advance")) purpose(record.paymentPurpose, language) else "—",
             if (row.trancheNumber == 2 || row.trancheNumber == 9) "B" else "A",
             row.subprojectName,

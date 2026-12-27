@@ -439,6 +439,7 @@ fun FinancialScreen(
     LaunchedEffect(visibleActs.size, pageSize) { currentPage = currentPage.coerceIn(0, pageCount - 1) }
     val pageRows = if (pageSize == Int.MAX_VALUE) visibleActs else visibleActs.drop(currentPage * pageSize).take(pageSize)
     val financialPdfFilterSummary = buildList {
+        if (referenceTerm.isNotEmpty()) add("${LocalizationManager.t("reference_number")}: $referenceTerm")
         recordTypeFilter?.let { add("${LocalizationManager.t("type")}: ${LocalizationManager.t("record_type_$it")}") }
         paymentPurposeFilter?.let { add("${LocalizationManager.t("payment_purpose")}: ${LocalizationManager.t("payment_purpose_$it")}") }
         trancheFilter?.let { add("${LocalizationManager.t("tranche")}: ${it.financialTrancheCode()}") }
@@ -728,7 +729,7 @@ fun FinancialScreen(
         }
 
         if (useLedger) {
-            val pdfLabel = LocalizationManager.t(if (referenceTerm.isEmpty()) "export_pdf" else "pdf_without_reference_search")
+            val pdfLabel = LocalizationManager.t("export_pdf")
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 if (maxWidth >= 1000.dp) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Text(LocalizationManager.t("financial_records"), style = MaterialTheme.typography.titleLarge)
@@ -748,11 +749,11 @@ fun FinancialScreen(
                                     year = yearFilter,
                                     sort = sort.name.replaceFirstChar { it.lowercase() },
                                     ascending = ascending,
-                                    filterSummary = financialPdfFilterSummary
+                                    filterSummary = financialPdfFilterSummary, reference = referenceTerm
                                 )
                             )
                         },
-                        enabled = ledgerRows.isNotEmpty()
+                        enabled = visibleActs.isNotEmpty()
                     ) { Icon(Icons.Default.PictureAsPdf, null); Spacer(Modifier.width(6.dp)); Text(pdfLabel) }
                     FinancialPagination(pageSize, currentPage, pageCount, visibleActs.size, { pageSize = it }) { currentPage = it.coerceIn(0, pageCount - 1) }
                 } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -764,9 +765,9 @@ fun FinancialScreen(
                                 oms.data.openOmsDownload(OmsApiClient.financialTablePdfExportUrl(
                                     if (oms.localization.LocalizationManager.currentLanguage == oms.localization.Language.EN) "en" else "uk", displayCurrency,
                                     recordTypeFilter, paymentPurposeFilter, trancheFilter, subprojectFilter, regionFilter, chartMonthFilter, yearFilter,
-                                    sort.name.replaceFirstChar { it.lowercase() }, ascending, financialPdfFilterSummary
+                                    sort.name.replaceFirstChar { it.lowercase() }, ascending, financialPdfFilterSummary, reference = referenceTerm
                                 ))
-                            }, enabled = ledgerRows.isNotEmpty()
+                            }, enabled = visibleActs.isNotEmpty()
                         ) { Icon(Icons.Default.PictureAsPdf, null); Spacer(Modifier.width(6.dp)); Text(pdfLabel) }
                         Spacer(Modifier.width(8.dp))
                         FinancialPagination(pageSize, currentPage, pageCount, visibleActs.size, { pageSize = it }) { currentPage = it.coerceIn(0, pageCount - 1) }
