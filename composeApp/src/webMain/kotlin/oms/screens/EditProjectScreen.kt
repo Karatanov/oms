@@ -19,11 +19,12 @@ import oms.model.Project
 @Composable
 fun EditProjectScreen(project: Project, onCancel: () -> Unit = {}, onSaved: (Project) -> Unit = {}) {
     var state by remember(project.id) { mutableStateOf<ProjectFormState?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by remember(project.id) { mutableStateOf<String?>(null) }
+    var loadAttempt by remember(project.id) { mutableStateOf(0) }
     oms.navigation.ReportRouteReadiness(state == null && error == null, error != null)
     var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(project.id) {
+    LaunchedEffect(project.id, loadAttempt) {
         runCatching { OmsApiClient.projectDetails(project.id).data }
             .onSuccess { details ->
                 state = ProjectFormState(details).also { form ->
@@ -35,7 +36,19 @@ fun EditProjectScreen(project: Project, onCancel: () -> Unit = {}, onSaved: (Pro
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(oms.layout.workspacePadding()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             oms.components.PageHeading(L.t("edit_project"), Icons.Default.Edit)
             val form = state
-            if (form == null) CircularProgressIndicator() else {
+            val loadError = error
+            if (form == null && loadError != null) {
+                oms.components.ContentState(loadError, error = true, onRetry = {
+                    error = null
+                    loadAttempt++
+                })
+                oms.components.WorkspaceOutlinedButton(
+                    onClick = onCancel,
+                    modifier = Modifier.align(Alignment.End)
+                ) { Text(L.t("cancel")) }
+            } else if (form == null) {
+                oms.components.ContentState(L.t("loading_records"), loading = true)
+            } else {
                 ProjectForm(form, emptyList(), editing = true)
                 if (form.currentRate == null) oms.components.ContentState(L.t("project_money_rate_unavailable"))
                 error?.let { oms.components.ContentState(it, error = true) }
