@@ -52,7 +52,10 @@ internal class ProjectFormState(details: ApiProjectDetailsData? = null, private 
     var editingForm by mutableStateOf(false)
     fun errors(): Map<String, String> = buildMap {
         listOf("name", "code").forEach { if (this@ProjectFormState[it].isBlank()) put(it, L.t("field_required")) }
-        if (!editingForm && projectType != "project" && parentUuid.isNullOrBlank()) put("parent", L.t("select_parent_project"))
+        if (!editingForm && projectType != "project" && parentUuid.isNullOrBlank()) {
+            val prompt = if (projectType == "subproject") "select_parent_project" else "select_parent_subproject"
+            put("parent", L.t(prompt).removeSuffix(" *"))
+        }
         if (trancheNumber() == null) put("tranche", L.t("tranche_invalid"))
         val limits = mapOf("code" to 50, "address" to 500, "region" to 100, "city" to 100,
             "contractorName" to 255, "technicalSupervisionName" to 255, "engineerConsultantName" to 255,

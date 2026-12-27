@@ -45,7 +45,7 @@ private fun moneyText(value: Double): String {
 }
 
 @Composable
-fun ProjectMoneyField(label: String, value: ProjectMoneyDraft, currentRate: ProjectExchangeRate?, onChange: (ProjectMoneyDraft) -> Unit) {
+fun ProjectMoneyField(label: String, value: ProjectMoneyDraft, currentRate: ProjectExchangeRate?, amountRequired: Boolean = false, onChange: (ProjectMoneyDraft) -> Unit) {
     val amountInput = Regex("[0-9]{0,13}([.,][0-9]{0,2})?")
     val rateInput = Regex("[0-9]{0,8}([.,][0-9]{0,8})?")
     val counterpart = if (value.currency == "EUR") "UAH" else "EUR"
@@ -59,7 +59,7 @@ fun ProjectMoneyField(label: String, value: ProjectMoneyDraft, currentRate: Proj
                 OutlinedTextField(value.amount, { if (amountInput.matches(it)) {
                     val changed = value.copy(amount = it)
                     onChange(if (currentRate != null && !value.edited) changed.withRate(currentRate) else changed.recalculate())
-                } }, label = { Text(L.t("amount") + ", " + value.currency) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+                } }, label = { Text(L.t("amount") + ", " + value.currency + if (amountRequired) " *" else "") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
             }
             val convertedField: @Composable () -> Unit = {
                 OutlinedTextField(value.converted, { if (amountInput.matches(it)) onChange(value.copy(converted = it, edited = true)) },

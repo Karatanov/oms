@@ -41,7 +41,7 @@ internal fun ProjectForm(
         }
     }
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(if (oms.layout.LocalMobileLayout.current) 12.dp else 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             FormSectionTitle(L.t("basic_information"), Icons.Default.Folder)
             if (!editing) {
                 oms.components.WrappingActions(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -99,7 +99,7 @@ internal fun ProjectForm(
             )
             FormSectionTitle(L.t("financial_parameters"), Icons.Default.AccountBalanceWallet)
             ProjectFieldValidation(state, "budget") {
-            ProjectMoneyField(L.t("total_project_cost"), state.money.getValue("budget"), state.currentRate) { state.money = state.money + ("budget" to it) }
+            ProjectMoneyField(L.t("total_project_cost"), state.money.getValue("budget"), state.currentRate, amountRequired = true) { state.money = state.money + ("budget" to it) }
             }
             if (oms.data.WorkspaceBrand.legacySources) ProjectFieldValidation(state, "eib_financing") {
             ProjectMoneyField(L.t("subproject_cost_eib_financing"), state.money.getValue("eib_financing"), state.currentRate) { state.money = state.money + ("eib_financing" to it) }
