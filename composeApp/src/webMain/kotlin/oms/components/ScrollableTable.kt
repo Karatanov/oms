@@ -178,7 +178,8 @@ fun TableScrollControls(
     scroll: ScrollState,
     showWhenStationary: Boolean = false,
     compact: Boolean = false,
-    stepDistance: Float = 720f
+    stepDistance: Float = 720f,
+    mobile: Boolean = oms.layout.LocalMobileLayout.current
 ) {
     val maxValue = scroll.maxValue
     // Tables keep their navigator at the bottom of the screen even when a
@@ -207,7 +208,7 @@ fun TableScrollControls(
     }
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides if (compact) 0.dp else 48.dp) {
     Row(
-        Modifier.padding(horizontal = 12.dp, vertical = if (compact) 0.dp else 8.dp),
+        Modifier.padding(horizontal = 12.dp, vertical = if (compact || mobile) 0.dp else 8.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -226,12 +227,21 @@ fun TableScrollControls(
             enabled = canScroll && scroll.value > 0,
             modifier = Modifier.size(if (compact) 24.dp else 48.dp)
         )
-        if (!compact) Text(
-            "$percentage%",
-            modifier = Modifier.width(48.dp).semantics { contentDescription = "${LocalizationManager.t("table_scroll")}: $percentage%" },
-            style = MaterialTheme.typography.labelMedium,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-        )
+        if (!compact) Column(
+            Modifier.width(48.dp).clearAndSetSemantics {
+                contentDescription = "${LocalizationManager.t("table_scroll")}: $percentage%"
+            },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Text("$percentage%", style = MaterialTheme.typography.labelMedium)
+            if (canScroll) {
+                Box(Modifier.size(40.dp, 3.dp).background(MaterialTheme.colorScheme.outlineVariant)) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(scroll.value.toFloat() / maxValue)
+                        .background(MaterialTheme.colorScheme.primary))
+                }
+            }
+        }
         HoldToScrollButton(
             tooltip = LocalizationManager.t("scroll_table_right"),
             icon = Icons.Default.KeyboardArrowRight,
