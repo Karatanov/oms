@@ -16,6 +16,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.positionInRoot
@@ -81,11 +85,13 @@ fun ScrollableTable(
     // Keep a wide table's intrinsic width inside its own viewport. Without
     // this clip, Compose/Wasm can propagate the child width to the page and
     // create a horizontal scrollbar above the table and its charts.
+    val edgeColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .12f)
+    val clear = edgeColor.copy(alpha = 0f)
     BoxWithConstraints(modifier.fillMaxWidth().clipToBounds()) {
-        // A frozen identifier must not consume the phone's data viewport.
-        // Keep the original columns intact and scroll them together when
-        // there is insufficient room beside the pinned strip.
-        val canPinStart = pinnedStartWidth != null && maxWidth - pinnedStartWidth >= 240.dp
+        // Keep room for data alongside the frozen identifier.
+        val canPinStart = pinnedStartWidth != null && maxWidth - pinnedStartWidth >= 240.dp &&
+            pinnedStartHeader != null && pinnedStartContent != null
+        val inset = if (canPinStart) pinnedStartWidth ?: 0.dp else 0.dp
         Column(
             Modifier.fillMaxWidth()
                 .onGloballyPositioned { coordinates ->
@@ -150,6 +156,19 @@ fun ScrollableTable(
                 Column(Modifier.background(surface)) { pinnedStartContent() }
             }
         }
+        // Draw above both sticky layers without intercepting taps or swipes.
+        Box(Modifier.matchParentSize().zIndex(5f).drawWithCache {
+            val fade = 10.dp.toPx()
+            val left = inset.toPx()
+            val right = size.width - fade
+            val strip = Size(fade, size.height)
+            val leading = Brush.horizontalGradient(listOf(edgeColor, clear), left, left + fade)
+            val trailing = Brush.horizontalGradient(listOf(clear, edgeColor), right, size.width)
+            onDrawBehind {
+                if (scroll.canScrollBackward) drawRect(leading, Offset(left, 0f), strip)
+                if (scroll.canScrollForward) drawRect(trailing, Offset(right, 0f), strip)
+            }
+        })
     }
 }
 
