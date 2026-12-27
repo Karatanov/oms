@@ -41,7 +41,7 @@ fun CreateProjectScreen(onCancel: () -> Unit = {}, onCreated: () -> Unit = {}) {
             })
             if (state.currentRate == null) oms.components.ContentState(L.t("project_money_rate_unavailable"))
             error?.let { oms.components.ContentState(it, error = true) }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
+            oms.components.WrappingActions(Modifier.fillMaxWidth()) {
                 oms.components.WorkspaceOutlinedButton(onClick = onCancel, enabled = !saving) { Text(L.t("cancel")) }
                 oms.components.WorkspaceButton(enabled = !saving, onClick = {
                     error = state.validate(false)
@@ -53,8 +53,7 @@ fun CreateProjectScreen(onCancel: () -> Unit = {}, onCreated: () -> Unit = {}) {
                         saving = false
                     }
                 }) {
-                    if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                    else Text(L.t("create_project"))
+                    oms.components.FormSubmitLabel(L.t("create_project"), saving)
                 }
             }
         }

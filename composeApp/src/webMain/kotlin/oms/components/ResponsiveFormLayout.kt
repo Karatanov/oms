@@ -2,6 +2,10 @@ package oms.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Text
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -49,6 +53,17 @@ fun ResponsiveDetailRow(label: @Composable (Modifier) -> Unit, value: @Composabl
                 label(Modifier.fillMaxWidth())
                 value(Modifier.fillMaxWidth())
             }
+        }
+    }
+}
+
+/** Keep the action row stable while the form is being submitted. */
+@Composable
+internal fun FormSubmitLabel(label: String, saving: Boolean) {
+    Box(contentAlignment = Alignment.Center) {
+        Text(label, modifier = Modifier.alpha(if (saving) 0f else 1f))
+        if (saving) {
+            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = LocalContentColor.current)
         }
     }
 }
