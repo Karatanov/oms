@@ -731,47 +731,52 @@ fun FinancialScreen(
 
         if (useLedger) {
             val pdfLabel = LocalizationManager.t("export_pdf")
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                if (maxWidth >= 1000.dp) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Text(LocalizationManager.t("financial_records"), style = MaterialTheme.typography.titleLarge)
-                    Spacer(Modifier.weight(1f))
-                    oms.components.WorkspaceOutlinedButton(
-                        onClick = {
-                            oms.data.openOmsDownload(
-                                OmsApiClient.financialTablePdfExportUrl(
-                                    language = if (oms.localization.LocalizationManager.currentLanguage == oms.localization.Language.EN) "en" else "uk",
-                                    currency = displayCurrency,
-                                    recordType = recordTypeFilter,
-                                    paymentPurpose = paymentPurposeFilter,
-                                    tranche = trancheFilter,
-                                    subprojectUuid = subprojectFilter,
-                                    region = regionFilter,
-                                    month = chartMonthFilter,
-                                    year = yearFilter,
-                                    sort = sort.name.replaceFirstChar { it.lowercase() },
-                                    ascending = ascending,
-                                    filterSummary = financialPdfFilterSummary, reference = referenceTerm
-                                )
-                            )
-                        },
-                        enabled = visibleActs.isNotEmpty()
-                    ) { Icon(Icons.Default.PictureAsPdf, null); Spacer(Modifier.width(6.dp)); Text(pdfLabel) }
-                    FinancialPagination(pageSize, currentPage, pageCount, visibleActs.size, { pageSize = it }) { currentPage = it.coerceIn(0, pageCount - 1) }
-                } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(LocalizationManager.t("financial_records"), style = MaterialTheme.typography.titleLarge)
-                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                        verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                        oms.components.WorkspaceOutlinedButton(
-                            onClick = {
-                                oms.data.openOmsDownload(OmsApiClient.financialTablePdfExportUrl(
-                                    if (oms.localization.LocalizationManager.currentLanguage == oms.localization.Language.EN) "en" else "uk", displayCurrency,
-                                    recordTypeFilter, paymentPurposeFilter, trancheFilter, subprojectFilter, regionFilter, chartMonthFilter, yearFilter,
-                                    sort.name.replaceFirstChar { it.lowercase() }, ascending, financialPdfFilterSummary, reference = referenceTerm
-                                ))
-                            }, enabled = visibleActs.isNotEmpty()
-                        ) { Icon(Icons.Default.PictureAsPdf, null); Spacer(Modifier.width(6.dp)); Text(pdfLabel) }
-                        Spacer(Modifier.width(8.dp))
-                        FinancialPagination(pageSize, currentPage, pageCount, visibleActs.size, { pageSize = it }) { currentPage = it.coerceIn(0, pageCount - 1) }
+            val compactLedger = oms.layout.LocalMobileLayout.current
+            val exportLedger = {
+                oms.data.openOmsDownload(
+                    OmsApiClient.financialTablePdfExportUrl(
+                        language = if (oms.localization.LocalizationManager.currentLanguage == oms.localization.Language.EN) "en" else "uk",
+                        currency = displayCurrency,
+                        recordType = recordTypeFilter,
+                        paymentPurpose = paymentPurposeFilter,
+                        tranche = trancheFilter,
+                        subprojectUuid = subprojectFilter,
+                        region = regionFilter,
+                        month = chartMonthFilter,
+                        year = yearFilter,
+                        sort = sort.name.replaceFirstChar { it.lowercase() },
+                        ascending = ascending,
+                        filterSummary = financialPdfFilterSummary, reference = referenceTerm
+                    )
+                )
+            }
+            val hasRecords = visibleActs.isNotEmpty()
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                itemVerticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = if (compactLedger) Modifier.fillMaxWidth() else Modifier.weight(1f).widthIn(min = 200.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(LocalizationManager.t("financial_records"), Modifier.weight(1f),
+                        style = if (compactLedger) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
+                    if (compactLedger) {
+                        Box(Modifier.size(44.dp)) {
+                            if (hasRecords) TableActionIconButton(pdfLabel, Icons.Default.PictureAsPdf) { exportLedger() }
+                        }
+                    }
+                }
+                if (!compactLedger && hasRecords) {
+                    oms.components.WorkspaceOutlinedButton(onClick = { exportLedger() }) {
+                        Icon(Icons.Default.PictureAsPdf, null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(pdfLabel)
+                    }
+                    FinancialPagination(pageSize, currentPage, pageCount, visibleActs.size, { pageSize = it }) {
+                        currentPage = it.coerceIn(0, pageCount - 1)
                     }
                 }
             }
@@ -830,6 +835,11 @@ fun FinancialScreen(
                         onClick = { chartMonthFilter = null },
                         label = { Text("${LocalizationManager.t("date")}: ${month.toMonthName()} ${month.take(4)}") }
                     )
+                }
+            }
+            if (compactLedger && hasRecords) {
+                FinancialPagination(pageSize, currentPage, pageCount, visibleActs.size, { pageSize = it }) {
+                    currentPage = it.coerceIn(0, pageCount - 1)
                 }
             }
             if (ledgerReady && visibleActs.isEmpty()) {
