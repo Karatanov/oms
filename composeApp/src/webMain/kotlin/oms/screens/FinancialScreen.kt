@@ -1117,18 +1117,49 @@ private fun ActEditorDialog(
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
             if (recordType in setOf("payment", "advance") && basisActs.isNotEmpty()) {
-                val selectedBasis = basisActs.firstOrNull { it.referenceNumber == description }
-                SearchableOptionPicker(
-                    options = basisActs,
-                    selected = selectedBasis,
-                    label = LocalizationManager.t("payment_basis"),
-                    onSelect = { act ->
-                        description = act.referenceNumber
-                        amount = act.amount.toString()
-                        currency = act.currency
-                    },
-                    itemLabel = { act -> "${LocalizationManager.t("record_type_act")} ${act.referenceNumber} · ${act.recordDate.toOmsDate()} · ${act.amount.toMoney(act.currency)}" }
-                )
+                var chosenActId by remember(projectUuid, recordType) { mutableStateOf<String?>(null) }
+                var changingAct by remember(projectUuid, recordType) { mutableStateOf(false) }
+                val selectedBasis = basisActs.firstOrNull { it.uuid == chosenActId && it.referenceNumber == description }
+                    ?: basisActs.singleOrNull { it.referenceNumber == description }
+                if (compactRecord && selectedBasis != null && !changingAct) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow
+                    ) {
+                        Row(Modifier.padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("${LocalizationManager.t("record_type_act")} ${selectedBasis.referenceNumber}",
+                                    style = MaterialTheme.typography.labelLarge)
+                                Text("${selectedBasis.recordDate.toOmsDate()} · ${selectedBasis.amount.toMoney(selectedBasis.currency)}",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            TableActionIconButton(LocalizationManager.t("edit") + " · " + LocalizationManager.t("payment_basis"),
+                                Icons.Default.Edit) { changingAct = true }
+                        }
+                    }
+                } else {
+                    SearchableOptionPicker(
+                        options = basisActs,
+                        selected = selectedBasis,
+                        label = LocalizationManager.t("payment_basis"),
+                        restoreSelectionOnDismiss = true,
+                        onSelect = { act ->
+                            chosenActId = act.uuid
+                            changingAct = false
+                            description = act.referenceNumber
+                            amount = act.amount.toString()
+                            currency = act.currency
+                        },
+                        itemLabel = { act -> "${LocalizationManager.t("record_type_act")} ${act.referenceNumber} · ${act.recordDate.toOmsDate()} · ${act.amount.toMoney(act.currency)}" }
+                    )
+                    if (compactRecord && changingAct && selectedBasis != null) {
+                        oms.components.WorkspaceTextButton(onClick = { changingAct = false }) {
+                            Text(LocalizationManager.t("cancel"))
+                        }
+                    }
+                }
             } else if (recordType in setOf("payment", "advance")) {
                 OutlinedTextField(
                     value = description,
