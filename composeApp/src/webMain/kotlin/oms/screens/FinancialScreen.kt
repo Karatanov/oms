@@ -1066,23 +1066,35 @@ private fun ActEditorDialog(
         if (!oms.components.isValidIsoDate(date)) add(LocalizationManager.t("date"))
     }
     val valid = pendingFields.isEmpty()
+    val compactRecord = oms.layout.LocalMobileLayout.current
     Card(Modifier.widthIn(max = 720.dp).fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(
-            Modifier.padding(20.dp).heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
+            Modifier.padding(if (compactRecord) 12.dp else 20.dp).heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(if (existing == null) LocalizationManager.t("add_financial_record") else LocalizationManager.t("edit_financial_record"), style = MaterialTheme.typography.titleLarge)
+            Text(if (existing == null) LocalizationManager.t("add_financial_record") else LocalizationManager.t("edit_financial_record"), style = if (compactRecord) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
             FinancialProjectTargetSelector(availableProjects, projectUuid, {
                 loadProjectsOnOpen().also { availableProjects = it }
             }) { projectUuid = it }
             OutlinedTextField(reference, { reference = it.safeTextInput(500) }, label = { Text(LocalizationManager.t("reference_number") + " *") }, modifier = Modifier.fillMaxWidth())
-            oms.components.WrappingActions(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("invoice", "act", "payment", "advance").forEach { type -> oms.components.WorkspaceFilterChip(selected = recordType == type, onClick = { recordType = type }, label = { Text(LocalizationManager.t("record_type_$type")) }) }
+            val recordTypes = listOf("invoice", "act", "payment", "advance")
+            if (compactRecord) {
+                InlineOptionPicker(
+                    options = recordTypes, selected = recordType,
+                    prompt = LocalizationManager.t("record_type"), showSelectionContext = true,
+                    onSelect = { recordType = it },
+                    itemLabel = { LocalizationManager.t("record_type_$it") }
+                )
+            } else oms.components.WrappingActions(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                recordTypes.forEach { type ->
+                    oms.components.WorkspaceFilterChip(selected = recordType == type, onClick = { recordType = type },
+                        label = { Text(LocalizationManager.t("record_type_$type")) })
+                }
             }
             if (recordType in setOf("payment", "advance")) {
-                Text(LocalizationManager.t("payment_purpose"), style = MaterialTheme.typography.labelLarge)
+                if (!compactRecord) Text(LocalizationManager.t("payment_purpose"), style = MaterialTheme.typography.labelLarge)
                 InlineOptionPicker(options = listOf("works", "equipment", "technical_supervision", "engineer_consultant"),
-                    selected = paymentPurpose, prompt = LocalizationManager.t("payment_purpose"), onSelect = { paymentPurpose = it },
+                    selected = paymentPurpose, showSelectionContext = compactRecord, prompt = LocalizationManager.t("payment_purpose"), onSelect = { paymentPurpose = it },
                     itemLabel = { LocalizationManager.t("payment_purpose_$it") })
             }
             if (recordType in setOf("payment", "advance") && basisActs.isNotEmpty()) {
@@ -1129,14 +1141,22 @@ private fun ActEditorDialog(
                 ),
                 singleLine = true
             )
-            Text(LocalizationManager.t("original_record_currency"), style = MaterialTheme.typography.labelLarge)
-            oms.components.WrappingActions(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("EUR", "UAH").forEach { code ->
-                    oms.components.WorkspaceFilterChip(
-                        selected = currency == code,
-                        onClick = { currency = code },
-                        label = { Text(LocalizationManager.t("currency_${code.lowercase()}")) }
-                    )
+            if (compactRecord) {
+                InlineOptionPicker(
+                    options = listOf("EUR", "UAH"), selected = currency,
+                    prompt = LocalizationManager.t("record_currency_short"), showSelectionContext = true,
+                    onSelect = { currency = it }, itemLabel = { it }
+                )
+            } else {
+                Text(LocalizationManager.t("original_record_currency"), style = MaterialTheme.typography.labelLarge)
+                oms.components.WrappingActions(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("EUR", "UAH").forEach { code ->
+                        oms.components.WorkspaceFilterChip(
+                            selected = currency == code,
+                            onClick = { currency = code },
+                            label = { Text(LocalizationManager.t("currency_${code.lowercase()}")) }
+                        )
+                    }
                 }
             }
             OmsDateField(date, { date = it }, LocalizationManager.t("date"), Modifier.fillMaxWidth(), true)
