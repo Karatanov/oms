@@ -90,10 +90,26 @@ internal fun ProjectForm(
                 fillWidth = false
             )
             field("description", "description", Modifier.fillMaxWidth(), 3)()
-            oms.components.ProjectStatusLabelWithInfo(style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("planned", "active", "suspended", "completed", "archived", "dlp").forEach { status ->
-                    oms.components.WorkspaceFilterChip(state["status"] == status, { state["status"] = status }, { Text(L.t("project_status_$status")) })
+            val statuses = listOf("planned", "active", "suspended", "completed", "archived", "dlp")
+            if (oms.layout.LocalMobileLayout.current) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    InlineOptionPicker(
+                        options = statuses,
+                        selected = state["status"].takeIf { it in statuses },
+                        prompt = L.t("status"),
+                        onSelect = { state["status"] = it },
+                        itemLabel = { L.t("project_status_$it") },
+                        modifier = Modifier.weight(1f),
+                        showSelectionContext = true
+                    )
+                    ProjectStatusInfoButton()
+                }
+            } else {
+                ProjectStatusLabelWithInfo(style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    statuses.forEach { status ->
+                        WorkspaceFilterChip(state["status"] == status, { state["status"] = status }, { Text(L.t("project_status_$status")) })
+                    }
                 }
             }
             FormPair(
