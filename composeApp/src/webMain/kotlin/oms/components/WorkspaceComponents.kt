@@ -240,7 +240,17 @@ fun AdaptivePagination(sizeControls: @Composable () -> Unit, navigation: @Compos
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
             itemVerticalAlignment = Alignment.CenterVertically) { sizeControls() }
-        Box(Modifier.widthIn(max = 440.dp)) { navigation() }
+        // Let the range share a line with the size picker before wrapping the arrow group.
+        if (oms.layout.LocalMobileLayout.current) {
+            navigation()
+        } else FlowRow(
+            modifier = Modifier.widthIn(max = 440.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically
+        ) {
+            navigation()
+        }
     }
 }
 
@@ -291,56 +301,48 @@ fun PageArrow(forward: Boolean, enabled: Boolean, onClick: () -> Unit) {
     )
 }
 
-/** Summary and navigation share a line when space permits; arrows stay together. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Emits the range and the navigation group into AdaptivePagination. */
 @Composable
 fun PageNavigation(currentPage: Int, pageCount: Int, summary: String, onPage: (Int) -> Unit) {
     val lastPage = (pageCount - 1).coerceAtLeast(0)
     val mobile = oms.layout.LocalMobileLayout.current
     var editing by remember(currentPage, pageCount, mobile) { mutableStateOf(false) }
-    FlowRow(
-        modifier = Modifier.widthIn(max = 440.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        itemVerticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(summary, style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        if (editing) {
-            PageNumberEntry(pageCount, onCancel = { editing = false }) {
-                editing = false
-                onPage(it)
-            }
-        } else if (lastPage > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            if (lastPage > 1) PageNavigationButton(LocalizationManager.t("first_page"), Icons.Default.FirstPage, currentPage > 0) { onPage(0) }
-            PageArrow(forward = false, enabled = currentPage > 0) { onPage((currentPage - 1).coerceAtLeast(0)) }
-            if (mobile && pageCount > 51) {
-                OmsTooltipBox(
-                    modifier = Modifier.weight(1f, fill = false).widthIn(max = 92.dp),
-                    tooltip = { Text(LocalizationManager.t("pagination_jump")) }
-                ) {
-                    WorkspaceOutlinedButton(onClick = { editing = true }, contentPadding = PaddingValues(6.dp)) {
-                        Text(formatGroupedNumber(currentPage.toLong() + 1),
-                            modifier = Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Spacer(Modifier.width(4.dp))
-                        Icon(Icons.Default.Edit, LocalizationManager.t("pagination_jump"), Modifier.size(16.dp))
-                    }
-                }
-            } else if (mobile && pageCount > 2) {
-                InlineOptionPicker(
-                    options = remember(pageCount) { (0 until pageCount).toList() },
-                    selected = currentPage,
-                    prompt = LocalizationManager.t("pagination_jump"),
-                    itemLabel = { formatGroupedNumber(it.toLong() + 1) },
-                    onSelect = onPage,
-                    fillWidth = false,
-                    modifier = Modifier.weight(1f, fill = false).widthIn(max = 92.dp)
-                )
-            }
-            PageArrow(forward = true, enabled = currentPage < lastPage) { onPage((currentPage + 1).coerceAtMost(lastPage)) }
-            if (lastPage > 1) PageNavigationButton(LocalizationManager.t("last_page"), Icons.Default.LastPage, currentPage < lastPage) { onPage(lastPage) }
+    Text(summary, style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    if (editing) {
+        PageNumberEntry(pageCount, onCancel = { editing = false }) {
+            editing = false
+            onPage(it)
         }
+    } else if (lastPage > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (lastPage > 1) PageNavigationButton(LocalizationManager.t("first_page"), Icons.Default.FirstPage, currentPage > 0) { onPage(0) }
+        PageArrow(forward = false, enabled = currentPage > 0) { onPage((currentPage - 1).coerceAtLeast(0)) }
+        if (mobile && pageCount > 51) {
+            OmsTooltipBox(
+                modifier = Modifier.weight(1f, fill = false).widthIn(max = 92.dp),
+                tooltip = { Text(LocalizationManager.t("pagination_jump")) }
+            ) {
+                WorkspaceOutlinedButton(onClick = { editing = true }, contentPadding = PaddingValues(6.dp)) {
+                    Text(formatGroupedNumber(currentPage.toLong() + 1),
+                        modifier = Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.width(4.dp))
+                    Icon(Icons.Default.Edit, LocalizationManager.t("pagination_jump"), Modifier.size(16.dp))
+                }
+            }
+        } else if (mobile && pageCount > 2) {
+            InlineOptionPicker(
+                options = remember(pageCount) { (0 until pageCount).toList() },
+                selected = currentPage,
+                prompt = LocalizationManager.t("pagination_jump"),
+                itemLabel = { formatGroupedNumber(it.toLong() + 1) },
+                onSelect = onPage,
+                fillWidth = false,
+                modifier = Modifier.weight(1f, fill = false).widthIn(max = 92.dp)
+            )
+        }
+        PageArrow(forward = true, enabled = currentPage < lastPage) { onPage((currentPage + 1).coerceAtMost(lastPage)) }
+        if (lastPage > 1) PageNavigationButton(LocalizationManager.t("last_page"), Icons.Default.LastPage, currentPage < lastPage) { onPage(lastPage) }
     }
 }
 
