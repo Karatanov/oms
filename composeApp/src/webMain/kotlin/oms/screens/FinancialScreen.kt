@@ -1112,6 +1112,10 @@ private fun ActEditorDialog(
                 },
                 label = { Text("${LocalizationManager.t("amount")}, $currency") },
                 modifier = Modifier.fillMaxWidth(),
+                visualTransformation = oms.components.amountDisplay,
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal
+                ),
                 singleLine = true
             )
             Text(LocalizationManager.t("original_record_currency"), style = MaterialTheme.typography.labelLarge)
@@ -1134,7 +1138,7 @@ private fun ActEditorDialog(
                     minLines = 1
                 )
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End)) {
+            oms.components.WrappingActions(Modifier.fillMaxWidth()) {
                 oms.components.WorkspaceOutlinedButton(onClick = onDismiss) { Text(LocalizationManager.t("cancel")) }
                 oms.components.WorkspaceButton(onClick = { onSave(projectUuid!!, oms.data.FinancialRecordRequest(recordType, reference, parsedAmount!!, currency, date, description = description.ifBlank { null }, milestone = null, paymentPurpose = paymentPurpose)) }, enabled = valid) { Text(LocalizationManager.t("save")) }
             }

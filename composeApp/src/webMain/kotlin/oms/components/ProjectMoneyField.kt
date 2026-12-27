@@ -24,7 +24,7 @@ private val groupedAmount = Regex("[0-9]{1,3}([ \u00A0\u202F][0-9]{3}){1,4}([.,]
 private fun String.amountInputText(): String =
     if (groupedAmount.matches(this)) filterNot { it.isWhitespace() } else this
 
-private val amountDisplay = VisualTransformation { input ->
+internal val amountDisplay = VisualTransformation { input ->
     val integerLength = input.text.takeWhile { it in '0'..'9' }.length
     val separators = (1 until integerLength).filter { (integerLength - it) % 3 == 0 }
     val formatted = buildString {
