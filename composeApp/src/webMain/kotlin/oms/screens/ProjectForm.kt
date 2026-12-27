@@ -2,6 +2,8 @@ package oms.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.icons.Icons
@@ -271,6 +273,13 @@ internal fun ProjectValidationSummary(state: ProjectFormState) {
     if (state.validationAttempt == 0) return
     val count = state.errors().size
     if (count > 0) {
-        ContentState(L.t("project_invalid_fields").replace("{count}", count.toString()), error = true)
+        Box(
+            Modifier.fillMaxWidth().buttonHandCursor().chartControlFocus()
+                .clickable(role = Role.Button, onClickLabel = L.t("project_first_error")) {
+                    state.validationAttempt++
+                }
+        ) {
+            ContentState(L.t("project_invalid_fields").replace("{count}", count.toString()), error = true)
+        }
     }
 }
