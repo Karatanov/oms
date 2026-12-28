@@ -340,6 +340,25 @@ fun ProcurementScreen(
             statusFilter?.let { add("${LocalizationManager.t("procurement_status")}: ${LocalizationManager.procurementStatus(it)}") }
             signedContractMonthFilter?.let { add("${LocalizationManager.t("signed_construction_contracts")}: $it") }
         }.joinToString(" · ")
+        val mobileFilters = oms.layout.LocalMobileLayout.current
+        if (records != null && (signedContractMonthFilter != null || (mobileFilters && hasActiveFilters))) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (mobileFilters) {
+                    trancheFilter?.let { ActiveFilterChip(LocalizationManager.t("tranche"), if (it == 8 || it == 1) "A" else "B") { trancheFilter = null } }
+                    oblastFilter?.let { ActiveFilterChip(LocalizationManager.t("region"), it) { oblastFilter = null } }
+                    subprojectFilter?.let { ActiveFilterChip(LocalizationManager.t("proc_subproject_id"), it) { subprojectFilter = null } }
+                    contractTypeFilter?.let { ActiveFilterChip(LocalizationManager.t("type"), procurementTypeLabel(it)) { contractTypeFilter = null } }
+                    procurementMethodFilter?.let { ActiveFilterChip(LocalizationManager.t("proc_method"), LocalizationManager.procurementValue(it)) { procurementMethodFilter = null } }
+                    statusFilter?.let { ActiveFilterChip(LocalizationManager.t("procurement_status"), LocalizationManager.procurementStatus(it)) { statusFilter = null } }
+                }
+                signedContractMonthFilter?.let { month ->
+                    ActiveFilterChip(LocalizationManager.t("signed_construction_contracts"), month) {
+                        signedContractMonthFilter = null
+                    }
+                }
+            }
+        }
         if (records != null && visibleRecords.isEmpty()) oms.components.ContentState(LocalizationManager.t("no_search_results"))
         when {
             loadError != null -> oms.components.ContentState(loadError!!, error = true, onRetry = { reloadKey++ })
@@ -374,13 +393,6 @@ fun ProcurementScreen(
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                             verticalArrangement = Arrangement.spacedBy(4.dp)) { ProcurementResetFiltersButton(hasActiveFilters, ::resetFilters); ExportPdf(); Pagination() }
                     }
-                }
-                signedContractMonthFilter?.let { month ->
-                    oms.components.WorkspaceFilterChip(
-                        selected = true,
-                        onClick = { signedContractMonthFilter = null; statusFilter = null },
-                        label = { Text("${LocalizationManager.t("signed_construction_contracts")}: $month") }
-                    )
                 }
                 Spacer(Modifier.height(8.dp))
                 val listStart = remember { BringIntoViewRequester() }
