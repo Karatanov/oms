@@ -428,8 +428,7 @@ fun FinancialScreen(
     }
     LaunchedEffect(visibleActs.size, pageSize) { currentPage = currentPage.coerceIn(0, pageCount - 1) }
     val pageRows = if (pageSize == Int.MAX_VALUE) visibleActs else visibleActs.drop(currentPage * pageSize).take(pageSize)
-    val financialPdfFilterSummary = buildList {
-        if (referenceKey.isNotEmpty()) add("${LocalizationManager.t("reference_number")}: $referenceTerm")
+    val ledgerFilters = buildList<String> {
         recordTypeFilter?.let { add("${LocalizationManager.t("type")}: ${LocalizationManager.t("record_type_$it")}") }
         paymentPurposeFilter?.let { add("${LocalizationManager.t("payment_purpose")}: ${LocalizationManager.t("payment_purpose_$it")}") }
         trancheFilter?.let { add("${LocalizationManager.t("tranche")}: ${it.financialTrancheCode()}") }
@@ -437,6 +436,10 @@ fun FinancialScreen(
         regionFilter?.let { add("${LocalizationManager.t("region")}: ${localizedUkraineRegion(it)}") }
         chartMonthFilter?.let { add("${LocalizationManager.t("date")}: ${it.toMonthName()} ${it.take(4)}") }
         yearFilter?.let { add("${LocalizationManager.t("date")}: $it") }
+    }
+    val financialPdfFilterSummary = buildList {
+        if (referenceKey.isNotEmpty()) add("${LocalizationManager.t("reference_number")}: $referenceTerm")
+        addAll(ledgerFilters)
     }.joinToString(" · ")
     val emptyRecordsMessage = when (recordTypeFilter) {
         "invoice" -> "no_invoices"
@@ -769,6 +772,7 @@ fun FinancialScreen(
                     }
                 }
             }
+            var filtersExpanded by remember(filterResetRevision) { mutableStateOf(false) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 oms.components.WorkspaceSearchField(
                     value = referenceQuery,
@@ -777,52 +781,68 @@ fun FinancialScreen(
                     modifier = if (oms.layout.LocalMobileLayout.current) Modifier.fillMaxWidth() else Modifier.width(240.dp)
                 )
                 oms.components.CurrencySelector(displayCurrency) { displayCurrency = it }
-                FilterDropdown(
-                    label = LocalizationManager.t("type"),
-                    options = listOf("invoice", "act", "payment", "advance"),
-                    selected = recordTypeFilter,
-                    onSelect = ::selectRecordType,
-                    itemLabel = { LocalizationManager.t("record_type_$it") }
-                )
-                FilterDropdown(
-                    label = LocalizationManager.t("payment_purpose"),
-                    options = listOf("works", "equipment", "technical_supervision", "engineer_consultant"),
-                    selected = paymentPurposeFilter,
-                    onSelect = { paymentPurposeFilter = it },
-                    itemLabel = { LocalizationManager.t("payment_purpose_$it") }
-                )
-                if (WorkspaceBrand.legacySources) FilterDropdown(
-                    label = LocalizationManager.t("tranche"),
-                    options = listOf(1, 2),
-                    selected = trancheFilter,
-                    onSelect = { trancheFilter = it },
-                    itemLabel = { it.financialTrancheCode() }
-                )
-                FilterDropdown(
-                    label = LocalizationManager.t("subproject_code"),
-                    options = subprojectFilterOptions.map { it.first },
-                    selected = subprojectFilter,
-                    onSelect = { subprojectFilter = it },
-                    itemLabel = { uuid -> subprojectFilterOptions.firstOrNull { it.first == uuid }?.second.orEmpty() }
-                )
-                FilterDropdown(
-                    label = LocalizationManager.t("region"),
-                    options = regionFilterOptions,
-                    selected = regionFilter,
-                    onSelect = { regionFilter = it },
-                    itemLabel = ::localizedUkraineRegion
-                )
-                FilterDropdown(
-                    label = LocalizationManager.t("date"),
-                    options = yearFilterOptions,
-                    selected = yearFilter,
-                    onSelect = { yearFilter = it },
-                    itemLabel = Int::toString
-                )
-                chartMonthFilter?.let { month ->
-                    AssistChip(
-                        onClick = { chartMonthFilter = null },
-                        label = { Text("${LocalizationManager.t("date")}: ${month.toMonthName()} ${month.take(4)}") }
+                if (compactLedger) {
+                    oms.components.WorkspaceTextButton(onClick = { filtersExpanded = !filtersExpanded }) {
+                        val label = LocalizationManager.t(if (filtersExpanded) "hide_filters" else "show_filters")
+                        Text(if (ledgerFilters.isEmpty()) label else "$label (${ledgerFilters.size})")
+                    }
+                }
+                if (!compactLedger || filtersExpanded) {
+                    FilterDropdown(
+                        label = LocalizationManager.t("type"),
+                        options = listOf("invoice", "act", "payment", "advance"),
+                        selected = recordTypeFilter,
+                        onSelect = ::selectRecordType,
+                        itemLabel = { LocalizationManager.t("record_type_$it") }
+                    )
+                    FilterDropdown(
+                        label = LocalizationManager.t("payment_purpose"),
+                        options = listOf("works", "equipment", "technical_supervision", "engineer_consultant"),
+                        selected = paymentPurposeFilter,
+                        onSelect = { paymentPurposeFilter = it },
+                        itemLabel = { LocalizationManager.t("payment_purpose_$it") }
+                    )
+                    if (WorkspaceBrand.legacySources) FilterDropdown(
+                        label = LocalizationManager.t("tranche"),
+                        options = listOf(1, 2),
+                        selected = trancheFilter,
+                        onSelect = { trancheFilter = it },
+                        itemLabel = { it.financialTrancheCode() }
+                    )
+                    FilterDropdown(
+                        label = LocalizationManager.t("subproject_code"),
+                        options = subprojectFilterOptions.map { it.first },
+                        selected = subprojectFilter,
+                        onSelect = { subprojectFilter = it },
+                        itemLabel = { uuid -> subprojectFilterOptions.firstOrNull { it.first == uuid }?.second.orEmpty() }
+                    )
+                    FilterDropdown(
+                        label = LocalizationManager.t("region"),
+                        options = regionFilterOptions,
+                        selected = regionFilter,
+                        onSelect = { regionFilter = it },
+                        itemLabel = ::localizedUkraineRegion
+                    )
+                    FilterDropdown(
+                        label = LocalizationManager.t("date"),
+                        options = yearFilterOptions,
+                        selected = yearFilter,
+                        onSelect = { yearFilter = it },
+                        itemLabel = Int::toString
+                    )
+                    chartMonthFilter?.let { month ->
+                        AssistChip(
+                            onClick = { chartMonthFilter = null },
+                            label = { Text("${LocalizationManager.t("date")}: ${month.toMonthName()} ${month.take(4)}") }
+                        )
+                    }
+                } else if (ledgerFilters.isNotEmpty()) {
+                    ExpandableTableText(
+                        ledgerFilters.joinToString(" · "),
+                        Modifier.fillMaxWidth(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2
                     )
                 }
             }
