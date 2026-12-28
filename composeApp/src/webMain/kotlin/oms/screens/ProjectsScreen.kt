@@ -327,6 +327,21 @@ fun ProjectsScreen(
 
         Spacer(Modifier.height(8.dp))
 
+        val canResetProjects = searchText.isNotBlank() || regionFilter != null || statusFilter != ProjectStatus.ACTIVE || trancheFilter != null || constructionTypeFilter != null || sectorFilter != null
+        val resetProjects: () -> Unit = { searchText = ""; regionFilter = null; statusFilter = ProjectStatus.ACTIVE; trancheFilter = null; constructionTypeFilter = null; sectorFilter = null }
+        if (oms.layout.LocalMobileLayout.current) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                statusFilter?.let { ActiveFilterChip(LocalizationManager.t("status"), LocalizationManager.t("project_status_${it.name.lowercase()}")) { statusFilter = null } }
+                regionFilter?.let { ActiveFilterChip(LocalizationManager.t("region"), localizedUkraineRegion(it)) { regionFilter = null } }
+                trancheFilter?.let { ActiveFilterChip(LocalizationManager.t("tranche"), it.trancheLabel()) { trancheFilter = null } }
+                constructionTypeFilter?.let { ActiveFilterChip(LocalizationManager.t("construction_type"), it.constructionTypeLabel()) { constructionTypeFilter = null } }
+                sectorFilter?.let { ActiveFilterChip(LocalizationManager.t("priority_area"), it.priorityDirectionLabel()) { sectorFilter = null } }
+                if (canResetProjects) {
+                    oms.components.WorkspaceTextButton(onClick = resetProjects) { Text(LocalizationManager.t("reset_filters")) }
+                }
+            }
+        }
         ProjectsTable(
             projects = filteredProjects,
             searchText = searchText,
@@ -343,8 +358,8 @@ fun ProjectsScreen(
                 }, statusFilter, { statusFilter = it },
                     trancheFilter, { trancheFilter = it },
                     constructionTypeFilter, { constructionTypeFilter = it }, sectorFilter, { sectorFilter = it },
-                    canReset = searchText.isNotBlank() || regionFilter != null || statusFilter != ProjectStatus.ACTIVE || trancheFilter != null || constructionTypeFilter != null || sectorFilter != null,
-                    onReset = { searchText = ""; regionFilter = null; statusFilter = ProjectStatus.ACTIVE; trancheFilter = null; constructionTypeFilter = null; sectorFilter = null })
+                    canReset = canResetProjects,
+                    onReset = resetProjects)
             },
             onOpenProject = onOpenProject,
             onEditProject = onEditProject,
@@ -869,7 +884,7 @@ private fun ProjectsFilters(
             Modifier.width(ProjectTableColumns.actions),
             contentAlignment = Alignment.CenterEnd
         ) {
-            oms.components.WorkspaceTextButton(
+            if (!oms.layout.LocalMobileLayout.current) oms.components.WorkspaceTextButton(
                 onClick = onReset,
                 enabled = canReset,
                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
