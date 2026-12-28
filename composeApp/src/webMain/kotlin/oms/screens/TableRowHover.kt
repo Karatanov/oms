@@ -16,7 +16,9 @@ internal fun rememberTableRowHover(rows: List<*>): List<MutableInteractionSource
     remember(rows) { List(rows.size) { MutableInteractionSource() } }
 
 @Composable
-internal fun Modifier.tableRowHover(source: MutableInteractionSource): Modifier {
+internal fun Modifier.tableRowHover(
+    source: MutableInteractionSource = remember { MutableInteractionSource() }
+): Modifier {
     val hovered by source.collectIsHoveredAsState()
     val target = hoverable(source)
     return if (hovered) target.background(MaterialTheme.colorScheme.primary.copy(alpha = .09f)) else target

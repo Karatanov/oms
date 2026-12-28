@@ -311,7 +311,7 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
                         header = { DocumentTableHeader(sort, ascending, ::selectSort); HorizontalDivider() }
                     ) {
                         pageDocuments.forEach { row ->
-                            Row(Modifier.width(documentTableWidth).padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Row(Modifier.width(documentTableWidth).tableRowHover().padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 ExpandableTableText(row.fileName, Modifier.width(260.dp))
                                 ExpandableTableText(row.projectName, Modifier.width(210.dp))
                                 ExpandableTableText(row.subprojectPartCode ?: "—", Modifier.width(165.dp))

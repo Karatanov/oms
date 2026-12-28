@@ -514,7 +514,7 @@ fun ReportsScreen(
                     }
                 ) {
                     pageRows.forEach { row ->
-                        Row(Modifier.width(1_115.dp).padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Row(Modifier.width(1_115.dp).tableRowHover().padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Column(Modifier.width(105.dp).padding(end = 6.dp),
                                 verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(row.report.inspectionDate.toOmsDate())
@@ -525,10 +525,10 @@ fun ReportsScreen(
                                 }
                             }
                             ReportIdentity(row, Modifier.width(220.dp).padding(end = 8.dp), mobile = false)
-                            Text(row.subprojectCode ?: "—", Modifier.width(150.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(row.subprojectPartCode ?: "—", Modifier.width(160.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            ExpandableText(row.subprojectCode ?: "—", Modifier.width(150.dp).padding(end = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            ExpandableText(row.subprojectPartCode ?: "—", Modifier.width(160.dp).padding(end = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Box(Modifier.width(130.dp)) { ReportStatusChip(row.report.status) }
-                            Text(row.report.authorUsername ?: "—", Modifier.width(110.dp))
+                            ExpandableText(row.report.authorUsername ?: "—", Modifier.width(110.dp).padding(end = 8.dp))
                             ReportActions(row)
                         }
                         HorizontalDivider()
