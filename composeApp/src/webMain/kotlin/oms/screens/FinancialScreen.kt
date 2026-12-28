@@ -856,6 +856,7 @@ fun FinancialScreen(
                     currentPage = it.coerceIn(0, pageCount - 1)
                 }
             }
+            val ledgerHover = rememberTableRowHover(pageRows)
             if (ledgerReady && visibleActs.isEmpty()) {
                 if (referenceKey.isNotEmpty() && ledgerRows.isNotEmpty()) {
                     Surface(
@@ -885,8 +886,8 @@ fun FinancialScreen(
                 pinnedStartWidth = 160.dp,
                 pinnedStartHeader = { FinancialFrozenCodeHeader(sort, ascending, ::selectSort) },
                 pinnedStartContent = {
-                    pageRows.forEach { row ->
-                        Row(Modifier.width(160.dp).padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    pageRows.forEachIndexed { index, row ->
+                        Row(Modifier.width(160.dp).tableRowHover(ledgerHover[index]).padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             FinancialRecordIdentity(row)
                         }
                         HorizontalDivider()
@@ -894,8 +895,8 @@ fun FinancialScreen(
                 },
                 header = { FinancialTableHeader(sort, ascending, ::selectSort); HorizontalDivider() }
             ) {
-                        pageRows.forEach { row ->
-                            Row(Modifier.width(financialTableWidth).padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        pageRows.forEachIndexed { index, row ->
+                            Row(Modifier.width(financialTableWidth).tableRowHover(ledgerHover[index]).padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 FinancialRecordIdentity(row)
                                 Text(LocalizationManager.t("record_type_${row.act.recordType}"), Modifier.width(95.dp))
                                 Box(Modifier.width(210.dp)) { FinancialPaymentPurposeBadge(row.act.recordType, row.act.paymentPurpose) }
@@ -1997,13 +1998,14 @@ private fun PaymentMonitoringCard(
                                 MobileMonitoringItem(totals, sort, total = true)
                             }
                         } else {
+                            val paymentHover = rememberTableRowHover(visibleRows)
                             oms.components.ScrollableTable(
                                 modifier = Modifier.fillMaxWidth(),
                                 pinnedStartWidth = 130.dp,
                                 pinnedStartHeader = { PaymentMonitoringHeaderCell("subproject_code", 130.dp, PaymentMonitoringSort.Code, sort, ascending, ::selectSort) },
                                 pinnedStartContent = {
-                                    visibleRows.forEach { row ->
-                                        Row(Modifier.width(130.dp).padding(vertical = 4.dp)) { PaymentMonitoringCell(row.code, 130.dp) }
+                                    visibleRows.forEachIndexed { index, row ->
+                                        Row(Modifier.width(130.dp).tableRowHover(paymentHover[index]).padding(vertical = 4.dp)) { PaymentMonitoringCell(row.code, 130.dp) }
                                         HorizontalDivider()
                                     }
                                     Row(Modifier.width(130.dp).height(44.dp).background(MaterialTheme.colorScheme.surfaceContainerLow),
@@ -2012,8 +2014,8 @@ private fun PaymentMonitoringCard(
                                 },
                                 header = { PaymentMonitoringHeader(sort, ascending, ::selectSort) }
                             ) {
-                                visibleRows.forEach { row ->
-                                    PaymentMonitoringRow(row)
+                                visibleRows.forEachIndexed { index, row ->
+                                    Box(Modifier.tableRowHover(paymentHover[index])) { PaymentMonitoringRow(row) }
                                     HorizontalDivider()
                                 }
                                 PaymentMonitoringRow(totals, heading = true)

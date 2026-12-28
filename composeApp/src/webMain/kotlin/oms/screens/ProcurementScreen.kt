@@ -552,6 +552,7 @@ private fun ProcurementTable(
     // the horizontally-scrolled body inherits the workspace background while
     // its sticky header uses `surface`, unlike the other OMS tables.
     Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+        val rowHover = rememberTableRowHover(records)
         oms.components.ScrollableTable(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             pageScrollState = pageScrollState,
@@ -567,7 +568,9 @@ private fun ProcurementTable(
                 )
             },
             pinnedStartContent = {
-                records.forEach { record -> ProcurementFrozenCodeRow(record) }
+                records.forEachIndexed { index, record ->
+                    Column(Modifier.tableRowHover(rowHover[index])) { ProcurementFrozenCodeRow(record) }
+                }
             },
             header = {
                 ProcurementFilters(allRecords, trancheFilter, onTrancheChange, oblastFilter, onOblastChange, subprojectFilter, onSubprojectChange,
@@ -577,8 +580,8 @@ private fun ProcurementTable(
                 HorizontalDivider()
             }
         ) {
-            records.forEach { record ->
-                ProcurementRow(record.displayValues(), record)
+            records.forEachIndexed { index, record ->
+                Box(Modifier.tableRowHover(rowHover[index])) { ProcurementRow(record.displayValues(), record) }
                 HorizontalDivider()
             }
         }
