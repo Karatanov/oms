@@ -18,9 +18,9 @@ test('actual Dashboard contract keys have exactly the Procurement type-chip colo
     }
     assert.equal(new Set(Object.keys(expected).map(type => colors.get(`dashboard_contract_${type}`))).size, 3);
 });
-test('USIF contract categories use three distinct matching badge and chart colors', () => {
+test('USIF contract categories use four distinct matching badge and chart colors', () => {
     const types = fs.readFileSync('shared/src/commonMain/kotlin/oms/urp3/StandaloneContractType.kt', 'utf8');
-    for (const [code, key, color] of [['C', 'design', 'Purple'], ['W', 'works', 'Information'], ['G', 'equipment', 'Warning']]) {
+    for (const [code, key, color] of [['C', 'design', 'Purple'], ['W', 'works', 'Information'], ['G', 'equipment', 'Warning'], ['IC', 'implementation_consultant', 'Success']]) {
         assert.ok(types.includes(`"${code}", "dashboard_contract_${key}"`));
         assert.equal(colors.get(`dashboard_contract_${key}`), color);
         assert.equal(colors.get(code), color);
@@ -33,5 +33,5 @@ test('count and amount charts both use the shared semantic palette, not translat
     assert.match(dashboard, /MetricsChart\(\s*"signed_contracts_by_type"/);
     assert.match(dashboard, /MetricsChart\(\s*"signed_contract_value_by_type"/);
     const procurement = fs.readFileSync(root + 'screens/ProcurementScreen.kt', 'utf8');
-    assert.match(procurement, /type in setOf\("W", "TS", "CSC", "C", "G"\) -> oms\.theme\.paymentPurposeColor\(type\)/);
+    assert.match(procurement, /type in setOf\("W", "TS", "CSC", "C", "G", "IC"\) -> oms\.theme\.paymentPurposeColor\(type\)/);
 });

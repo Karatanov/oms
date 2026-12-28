@@ -4,7 +4,7 @@ package oms.theme
 fun paymentPurposeColor(purpose: String) = when (purpose) {
     "works", "W", "dashboard_contract_works" -> OmsColors.Information
     "C", "dashboard_contract_design", "technical_supervision", "TS", "dashboard_contract_technical_supervision" -> OmsColors.Purple
-    "engineer_consultant", "CSC", "dashboard_contract_engineer_consultant" -> OmsColors.Success
+    "IC", "dashboard_contract_implementation_consultant", "engineer_consultant", "CSC", "dashboard_contract_engineer_consultant" -> OmsColors.Success
     "equipment", "E", "G", "dashboard_contract_equipment" -> OmsColors.Warning
     else -> OmsColors.Neutral
 }

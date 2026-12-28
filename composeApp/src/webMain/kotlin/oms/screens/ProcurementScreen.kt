@@ -855,7 +855,7 @@ private fun procurementStatusColor(status: String) = oms.theme.procurementStatus
 /** Contract classifications and methods are attributes, not controls.  Use the
  * same quiet badge treatment as statuses while retaining a stable semantic hue. */
 private fun procurementContractTypeColor(type: String) = when {
-    type in setOf("W", "TS", "CSC", "C", "G") -> oms.theme.paymentPurposeColor(type)
+    type in setOf("W", "TS", "CSC", "C", "G", "IC") -> oms.theme.paymentPurposeColor(type)
     type.contains("works", ignoreCase = true) || type.contains("робот", ignoreCase = true) -> oms.theme.OmsColors.Information
     type.contains("supply", ignoreCase = true) || type.contains("постач", ignoreCase = true) || type.contains("equipment", ignoreCase = true) -> oms.theme.OmsColors.Purple
     type.contains("service", ignoreCase = true) || type.contains("послуг", ignoreCase = true) || type.contains("consult", ignoreCase = true) -> oms.theme.OmsColors.Success
@@ -911,7 +911,7 @@ private fun procurementTableHeaderLabels(): List<String> = if (LocalizationManag
     "Оціночне фінансування ЄІБ, грн", "Фактичне місцеве співфінансування, %", "Фактичне фінансування ЄІБ, грн", "Банківська гарантія, %"
 )
 
-private val columnWidths = listOf(175, 200, 104, 360, 220, 250, 220, 130, 240, 230, 190, 145, 165, 190, 150, 300, 210, 220, 190, 220, 220, 220, 180)
+private val columnWidths = listOf(175, if (WorkspaceBrand.legacySources) 200 else 264, 104, 360, 220, 250, 220, 130, 240, 230, 190, 145, 165, 190, 150, 300, 210, 220, 190, 220, 220, 220, 180)
 // Batch, attempts, PIG violations, contract link, revised end date and financing breakdown.
 private val legacyOnlyProcurementColumns = setOf(2, 7, 8, 10, 13, 18, 19, 20, 21)
 
