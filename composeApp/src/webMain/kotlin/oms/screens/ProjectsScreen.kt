@@ -1,5 +1,7 @@
 package oms.screens
 
+import androidx.compose.material.icons.filled.Close
+
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 
@@ -329,10 +331,36 @@ fun ProjectsScreen(
 
         val canResetProjects = searchText.isNotBlank() || regionFilter != null || statusFilter != ProjectStatus.ACTIVE || trancheFilter != null || constructionTypeFilter != null || sectorFilter != null
         val resetProjects: () -> Unit = { searchText = ""; regionFilter = null; statusFilter = ProjectStatus.ACTIVE; trancheFilter = null; constructionTypeFilter = null; sectorFilter = null }
-        if (oms.layout.LocalMobileLayout.current) {
+        val mobileRegistry = oms.layout.LocalMobileLayout.current
+        val statusLabel = LocalizationManager.t("status")
+        Row(
+            modifier = if (mobileRegistry) Modifier.fillMaxWidth() else Modifier.widthIn(max = 360.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            InlineOptionPicker(
+                options = ProjectStatus.entries,
+                selected = statusFilter,
+                prompt = statusLabel,
+                onSelect = { statusFilter = it },
+                itemLabel = { LocalizationManager.t("project_status_${it.name.lowercase()}") },
+                modifier = Modifier.weight(1f),
+                compact = !mobileRegistry,
+                showSelectionContext = true,
+                clearLabel = LocalizationManager.t("all"),
+                onClear = { statusFilter = null }
+            )
+            if (statusFilter != null) {
+                oms.components.WorkspaceIconButton(
+                    onClick = { statusFilter = null },
+                    modifier = Modifier.size(if (mobileRegistry) 40.dp else 32.dp)
+                ) {
+                    Icon(Icons.Default.Close, "${LocalizationManager.t("remove_filter")} · $statusLabel", Modifier.size(16.dp))
+                }
+            }
+        }
+        if (mobileRegistry) {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                statusFilter?.let { ActiveFilterChip(LocalizationManager.t("status"), LocalizationManager.t("project_status_${it.name.lowercase()}")) { statusFilter = null } }
                 regionFilter?.let { ActiveFilterChip(LocalizationManager.t("region"), localizedUkraineRegion(it)) { regionFilter = null } }
                 trancheFilter?.let { ActiveFilterChip(LocalizationManager.t("tranche"), it.trancheLabel()) { trancheFilter = null } }
                 constructionTypeFilter?.let { ActiveFilterChip(LocalizationManager.t("construction_type"), it.constructionTypeLabel()) { constructionTypeFilter = null } }
