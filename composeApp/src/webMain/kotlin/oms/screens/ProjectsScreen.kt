@@ -360,21 +360,30 @@ fun ProjectsScreen(
                 }
             }
         }
-        if (mobileRegistry) {
-            statusPicker()
+        val activeFilters: @Composable () -> Unit = {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 regionFilter?.let { ActiveFilterChip(LocalizationManager.t("region"), localizedUkraineRegion(it)) { regionFilter = null } }
                 trancheFilter?.let { ActiveFilterChip(LocalizationManager.t("tranche"), it.trancheLabel()) { trancheFilter = null } }
                 constructionTypeFilter?.let { ActiveFilterChip(LocalizationManager.t("construction_type"), it.constructionTypeLabel()) { constructionTypeFilter = null } }
                 sectorFilter?.let { ActiveFilterChip(LocalizationManager.t("priority_area"), it.priorityDirectionLabel()) { sectorFilter = null } }
-                if (canResetProjects) {
+                if (mobileRegistry && canResetProjects) {
                     oms.components.WorkspaceTextButton(onClick = resetProjects) { Text(LocalizationManager.t("reset_filters")) }
                 }
             }
         }
+        if (mobileRegistry) {
+            statusPicker()
+            activeFilters()
+        }
         ProjectsTable(
             projects = filteredProjects,
+            desktopActiveFilters = {
+                if (regionFilter != null || trancheFilter != null || constructionTypeFilter != null || sectorFilter != null) {
+                    Spacer(Modifier.height(6.dp))
+                    activeFilters()
+                }
+            },
             desktopControls = {
                 Box(Modifier.width(246.dp)) { statusPicker() }
                 oms.components.WorkspaceOutlinedButton(
@@ -541,6 +550,7 @@ fun ProjectsTable(
     pageScrollState: ScrollState,
     filters: @Composable () -> Unit,
     desktopControls: @Composable () -> Unit,
+    desktopActiveFilters: @Composable () -> Unit,
     onOpenProject: (Project) -> Unit,
     onEditProject: (Project) -> Unit,
     onDeleteProject: (Project) -> Unit,
@@ -657,6 +667,7 @@ fun ProjectsTable(
                 }
             }
         }
+        if (!oms.layout.LocalMobileLayout.current) desktopActiveFilters()
         Spacer(Modifier.height(8.dp))
         if (sortedProjects.isEmpty() && !ProjectRepository.loading && ProjectRepository.errorMessage == null) {
             Text(
