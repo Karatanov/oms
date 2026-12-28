@@ -299,10 +299,6 @@ class ExposedProjectRepository : ProjectRepository {
                     "workStatus" -> row[constructionWorkStatus] = text
                     "completedWorkPct" -> row[completedWorkPct] = text
                     "workComments" -> row[constructionWorkComments] = text
-                    "paidConstruction" -> {
-                        registry.remove("manualPaidConstruction")
-                        if (text != null) registry["manualPaidConstruction"] = text
-                    }
                     else -> if (text != null) registry[key] = text
                 }
             }

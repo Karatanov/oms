@@ -236,9 +236,12 @@ internal fun ProjectForm(
                     { RegistryAmount(state, "approvedFundingPct", "approved_funding_pct", it) },
                     { RegistryAmount(state, "contractDuration", "contract_duration_months", it) }
                 )
-                RegistryAmount(state, "paidConstruction", "paid_construction_uah", Modifier.fillMaxWidth())
-                Text(L.t("registry_payment_hint") + " " + state.registry["ledgerPaidConstruction"].orEmpty().ifBlank { "—" },
-                    style = MaterialTheme.typography.bodySmall)
+                Text(L.t("paid_construction_uah"), style = MaterialTheme.typography.titleSmall)
+                Text(state.paidConstruction.ifBlank { "—" }, style = MaterialTheme.typography.titleLarge)
+                Text(L.t("registry_payment_hint"), style = MaterialTheme.typography.bodySmall)
+                oms.components.WorkspaceOutlinedButton(onClick = { state.showPayments = true }) {
+                    Text(L.t("financial_records"))
+                }
                 FormSectionTitle(L.t("registry_docs"), Icons.Default.Description)
                 Text(L.t("registry_docs_hint"), style = MaterialTheme.typography.bodySmall)
                 FormPair({ field("dedUrl", "ded_documentation", it)() }, { field("estimateUrl", "estimate_documentation", it)() })

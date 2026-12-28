@@ -337,18 +337,7 @@ fun FinancialScreen(
         }
         legacyLoading = true
         try {
-            val projectsById = ProjectRepository.projects.associateBy { it.id }
-            acts = OmsApiClient.allFinancialRecords().mapNotNull { item ->
-                projectsById[item.projectUuid]?.let { project ->
-                    val ancestry = generateSequence(project) { current -> current.parentProjectUuid?.let(projectsById::get) }.toList().asReversed()
-                    val subproject = ancestry.firstOrNull { it.projectType == "subproject" }
-                    val subprojectPart = ancestry.firstOrNull { it.projectType == "subproject_part" }
-                    ProjectActRow(project.id, subproject?.id, subproject?.name ?: project.name,
-                        subproject?.siteNumber ?: project.siteNumber, subprojectPart?.name,
-                        subproject?.trancheNumber ?: project.trancheNumber,
-                        canonicalUkraineRegion(subproject?.region ?: project.region), item.record)
-                }
-            }.sortedByDescending { it.act.recordDate }
+            acts = loadFinancialRows()
         } catch (failure: Exception) {
             if (failure is kotlinx.coroutines.CancellationException) throw failure
             legacyLoadFailed = true
@@ -1110,6 +1099,119 @@ private fun FinancialTransferDialog(
     }
 }
 
+private suspend fun loadFinancialRows(): List<ProjectActRow> {
+    val projectsById = ProjectRepository.projects.associateBy { it.id }
+    return OmsApiClient.allFinancialRecords().mapNotNull { item ->
+        projectsById[item.projectUuid]?.let { project ->
+            val ancestry = generateSequence(project) { current -> current.parentProjectUuid?.let(projectsById::get) }.toList().asReversed()
+            val subproject = ancestry.firstOrNull { it.projectType == "subproject" }
+            val subprojectPart = ancestry.firstOrNull { it.projectType == "subproject_part" }
+            ProjectActRow(project.id, subproject?.id, subproject?.name ?: project.name,
+                subproject?.siteNumber ?: project.siteNumber, subprojectPart?.name,
+                subproject?.trancheNumber ?: project.trancheNumber,
+                canonicalUkraineRegion(subproject?.region ?: project.region), item.record)
+        }
+    }.sortedByDescending { it.act.recordDate }
+}
+
+/** Keep the project draft mounted while editing the source records for the works total. */
+@Composable
+internal fun RegistryPayments(project: oms.model.Project, form: ProjectFormState) {
+    val scope = rememberCoroutineScope()
+    var attempt by remember { mutableStateOf(0) }
+    var rows by remember { mutableStateOf<List<ProjectActRow>?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    var existing by remember { mutableStateOf<ProjectActRow?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val projects = ProjectRepository.projects
+    val targets = projects.filter { it.id == project.id || it.parentProjectUuid == project.id }
+    LaunchedEffect(attempt) {
+        failed = false
+        rows = null
+        try {
+            if (attempt > 0) {
+                ProjectRepository.refresh(force = true)
+                check(ProjectRepository.errorMessage == null)
+                form.paidConstruction = ProjectRepository.projects.first { it.id == project.id }.registry["paidConstruction"].orEmpty()
+            }
+            rows = loadFinancialRows()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            failed = true
+        }
+    }
+    val dismiss: () -> Unit = {
+        if (editing) { editing = false; existing = null; error = null }
+        else form.showPayments = false
+    }
+    WasmSafeOverlay(onDismiss = if (saving) null else dismiss, errorMessage = error) {
+        if (editing) {
+            ActEditorDialog(existing, projects, rows.orEmpty(), { projects }, dismiss, saving, targets) { target, request ->
+                if (saving) return@ActEditorDialog
+                val row = existing
+                saving = true
+                error = null
+                scope.launch {
+                    try {
+                        if (row == null) OmsApiClient.createFinancialRecord(target, request)
+                        else OmsApiClient.updateFinancialRecord(row.projectUuid, row.act.uuid, target, request)
+                        existing = null
+                        editing = false
+                        rows = null
+                        form.paidConstruction = ""
+                        attempt++
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        error = LocalizationManager.t("registry_payment_error")
+                    } finally { saving = false }
+                }
+            }
+        } else {
+            Card(Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
+                Column(Modifier.padding(16.dp).heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(project.siteNumber + " · " + LocalizationManager.t("paid_construction_uah"), style = MaterialTheme.typography.titleMedium)
+                    Text(form.paidConstruction.ifBlank { "—" }, style = MaterialTheme.typography.headlineSmall)
+                    Text(LocalizationManager.t("registry_payment_hint"), style = MaterialTheme.typography.bodySmall)
+                    if (failed) {
+                        oms.components.ContentState(LocalizationManager.t("registry_payment_load_error"), error = true, onRetry = { attempt++ })
+                    } else if (rows == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    else {
+                        val payments = rows.orEmpty().filter { row ->
+                            targets.any { it.id == row.projectUuid } && row.act.recordType in setOf("payment", "advance") &&
+                                row.act.paymentPurpose == "works"
+                        }
+                        if (payments.isEmpty()) Text(LocalizationManager.t("no_financial_records"))
+                        payments.forEach { row ->
+                            HorizontalDivider()
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(targets.first { it.id == row.projectUuid }.siteNumber + " · " +
+                                        LocalizationManager.t("record_type_" + row.act.recordType) + " № " + row.act.referenceNumber)
+                                    Text((row.act.paymentDate ?: row.act.recordDate).toOmsDate() + " · " + row.act.amount.toMoney(row.act.currency))
+                                }
+                                oms.components.WorkspaceTextButton(onClick = { existing = row; editing = true }) {
+                                    Text(LocalizationManager.t("edit"))
+                                }
+                            }
+                        }
+                    }
+                    oms.components.WrappingActions(Modifier.fillMaxWidth()) {
+                        oms.components.WorkspaceOutlinedButton(onClick = dismiss) { Text(LocalizationManager.t("close")) }
+                        oms.components.WorkspaceButton(enabled = rows != null && targets.isNotEmpty(), onClick = { editing = true }) {
+                            Text(LocalizationManager.t("add_record"))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun ActEditorDialog(
     existing: ProjectActRow?,
@@ -1118,12 +1220,13 @@ private fun ActEditorDialog(
     loadProjectsOnOpen: suspend () -> List<oms.model.Project>,
     onDismiss: () -> Unit,
     saving: Boolean,
+    paymentTargets: List<oms.model.Project>? = null,
     onSave: (String, oms.data.FinancialRecordRequest) -> Unit
 ) {
     var availableProjects by remember { mutableStateOf(projects) }
-    var projectUuid by remember { mutableStateOf(existing?.projectUuid) }
+    var projectUuid by remember { mutableStateOf(existing?.projectUuid ?: paymentTargets?.firstOrNull { it.projectType == "subproject" }?.id ?: paymentTargets?.firstOrNull()?.id) }
     var reference by remember { mutableStateOf(existing?.act?.referenceNumber ?: "") }
-    var recordType by remember { mutableStateOf(existing?.act?.recordType ?: "act") }
+    var recordType by remember { mutableStateOf(existing?.act?.recordType ?: if (paymentTargets != null) "payment" else "act") }
     var amount by remember { mutableStateOf(existing?.act?.amount?.toString() ?: "") }
     var currency by remember { mutableStateOf(existing?.act?.currency ?: "EUR") }
     var date by remember { mutableStateOf(existing?.act?.paymentDate ?: existing?.act?.recordDate ?: currentIsoDate()) }
@@ -1191,11 +1294,15 @@ private fun ActEditorDialog(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(if (existing == null) LocalizationManager.t("add_financial_record") else LocalizationManager.t("edit_financial_record"), style = if (compactRecord) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
-            FinancialProjectTargetSelector(availableProjects, projectUuid, {
+            if (paymentTargets != null) {
+                InlineOptionPicker(options = paymentTargets.map { it.id }, selected = projectUuid,
+                    prompt = LocalizationManager.t("subproject"), onSelect = { projectUuid = it },
+                    itemLabel = { id -> paymentTargets.first { it.id == id }.siteNumber })
+            } else FinancialProjectTargetSelector(availableProjects, projectUuid, {
                 loadProjectsOnOpen().also { availableProjects = it }
             }) { projectUuid = it }
             OutlinedTextField(reference, { reference = it.safeTextInput(500) }, label = { Text(LocalizationManager.t("reference_number") + " *") }, modifier = Modifier.fillMaxWidth())
-            val recordTypes = listOf("invoice", "act", "payment", "advance")
+            val recordTypes = if (paymentTargets != null) listOf("payment", "advance") else listOf("invoice", "act", "payment", "advance")
             if (compactRecord) {
                 InlineOptionPicker(
                     options = recordTypes, selected = recordType,
@@ -1209,7 +1316,7 @@ private fun ActEditorDialog(
                         label = { Text(LocalizationManager.t("record_type_$type")) })
                 }
             }
-            if (recordType in setOf("payment", "advance")) {
+            if (paymentTargets == null && recordType in setOf("payment", "advance")) {
                 if (!compactRecord) Text(LocalizationManager.t("payment_purpose"), style = MaterialTheme.typography.labelLarge)
                 InlineOptionPicker(options = listOf("works", "equipment", "technical_supervision", "engineer_consultant"),
                     selected = paymentPurpose, showSelectionContext = compactRecord, prompt = LocalizationManager.t("payment_purpose"), onSelect = { paymentPurpose = it },

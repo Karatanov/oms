@@ -31,40 +31,45 @@ fun EditProjectScreen(project: Project, onCancel: () -> Unit = {}, onSaved: (Pro
             }.onFailure { error = L.t("error_load_project") }
     }
     MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(onPrimary = Color.White)) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(oms.layout.workspacePadding()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            oms.components.PageHeading(L.t("edit_project"), Icons.Default.Edit)
-            val form = state
-            val loadError = error
-            if (form == null && loadError != null) {
-                oms.components.ContentState(loadError, error = true, onRetry = {
-                    error = null
-                    loadAttempt++
-                })
-                oms.components.WorkspaceOutlinedButton(
-                    onClick = onCancel,
-                    modifier = Modifier.align(Alignment.End)
-                ) { Text(L.t("cancel")) }
-            } else if (form == null) {
-                oms.components.ContentState(L.t("loading_records"), loading = true)
-            } else {
-                ProjectForm(form, emptyList(), editing = true)
-                ProjectValidationSummary(form)
-                error?.let { oms.components.ContentState(it, error = true) }
-                oms.components.WrappingActions(Modifier.fillMaxWidth()) {
-                    oms.components.WorkspaceOutlinedButton(onClick = onCancel, enabled = !saving) { Text(L.t("cancel")) }
-                    oms.components.WorkspaceButton(enabled = !saving, onClick = {
+        Box(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(oms.layout.workspacePadding()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                oms.components.PageHeading(L.t("edit_project"), Icons.Default.Edit)
+                val form = state
+                val loadError = error
+                if (form == null && loadError != null) {
+                    oms.components.ContentState(loadError, error = true, onRetry = {
                         error = null
-                        if (form.validate(true) == null) scope.launch {
-                            saving = true
-                            runCatching { OmsApiClient.updateProject(project.id, form.updateRequest()) }
-                                .onSuccess { runCatching { ProjectRepository.refresh(force = true) }; onSaved(ProjectRepository.projects.firstOrNull { it.id == project.id } ?: project) }
-                                .onFailure { error = L.t("project_save_failed") }
-                            saving = false
+                        loadAttempt++
+                    })
+                    oms.components.WorkspaceOutlinedButton(
+                        onClick = onCancel,
+                        modifier = Modifier.align(Alignment.End)
+                    ) { Text(L.t("cancel")) }
+                } else if (form == null) {
+                    oms.components.ContentState(L.t("loading_records"), loading = true)
+                } else {
+                    ProjectForm(form, emptyList(), editing = true)
+                    ProjectValidationSummary(form)
+                    error?.let { oms.components.ContentState(it, error = true) }
+                    oms.components.WrappingActions(Modifier.fillMaxWidth()) {
+                        oms.components.WorkspaceOutlinedButton(onClick = onCancel, enabled = !saving) { Text(L.t("cancel")) }
+                        oms.components.WorkspaceButton(enabled = !saving, onClick = {
+                            error = null
+                            if (form.validate(true) == null) scope.launch {
+                                saving = true
+                                runCatching { OmsApiClient.updateProject(project.id, form.updateRequest()) }
+                                    .onSuccess { runCatching { ProjectRepository.refresh(force = true) }; onSaved(ProjectRepository.projects.firstOrNull { it.id == project.id } ?: project) }
+                                    .onFailure { error = L.t("project_save_failed") }
+                                saving = false
+                            }
+                        }) {
+                            oms.components.FormSubmitLabel(L.t("save_changes"), saving)
                         }
-                    }) {
-                        oms.components.FormSubmitLabel(L.t("save_changes"), saving)
                     }
                 }
+            }
+            state?.takeIf { it.showPayments }?.let { form ->
+                RegistryPayments(project, form)
             }
         }
     }

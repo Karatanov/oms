@@ -16,6 +16,8 @@ internal class ProjectFormState(details: ApiProjectDetailsData? = null, private 
     var parentUuid by mutableStateOf(details?.parentProjectUuid)
     val registryEditing = details != null && !WorkspaceBrand.legacySources && projectType != "project"
     val registry = details?.registry.orEmpty()
+    var showPayments by mutableStateOf(false)
+    var paidConstruction by mutableStateOf(registry["paidConstruction"].orEmpty())
     private val initialRegistry = if (!registryEditing) emptyMap() else oms.urp3.RegistryEdit.fields.associateWith { key ->
         when {
             key == "nameEn" -> registry[key] ?: details?.nameEn.orEmpty()

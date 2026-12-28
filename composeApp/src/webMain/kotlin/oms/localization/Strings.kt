@@ -5,13 +5,15 @@ import oms.data.WorkspaceBrand
 object Strings {
 
     val uk = mapOf(
+        "registry_payment_error" to "Не вдалося зберегти фінансовий запис. Перевірте дані й повторіть спробу.",
+        "registry_payment_load_error" to "Не вдалося завантажити платежі. Оновіть список.",
         "registry_name_en" to "Назва субпроєкту англійською",
         "registry_community_en" to "Громада англійською",
         "registry_contractor_en" to "Підрядник англійською",
         "registry_contracts" to "Фінансування та договори в реєстрі",
         "registry_auto" to "Автоматично",
         "registry_auto_hint" to "Для полів з автоматичним розрахунком можна ввести власне значення. Очистьте поле, щоб відновити розрахунок після збереження.",
-        "registry_payment_hint" to "Введена сума змінює лише реєстр. За фінансовими записами, грн",
+        "registry_payment_hint" to "Сума платежів та авансів за будівельні роботи. Фінансові записи зберігаються окремо від змін субпроєкту.",
         "registry_docs" to "Документи ЄДЕССБ",
         "registry_docs_hint" to "Введіть посилання або реєстраційний номер документа.",
         "registry_progress" to "Виконання будівельних робіт",
@@ -1112,13 +1114,15 @@ object Strings {
     )
 
     val en = mapOf(
+        "registry_payment_error" to "Could not save the financial record. Check the details and try again.",
+        "registry_payment_load_error" to "Could not load payments. Refresh the list.",
         "registry_name_en" to "Subproject name in English",
         "registry_community_en" to "Community in English",
         "registry_contractor_en" to "Contractor in English",
         "registry_contracts" to "Registry funding and contracts",
         "registry_auto" to "Automatic",
         "registry_auto_hint" to "Enter a value to replace an automatic calculation. Clear the field and save to restore it.",
-        "registry_payment_hint" to "The amount you enter affects only the register. Financial records total, UAH",
+        "registry_payment_hint" to "Calculated from construction payments and advances. Financial records are saved separately from the subproject.",
         "registry_docs" to "E-construction documents",
         "registry_docs_hint" to "Enter a document link or registration number.",
         "registry_progress" to "Construction progress",

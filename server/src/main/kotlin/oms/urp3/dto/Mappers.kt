@@ -237,8 +237,7 @@ private fun Project.registryValues(
             put("constructionAmount", amount("construction").ifBlank { decimal(subprojectContractAmount) })
             putIfAbsent("contractedTotal", getValue("constructionAmount"))
             for (key in oms.urp3.RegistryEdit.calculated) {
-                val storedKey = if (key == "paidConstruction") "manualPaidConstruction" else key
-                if (!overrides[storedKey].isNullOrBlank()) put("manual_" + key, "true")
+                if (!overrides[key].isNullOrBlank()) put("manual_" + key, "true")
             }
         }
         putIfAbsent("pool", monitoring?.sourceBatchId?.toString() ?: trancheNumber.toString())
@@ -268,10 +267,7 @@ private fun Project.registryValues(
         putIfAbsent("constructionLocal", amount("construction_local"))
         val paidWorks = financingDisbursedUah?.stripTrailingZeros()?.toPlainString().orEmpty()
         if (oms.urp3.config.Deployment.legacy) putIfAbsent("paidConstruction", paidWorks)
-        else {
-            put("paidConstruction", overrides["manualPaidConstruction"] ?: paidWorks)
-            put("ledgerPaidConstruction", paidWorks)
-        }
+        else put("paidConstruction", paidWorks)
         putIfAbsent("dedUrl", value(monitoring?.dedUrl))
         putIfAbsent("estimateUrl", value(monitoring?.estimateUrl))
         putIfAbsent("expertiseUrl", value(monitoring?.expertiseUrl))
