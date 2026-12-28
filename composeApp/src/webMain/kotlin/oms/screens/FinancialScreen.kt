@@ -39,7 +39,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.input.key.Key
@@ -908,7 +907,7 @@ fun FinancialScreen(
                         pageRows.forEachIndexed { index, row ->
                             Row(
                                 Modifier.width(financialTableWidth)
-                                    .onSizeChanged { ledgerHeights[index].value = it.height }
+                                    .onGloballyPositioned { ledgerHeights[index].value = it.size.height }
                                     .tableRowHover(ledgerHover[index]).padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
