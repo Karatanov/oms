@@ -404,13 +404,13 @@ fun ReportsScreen(
                 if (activeFilterCount > 0) {
                     @OptIn(ExperimentalLayoutApi::class)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        subprojectFilter?.let { ReportFilterChip(LocalizationManager.t("subproject"), subprojectLabels[it] ?: LocalizationManager.t("subproject")) { subprojectFilter = null } }
-                        subprojectCodeFilter?.let { ReportFilterChip(LocalizationManager.t("subproject_code"), it) { subprojectCodeFilter = null } }
-                        subprojectPartCodeFilter?.let { ReportFilterChip(LocalizationManager.t("subproject_part_code_label"), it) { subprojectPartCodeFilter = null } }
-                        status?.let { ReportFilterChip(LocalizationManager.t("status"), LocalizationManager.t("${it}_status")) { status = null } }
-                        inspectionYear?.let { ReportFilterChip(LocalizationManager.t("inspection_year_filter"), it) { inspectionYear = null; inspectionMonth = null } }
-                        inspectionMonth?.let { ReportFilterChip(LocalizationManager.t("inspection_month_filter"), "${it.toMonthName()} ${it.take(4)}") { inspectionMonth = null } }
-                        authorFilter?.let { ReportFilterChip(LocalizationManager.t("uploaded_by_short"), it) { authorFilter = null } }
+                        subprojectFilter?.let { ActiveFilterChip(LocalizationManager.t("subproject"), subprojectLabels[it] ?: LocalizationManager.t("subproject")) { subprojectFilter = null } }
+                        subprojectCodeFilter?.let { ActiveFilterChip(LocalizationManager.t("subproject_code"), it) { subprojectCodeFilter = null } }
+                        subprojectPartCodeFilter?.let { ActiveFilterChip(LocalizationManager.t("subproject_part_code_label"), it) { subprojectPartCodeFilter = null } }
+                        status?.let { ActiveFilterChip(LocalizationManager.t("status"), LocalizationManager.t("${it}_status")) { status = null } }
+                        inspectionYear?.let { ActiveFilterChip(LocalizationManager.t("inspection_year_filter"), it) { inspectionYear = null; inspectionMonth = null } }
+                        inspectionMonth?.let { ActiveFilterChip(LocalizationManager.t("inspection_month_filter"), "${it.toMonthName()} ${it.take(4)}") { inspectionMonth = null } }
+                        authorFilter?.let { ActiveFilterChip(LocalizationManager.t("uploaded_by_short"), it) { authorFilter = null } }
                     }
                 }
                 if (!loading && !loadFailed) Text(LocalizationManager.t("reports_results")
@@ -1607,7 +1607,7 @@ private fun ReportSearchFilter(
 }
 
 @Composable
-private fun ReportFilterChip(label: String, value: String, onRemove: () -> Unit) {
+internal fun ActiveFilterChip(label: String, value: String, onRemove: () -> Unit) {
     InputChip(selected = true, onClick = onRemove,
         label = { Text("$label: $value", maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
         trailingIcon = { Icon(Icons.Default.Close, LocalizationManager.t("remove_filter"), Modifier.size(16.dp)) })

@@ -428,18 +428,25 @@ fun FinancialScreen(
     }
     LaunchedEffect(visibleActs.size, pageSize) { currentPage = currentPage.coerceIn(0, pageCount - 1) }
     val pageRows = if (pageSize == Int.MAX_VALUE) visibleActs else visibleActs.drop(currentPage * pageSize).take(pageSize)
-    val ledgerFilters = buildList<String> {
-        recordTypeFilter?.let { add("${LocalizationManager.t("type")}: ${LocalizationManager.t("record_type_$it")}") }
-        paymentPurposeFilter?.let { add("${LocalizationManager.t("payment_purpose")}: ${LocalizationManager.t("payment_purpose_$it")}") }
-        trancheFilter?.let { add("${LocalizationManager.t("tranche")}: ${it.financialTrancheCode()}") }
-        subprojectFilter?.let { selected -> subprojectFilterOptions.firstOrNull { it.first == selected }?.second?.let { add("${LocalizationManager.t("subproject_code")}: $it") } }
-        regionFilter?.let { add("${LocalizationManager.t("region")}: ${localizedUkraineRegion(it)}") }
-        chartMonthFilter?.let { add("${LocalizationManager.t("date")}: ${it.toMonthName()} ${it.take(4)}") }
-        yearFilter?.let { add("${LocalizationManager.t("date")}: $it") }
+    val ledgerFilters = buildList<Triple<String, String, () -> Unit>> {
+        fun filter(key: String, value: String, remove: () -> Unit) {
+            add(Triple(LocalizationManager.t(key), value, remove))
+        }
+        recordTypeFilter?.let { filter("type", LocalizationManager.t("record_type_$it")) { recordTypeFilter = null } }
+        paymentPurposeFilter?.let { filter("payment_purpose", LocalizationManager.t("payment_purpose_$it")) { paymentPurposeFilter = null } }
+        trancheFilter?.let { filter("tranche", it.financialTrancheCode()) { trancheFilter = null } }
+        subprojectFilter?.let { selected ->
+            subprojectFilterOptions.firstOrNull { it.first == selected }?.second?.let {
+                filter("subproject_code", it) { subprojectFilter = null }
+            }
+        }
+        regionFilter?.let { filter("region", localizedUkraineRegion(it)) { regionFilter = null } }
+        chartMonthFilter?.let { filter("date", "${it.toMonthName()} ${it.take(4)}") { chartMonthFilter = null } }
+        yearFilter?.let { filter("date", it.toString()) { yearFilter = null } }
     }
     val financialPdfFilterSummary = buildList {
         if (referenceKey.isNotEmpty()) add("${LocalizationManager.t("reference_number")}: $referenceTerm")
-        addAll(ledgerFilters)
+        ledgerFilters.forEach { (label, value, _) -> add("$label: $value") }
     }.joinToString(" · ")
     val emptyRecordsMessage = when (recordTypeFilter) {
         "invoice" -> "no_invoices"
@@ -837,13 +844,11 @@ fun FinancialScreen(
                         )
                     }
                 } else if (ledgerFilters.isNotEmpty()) {
-                    ExpandableTableText(
-                        ledgerFilters.joinToString(" · "),
-                        Modifier.fillMaxWidth(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2
-                    )
+                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ledgerFilters.forEach { (label, value, remove) ->
+                            ActiveFilterChip(label, value, remove)
+                        }
+                    }
                 }
             }
             if (compactLedger && hasRecords) {
