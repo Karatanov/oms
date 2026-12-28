@@ -36,11 +36,6 @@
     let watchdog = null;
     let failed = false;
     let messageKey = "preparing";
-    // Kept only for the one recovery attempt.  The production bundle itself
-    // has a content hash, while this extra value prevents a browser from
-    // reusing a half-downloaded in-memory script after a startup failure.
-    let retryNonce = "";
-
     // Only the authenticated Compose shell may resume a hand-off.  When an
     // expired session makes /app.html return login.html, retaining this flag
     // would place the startup card over the login controls indefinitely.
@@ -212,66 +207,6 @@
         return warmupPromise;
     }
 
-    /**
-     * A normal retry used to navigate back to app.html but reused the same
-     * immutable JS/WASM entries from the browser cache.  This looked like a
-     * retry to the user, while the broken or partial resource was executed
-     * again.  Reload each item under its real URL first, just as Ctrl+F5
-     * does, so the following Compose bootstrap receives fresh bytes.
-     */
-    window.omsReloadApplicationAssets = async nonce => {
-        retryNonce = nonce || retryNonce || String(Date.now());
-        warmProgress = 3;
-        if (active) report(3, "assets");
-        try {
-            const manifestUrl = new URL("assets-manifest.json", document.baseURI);
-            manifestUrl.searchParams.set("omsRetry", retryNonce);
-            const response = await fetch(manifestUrl, {
-                cache: "reload",
-                credentials: "same-origin"
-            });
-            if (!response.ok) throw new Error(`Manifest ${response.status}`);
-            const manifest = await response.json();
-            const assets = (manifest.assets || []).filter(asset => asset.url && Number(asset.bytes) > 0);
-            if (!assets.length) throw new Error("Empty asset manifest");
-            const totals = { loaded: 0, size: assets.reduce((sum, asset) => sum + Number(asset.bytes), 0) };
-            await Promise.all(assets.map(async rawAsset => {
-                const asset = { ...rawAsset, bytes: Number(rawAsset.bytes), reported: 0 };
-                // Refresh the canonical URL as well as bypassing the cache
-                // for the script tag below.  Compose resolves its WASM asset
-                // by the canonical URL, so that cache entry must be replaced.
-                const fresh = await fetch(new URL(asset.url, document.baseURI), {
-                    cache: "reload",
-                    credentials: "same-origin"
-                });
-                if (!fresh.ok) throw new Error(`Asset ${fresh.status}`);
-                const reader = fresh.body?.getReader();
-                if (!reader) {
-                    totals.loaded += asset.bytes;
-                    reportWarmup(8 + totals.loaded / totals.size * 80);
-                    return;
-                }
-                while (true) {
-                    const chunk = await reader.read();
-                    if (chunk.done) break;
-                    const bounded = Math.min(asset.bytes, asset.reported + chunk.value.byteLength);
-                    totals.loaded += bounded - asset.reported;
-                    asset.reported = bounded;
-                    reportWarmup(8 + totals.loaded / totals.size * 80);
-                }
-                totals.loaded += asset.bytes - asset.reported;
-                asset.reported = asset.bytes;
-                reportWarmup(8 + totals.loaded / totals.size * 80);
-            }));
-            return true;
-        } catch (error) {
-            // The script tag below remains a useful fallback for a transient
-            // manifest failure. Its error event still presents the retry UI.
-            console.warn("OMS asset refresh before retry failed", error);
-            return false;
-        }
-    };
-
     window.omsWarmApplicationAssets = warmApplicationAssets;
     window.beginOmsStartup = (language, warmAssets = true) => {
         locale = language === "en" ? "en" : "uk";
@@ -308,7 +243,8 @@
         performance.mark("oms-dashboard-handoff");
         sessionStorage.removeItem(storageKey);
         const url = new URL(window.location.href);
-        if (url.searchParams.delete("startupRetry")) {
+        if (url.searchParams.has("startupRetry")) {
+            url.searchParams.delete("startupRetry");
             window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
         }
         setTimeout(() => {
@@ -337,13 +273,13 @@
         ensureTimer();
         ensureWatchdog();
         render("preparing");
-        retryNonce = String(Date.now());
+        const retryNonce = String(Date.now());
         const retryUrl = new URL("app.html", document.baseURI);
         retryUrl.searchParams.set("startupRetry", retryNonce);
         // Keep the current SPA destination: the recovery shell must not turn
         // a retry from (for example) Dashboard into an unaddressed app page.
         retryUrl.hash = window.location.hash;
-        window.setTimeout(() => window.location.assign(retryUrl.toString()), 80);
+        window.setTimeout(() => window.location.replace(retryUrl.toString()), 80);
     };
     window.addEventListener("error", event => {
         if (!active) return;

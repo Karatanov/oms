@@ -9,6 +9,7 @@ const auth = fs.readFileSync('composeApp/src/webMain/resources/auth.js', 'utf8')
 const login = fs.readFileSync('composeApp/src/webMain/resources/login.html', 'utf8')
   .replace(/<script src="startup\.js[^>]*><\/script>/, `<script>${startup}</script>`);
 const app = fs.readFileSync('composeApp/src/webMain/resources/index.html', 'utf8')
+  .replaceAll('__OMS_WASM_ASSET__', 'fixture.wasm')
   .replace(/<script src="auth\.js[^>]*><\/script>/, `<script>${auth}</script>`)
   .replace(/<script src="startup\.js[^>]*><\/script>/, `<script>${startup}</script>`);
 
@@ -20,24 +21,35 @@ const app = fs.readFileSync('composeApp/src/webMain/resources/index.html', 'utf8
     const page = await browser.newPage();
     let firstBundle = true;
     let retriedBundleUrl = '';
+    const rendererRequests = [];
     let serveLoginAtAppUrl = false;
     await page.addInitScript(() => sessionStorage.setItem('oms.startup', JSON.stringify({
       active: true, startedAt: Date.now(), progress: 93, locale: 'uk'
     })));
     await page.route(`${origin}/**`, route => {
       const url = new URL(route.request().url());
+      if (url.pathname === '/styles.css') return route.fulfill({ path: 'composeApp/src/webMain/resources/styles.css', contentType: 'text/css' });
       if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: login });
       if (url.pathname === '/app.html') return route.fulfill({ contentType: 'text/html', body: serveLoginAtAppUrl ? login : app });
       if (url.pathname === '/assets-manifest.json') return route.fulfill({ contentType: 'application/json', body: JSON.stringify({
         assets: [{ url: 'composeApp.js', bytes: 16 }]
       }) });
+      if (url.pathname === '/fixture.wasm') {
+        rendererRequests.push(url.searchParams.get('omsRetry'));
+        // The canonical URL stays broken even after a reload fetch.
+        return route.fulfill({ contentType: 'application/wasm', body: url.searchParams.has('omsRetry')
+          ? Buffer.from([0, 97, 115, 109, 1, 0, 0, 0]) : Buffer.from('stale') });
+      }
       if (url.pathname === '/composeApp.js') {
         if (firstBundle) {
           firstBundle = false;
           return route.fulfill({ contentType: 'application/javascript', body: 'throw new Error("fixture startup failure")' });
         }
         retriedBundleUrl = route.request().url();
-        return route.fulfill({ contentType: 'application/javascript', body: 'window.completeOmsStartup()' });
+        return route.fulfill({ contentType: 'application/javascript', body: `
+          WebAssembly.instantiateStreaming(fetch(new URL('fixture.wasm', document.baseURI).href))
+            .then(() => window.completeOmsStartup());
+        ` });
       }
       return route.fulfill({ status: 204 });
     });
@@ -53,9 +65,14 @@ const app = fs.readFileSync('composeApp/src/webMain/resources/index.html', 'utf8
     firstBundle = true;
     await page.reload();
     await page.getByRole('button', { name: 'Повторити' }).waitFor();
+    rendererRequests.length = 0;
     await page.getByRole('button', { name: 'Повторити' }).click();
+    await page.waitForFunction(() => !document.querySelector('#oms-loading-overlay.visible') && document.querySelector('#oms-startup-percent')?.textContent === '100%', null, { timeout: 5000 });
     await page.waitForFunction(() => !document.querySelector('#oms-loading-overlay.visible'));
     assert.match(retriedBundleUrl, /composeApp\.js\?omsRetry=\d+/, 'retry must execute a cache-busting bundle URL');
+    const nonce = new URL(retriedBundleUrl).searchParams.get('omsRetry');
+    assert.deepEqual(rendererRequests, [nonce], 'retry must use the fresh renderer once, including preload');
+    assert.equal(new URL(page.url()).searchParams.has('startupRetry'), false);
     assert.equal(new URL(page.url()).hash, '#dashboard', 'retry preserves the requested route');
 
     // An expired server session responds to /app.html with login.html while
