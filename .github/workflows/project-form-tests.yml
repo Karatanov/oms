@@ -91,6 +91,8 @@ jobs:
         run: node tools/test-google-procurement.cjs
       - name: Authenticated startup shell in Chromium
         run: node tools/test-startup-shell.cjs
+      - name: Startup retry with production CSS and a stale renderer in Chromium
+        run: node tools/test-startup-retry.cjs
       - name: Post-login progress and handoff in Chromium
         run: node tools/test-startup-progress.cjs
       - name: Content-scoped native loading overlay in Chromium
