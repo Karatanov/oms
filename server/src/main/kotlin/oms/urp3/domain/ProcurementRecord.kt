@@ -60,4 +60,4 @@ data class ProcurementRecord(
     val projectId: Long? = null
 )
 
-internal fun ProcurementRecord.usifType() = oms.urp3.UsifContractType.resolve(sourceContractType, comments)
+internal fun ProcurementRecord.usifType() = oms.urp3.StandaloneContractType.resolve(sourceContractType, comments)

@@ -543,7 +543,7 @@ fun Route.projectRoutes() {
                 )
                 val legacy = oms.urp3.config.Deployment.legacy
                 val visibleHeaders = if (legacy) subprojectHeaders else
-                    subprojectHeaders.take(8).filterNot { it == "tranche" } + oms.urp3.UsifContractType.entries.flatMap { type ->
+                    subprojectHeaders.take(8).filterNot { it == "tranche" } + oms.urp3.StandaloneContractType.entries.flatMap { type ->
                         listOf("contract_amount_uah", "local_financing_uah", "local_cofinancing_pct").map { type.name.lowercase() + "_" + it }
                     }
                 subprojectsSheet.createRow(0).apply {
@@ -558,7 +558,7 @@ fun Route.projectRoutes() {
                             contracts.filter { it.isWorksContract() }.signedContractTotals(),
                             contracts.filter { it.isTechnicalSupervisionContract() }.signedContractTotals(),
                             contracts.filter { it.isEngineerConsultantContract() }.signedContractTotals()
-                        ) else oms.urp3.UsifContractType.entries.map { type ->
+                        ) else oms.urp3.StandaloneContractType.entries.map { type ->
                             contracts.filter { it.usifType() == type }.signedContractTotals()
                         }
                         subprojectsSheet.createRow(index + 1).apply {

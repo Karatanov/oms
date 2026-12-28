@@ -673,7 +673,7 @@ private fun ProcurementFilters(
                     )
                     1 -> InlineOptionPicker(
                         if (WorkspaceBrand.legacySources) records.mapNotNull { it.procurementTypeCode() }.distinct().sorted()
-                        else oms.urp3.UsifContractType.entries.map { it.code }, contractTypeFilter,
+                        else oms.urp3.StandaloneContractType.entries.map { it.code }, contractTypeFilter,
                         LocalizationManager.t("type"), onContractTypeChange,
                         itemLabel = ::procurementTypeLabel,
                         clearLabel = LocalizationManager.t("all"), onClear = { onContractTypeChange(null) }
@@ -827,14 +827,14 @@ private fun ApiProcurementRecord.procurementCodeLabel(): String =
 
 private fun ApiProcurementRecord.procurementTypeCode(): String? = if (WorkspaceBrand.legacySources)
     oms.urp3.procurementSourceType(procurementCodeLabel())
-else oms.urp3.UsifContractType.resolve(sourceContractType, comments)?.code
+else oms.urp3.StandaloneContractType.resolve(sourceContractType, comments)?.code
 
 internal fun ApiProcurementRecord.contractTypeLabel(): String =
     if (WorkspaceBrand.legacySources) LocalizationManager.procurementValue(sourceContractType.orEmpty())
     else procurementTypeLabel(procurementTypeCode())
 
 private fun procurementTypeLabel(code: String?): String = if (!WorkspaceBrand.legacySources)
-    oms.urp3.UsifContractType.entries.firstOrNull { it.code == code }?.label(LocalizationManager.currentLanguage == Language.EN) ?: "—"
+    oms.urp3.StandaloneContractType.entries.firstOrNull { it.code == code }?.label(LocalizationManager.currentLanguage == Language.EN) ?: "—"
 else when (code) {
     "W" -> LocalizationManager.t("dashboard_contract_works")
     "TS" -> LocalizationManager.t("dashboard_contract_technical_supervision")

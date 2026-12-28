@@ -246,7 +246,7 @@ private fun isWorksContract(record: org.jetbrains.exposed.v1.core.ResultRow) =
     record.contractType() == ProcurementContractType.WORKS
 
 private val dashboardContractTypeOrder = if (!oms.urp3.config.Deployment.legacy)
-    oms.urp3.UsifContractType.entries.map { it.key }
+    oms.urp3.StandaloneContractType.entries.map { it.key }
 else listOf(
     "dashboard_contract_works",
     "dashboard_contract_technical_supervision",
@@ -254,7 +254,7 @@ else listOf(
 )
 
 private fun canonicalDashboardContractType(record: org.jetbrains.exposed.v1.core.ResultRow): String? =
-    if (!oms.urp3.config.Deployment.legacy) oms.urp3.UsifContractType.resolve(
+    if (!oms.urp3.config.Deployment.legacy) oms.urp3.StandaloneContractType.resolve(
         record[ProcurementRecordTable.sourceContractType], record[ProcurementRecordTable.comments]
     )?.key else when (record.contractType()) {
     ProcurementContractType.WORKS -> "dashboard_contract_works"

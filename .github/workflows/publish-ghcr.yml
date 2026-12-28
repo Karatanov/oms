@@ -325,9 +325,11 @@ jobs:
           base_url='https://ua-oms.com'
           app_html="$(curl --fail --silent --show-error --max-time 30 "$base_url/index.html")"
           grep -Fq 'composeApp.' <<< "$app_html"
-          # The cache-recovery template literal must remain syntactically
-          # complete after Docker fingerprints composeApp.js.
-          grep -Eq 'composeApp\.[a-f0-9]+\.js\?omsRetry=\$\{encodeURIComponent\(retryNonce\)\}`' <<< "$app_html"
+          # Verify both fingerprinted startup URLs and their retry query parameters.
+          grep -Eq 'new URL\("composeApp\.[a-f0-9]+\.js", document.baseURI\)' <<< "$app_html"
+          grep -Eq 'new URL\("[a-f0-9]+\.wasm", document.baseURI\)' <<< "$app_html"
+          grep -Fq 'bundle.searchParams.set("omsRetry", nonce)' <<< "$app_html"
+          grep -Fq 'renderer.searchParams.set("omsRetry", nonce)' <<< "$app_html"
           ! grep -Fq '__OMS_WASM_ASSET__' <<< "$app_html"
           manifest="$(curl --fail --silent --show-error --max-time 30 "$base_url/assets-manifest.json")"
           jq -e '.version | type == "string" and length > 0' <<< "$manifest" >/dev/null

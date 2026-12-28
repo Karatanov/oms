@@ -60,7 +60,7 @@ fun Route.dashboardRoutes() {
                     data.monthlyActPayments.map { listOf(it.month, amount(it.amountUahCents), if (it.hasCompleteEurAmounts) amount(it.amountEurCents) else "—") }),
                 oms.urp3.service.DashboardPdfExportService.Section(label("Підписані контракти за типом", "Signed contracts by type"), listOf(label("Тип", "Type"), label("Кількість", "Count"), "UAH"),
                     data.signedContractsByType.map { metric ->
-                        val usifType = if (oms.urp3.config.Deployment.legacy) null else oms.urp3.UsifContractType.entries.find { it.key == metric.type }
+                        val usifType = if (oms.urp3.config.Deployment.legacy) null else oms.urp3.StandaloneContractType.entries.find { it.key == metric.type }
                         listOf(usifType?.label(en) ?: label(when(metric.type) { "works" -> "Роботи"; "technical_supervision" -> "Технічний нагляд"; "engineer_consultant" -> "Інженер-консультант"; else -> metric.type }, metric.type.replace('_', ' ')), metric.contractsCount.toString(), metric.contractAmountUah.toString()) })
             )
             oms.urp3.service.DashboardPdfExportService().export(en, tranche, sections)

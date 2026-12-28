@@ -5,8 +5,8 @@ import oms.data.WorkspaceBrand
 object Strings {
 
     val uk = mapOf(
-        oms.urp3.UsifContractType.DESIGN.key to oms.urp3.UsifContractType.DESIGN.uk,
-        oms.urp3.UsifContractType.EQUIPMENT.key to oms.urp3.UsifContractType.EQUIPMENT.uk,
+        oms.urp3.StandaloneContractType.DESIGN.key to oms.urp3.StandaloneContractType.DESIGN.uk,
+        oms.urp3.StandaloneContractType.EQUIPMENT.key to oms.urp3.StandaloneContractType.EQUIPMENT.uk,
         "inspection_pdf_readonly" to "Оригінальний PDF інспекційного звіту. Завантажте файл для перегляду всіх сторінок. Редагування PDF як форми SIR не підтримується; показники та порушення з нього автоматично не обчислюються.",
         "upload_inspection_source" to "Завантажити PDF / XLS / XLSX",
         "dashboard_latest_reports" to "Останні інспекційні звіти",
@@ -1098,8 +1098,8 @@ object Strings {
     )
 
     val en = mapOf(
-        oms.urp3.UsifContractType.DESIGN.key to oms.urp3.UsifContractType.DESIGN.en,
-        oms.urp3.UsifContractType.EQUIPMENT.key to oms.urp3.UsifContractType.EQUIPMENT.en,
+        oms.urp3.StandaloneContractType.DESIGN.key to oms.urp3.StandaloneContractType.DESIGN.en,
+        oms.urp3.StandaloneContractType.EQUIPMENT.key to oms.urp3.StandaloneContractType.EQUIPMENT.en,
         "inspection_pdf_readonly" to "Original inspection report PDF. Download it to view all pages. PDF sources cannot be edited as SIR forms; metrics and findings are not automatically extracted.",
         "upload_inspection_source" to "Upload PDF / XLS / XLSX",
         "dashboard_latest_reports" to "Latest inspection reports",

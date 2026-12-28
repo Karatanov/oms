@@ -302,7 +302,7 @@ private fun NationalPortfolioSummary(
                     cardWidth = metricWidth, onClick = onOpenSignedContracts,
                     details = (if (oms.data.WorkspaceBrand.legacySources)
                         listOf("dashboard_contract_works", "dashboard_contract_engineer_consultant", "dashboard_contract_technical_supervision")
-                    else oms.urp3.UsifContractType.entries.map { it.key })
+                    else oms.urp3.StandaloneContractType.entries.map { it.key })
                         .map { type ->
                             val amount = contractTypes.firstOrNull { it.type == type }?.contractAmountUah
                             LocalizationManager.t(type) to (amount?.let {
