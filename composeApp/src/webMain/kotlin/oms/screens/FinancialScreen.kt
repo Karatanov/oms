@@ -39,6 +39,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.input.key.Key
@@ -857,6 +858,9 @@ fun FinancialScreen(
                 }
             }
             val ledgerHover = rememberTableRowHover(pageRows)
+            // Mirror measured heights so wrapped amounts and badges never shift the frozen codes.
+            val ledgerHeights = remember(pageRows) { List(pageRows.size) { mutableStateOf(0) } }
+            val ledgerDensity = androidx.compose.ui.platform.LocalDensity.current
             if (ledgerReady && visibleActs.isEmpty()) {
                 if (referenceKey.isNotEmpty() && ledgerRows.isNotEmpty()) {
                     Surface(
@@ -887,7 +891,13 @@ fun FinancialScreen(
                 pinnedStartHeader = { FinancialFrozenCodeHeader(sort, ascending, ::selectSort) },
                 pinnedStartContent = {
                     pageRows.forEachIndexed { index, row ->
-                        Row(Modifier.width(160.dp).tableRowHover(ledgerHover[index]).padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        val heightPx = ledgerHeights[index].value
+                        Row(
+                            Modifier.width(160.dp)
+                                .then(if (heightPx > 0) Modifier.height(with(ledgerDensity) { heightPx.toDp() }) else Modifier)
+                                .tableRowHover(ledgerHover[index]).padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             FinancialRecordIdentity(row)
                         }
                         HorizontalDivider()
@@ -896,7 +906,12 @@ fun FinancialScreen(
                 header = { FinancialTableHeader(sort, ascending, ::selectSort); HorizontalDivider() }
             ) {
                         pageRows.forEachIndexed { index, row ->
-                            Row(Modifier.width(financialTableWidth).tableRowHover(ledgerHover[index]).padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Row(
+                                Modifier.width(financialTableWidth)
+                                    .onSizeChanged { ledgerHeights[index].value = it.height }
+                                    .tableRowHover(ledgerHover[index]).padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 FinancialRecordIdentity(row)
                                 Text(LocalizationManager.t("record_type_${row.act.recordType}"), Modifier.width(95.dp))
                                 Box(Modifier.width(210.dp)) { FinancialPaymentPurposeBadge(row.act.recordType, row.act.paymentPurpose) }
@@ -906,7 +921,7 @@ fun FinancialScreen(
                                 Text(row.act.recordDate.toOmsDate(), Modifier.width(105.dp))
                                 Text(displayCents(row.act)?.let { (it / 100.0).toMoney("").trim() } ?: "—", Modifier.width(130.dp).padding(horizontal = 8.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
                                 Text(displayCurrency, Modifier.width(65.dp))
-                                Text(row.act.description ?: row.act.milestone ?: "—", Modifier.width(250.dp))
+                                ExpandableTableText(row.act.description ?: row.act.milestone ?: "—", Modifier.width(250.dp).padding(end = 8.dp), maxLines = 2)
                                 Text("—", Modifier.width(75.dp))
                                 if (canManageFinancials) {
                                     TableActionIconButton(LocalizationManager.t("edit_financial_record_tooltip"), Icons.Default.Edit) { errorMessage = null; editAct = row }
