@@ -525,10 +525,10 @@ fun ReportsScreen(
                                 }
                             }
                             ReportIdentity(row, Modifier.width(220.dp).padding(end = 8.dp), mobile = false)
-                            ExpandableText(row.subprojectCode ?: "—", Modifier.width(150.dp).padding(end = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            ExpandableText(row.subprojectPartCode ?: "—", Modifier.width(160.dp).padding(end = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            ExpandableTableText(row.subprojectCode ?: "—", Modifier.width(150.dp).padding(end = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            ExpandableTableText(row.subprojectPartCode ?: "—", Modifier.width(160.dp).padding(end = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Box(Modifier.width(130.dp)) { ReportStatusChip(row.report.status) }
-                            ExpandableText(row.report.authorUsername ?: "—", Modifier.width(110.dp).padding(end = 8.dp))
+                            ExpandableTableText(row.report.authorUsername ?: "—", Modifier.width(110.dp).padding(end = 8.dp))
                             ReportActions(row)
                         }
                         HorizontalDivider()
