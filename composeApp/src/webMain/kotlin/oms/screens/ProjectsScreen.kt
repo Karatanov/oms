@@ -333,32 +333,35 @@ fun ProjectsScreen(
         val resetProjects: () -> Unit = { searchText = ""; regionFilter = null; statusFilter = ProjectStatus.ACTIVE; trancheFilter = null; constructionTypeFilter = null; sectorFilter = null }
         val mobileRegistry = oms.layout.LocalMobileLayout.current
         val statusLabel = LocalizationManager.t("status")
-        Row(
-            modifier = if (mobileRegistry) Modifier.fillMaxWidth() else Modifier.widthIn(max = 360.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            InlineOptionPicker(
-                options = ProjectStatus.entries,
-                selected = statusFilter,
-                prompt = statusLabel,
-                onSelect = { statusFilter = it },
-                itemLabel = { LocalizationManager.t("project_status_${it.name.lowercase()}") },
-                modifier = Modifier.weight(1f),
-                compact = !mobileRegistry,
-                showSelectionContext = true,
-                clearLabel = LocalizationManager.t("all"),
-                onClear = { statusFilter = null }
-            )
-            if (statusFilter != null) {
-                oms.components.WorkspaceIconButton(
-                    onClick = { statusFilter = null },
-                    modifier = Modifier.size(if (mobileRegistry) 40.dp else 32.dp)
-                ) {
-                    Icon(Icons.Default.Close, "${LocalizationManager.t("remove_filter")} · $statusLabel", Modifier.size(16.dp))
+        val statusPicker: @Composable () -> Unit = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                InlineOptionPicker(
+                    options = ProjectStatus.entries,
+                    selected = statusFilter,
+                    prompt = if (statusFilter == null) "$statusLabel: ${LocalizationManager.t("all")}" else statusLabel,
+                    onSelect = { statusFilter = it },
+                    itemLabel = { LocalizationManager.t("project_status_${it.name.lowercase()}") },
+                    modifier = Modifier.weight(1f),
+                    compact = !mobileRegistry,
+                    showSelectionContext = true,
+                    clearLabel = LocalizationManager.t("all"),
+                    onClear = { statusFilter = null }
+                )
+                if (statusFilter != null) {
+                    oms.components.WorkspaceIconButton(
+                        onClick = { statusFilter = null },
+                        modifier = Modifier.size(if (mobileRegistry) 40.dp else 32.dp)
+                    ) {
+                        Icon(Icons.Default.Close, "${LocalizationManager.t("remove_filter")} · $statusLabel", Modifier.size(16.dp))
+                    }
                 }
             }
         }
         if (mobileRegistry) {
+            statusPicker()
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 regionFilter?.let { ActiveFilterChip(LocalizationManager.t("region"), localizedUkraineRegion(it)) { regionFilter = null } }
@@ -372,6 +375,13 @@ fun ProjectsScreen(
         }
         ProjectsTable(
             projects = filteredProjects,
+            desktopControls = {
+                Box(Modifier.width(246.dp)) { statusPicker() }
+                oms.components.WorkspaceOutlinedButton(
+                    onClick = resetProjects, enabled = canResetProjects,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                ) { Text(LocalizationManager.t("reset_filters")) }
+            },
             searchText = searchText,
             onSearchTextChange = { searchText = it.safeTextInput(200) },
             pageScrollState = pageScrollState,
@@ -383,11 +393,9 @@ fun ProjectsScreen(
                     // therefore deliberately broadens the lifecycle filter;
                     // the user can immediately choose a specific status again.
                     if (it != null) statusFilter = null
-                }, statusFilter, { statusFilter = it },
+                },
                     trancheFilter, { trancheFilter = it },
-                    constructionTypeFilter, { constructionTypeFilter = it }, sectorFilter, { sectorFilter = it },
-                    canReset = canResetProjects,
-                    onReset = resetProjects)
+                    constructionTypeFilter, { constructionTypeFilter = it }, sectorFilter, { sectorFilter = it })
             },
             onOpenProject = onOpenProject,
             onEditProject = onEditProject,
@@ -532,6 +540,7 @@ fun ProjectsTable(
     onSearchTextChange: (String) -> Unit,
     pageScrollState: ScrollState,
     filters: @Composable () -> Unit,
+    desktopControls: @Composable () -> Unit,
     onOpenProject: (Project) -> Unit,
     onEditProject: (Project) -> Unit,
     onDeleteProject: (Project) -> Unit,
@@ -603,20 +612,43 @@ fun ProjectsTable(
     val pagingScope = rememberCoroutineScope()
     Column(Modifier.fillMaxWidth()) {
         BoxWithConstraints(Modifier.fillMaxWidth().bringIntoViewRequester(listStart)) {
-            if (maxWidth >= 1000.dp) Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                oms.components.WorkspaceSearchField(value = searchText, onValueChange = onSearchTextChange, label = LocalizationManager.t("search_project"), modifier = Modifier.weight(1f).widthIn(min = 280.dp))
-                onExportPdf?.let { export ->
-                    oms.components.WorkspaceOutlinedButton(onClick = { export(sortedProjects.map { it.project.id }) }, enabled = sortedProjects.isNotEmpty()) {
-                        Icon(Icons.Default.PictureAsPdf, contentDescription = null)
-                        Spacer(Modifier.width(4.dp))
-                        Text(LocalizationManager.t("export_pdf"))
+            if (!oms.layout.LocalMobileLayout.current) {
+                val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+                val singleRow = maxWidth >= 1280.dp * scale
+                val canPairSearch = maxWidth >= 720.dp * scale
+                @Composable fun Search() {
+                    oms.components.WorkspaceSearchField(value = searchText, onValueChange = onSearchTextChange,
+                        label = LocalizationManager.t("search_project"))
+                }
+                @Composable fun TableActions() {
+                    onExportPdf?.let { export ->
+                        oms.components.WorkspaceOutlinedButton(
+                            onClick = { export(sortedProjects.map { it.project.id }) },
+                            enabled = sortedProjects.isNotEmpty()
+                        ) {
+                            Icon(Icons.Default.PictureAsPdf, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(LocalizationManager.t("export_pdf"))
+                        }
+                    }
+                    ProjectPagination(pageSize, currentPage, pageCount, sortedProjects.size, { pageSize = it }) {
+                        currentPage = it.coerceIn(0, pageCount - 1)
                     }
                 }
-                ProjectPagination(pageSize, currentPage, pageCount, sortedProjects.size, { pageSize = it }) { currentPage = it.coerceIn(0, pageCount - 1) }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (canPairSearch) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f)) { Search() }
+                            desktopControls()
+                            if (singleRow) TableActions()
+                        }
+                    } else {
+                        Search()
+                        oms.components.WrappingActions(Modifier.fillMaxWidth()) { desktopControls() }
+                    }
+                    if (!singleRow) oms.components.WrappingActions(Modifier.fillMaxWidth()) { TableActions() }
+                }
             } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 oms.components.WorkspaceSearchField(value = searchText, onValueChange = onSearchTextChange, label = LocalizationManager.t("search_project"), modifier = Modifier.fillMaxWidth())
                 oms.components.WrappingActions(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
@@ -868,16 +900,12 @@ private data class ProjectTreeRow(
 private fun ProjectsFilters(
     regionFilter: String?,
     onRegionChange: (String?) -> Unit,
-    statusFilter: ProjectStatus?,
-    onStatusChange: (ProjectStatus?) -> Unit,
     trancheFilter: Int?,
     onTrancheChange: (Int?) -> Unit,
     constructionTypeFilter: String?,
     onConstructionTypeChange: (String?) -> Unit,
     sectorFilter: String?,
-    onSectorChange: (String?) -> Unit,
-    canReset: Boolean,
-    onReset: () -> Unit
+    onSectorChange: (String?) -> Unit
 ) {
     Row(Modifier.width(ProjectTableColumns.totalWidth).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
@@ -908,18 +936,7 @@ private fun ProjectsFilters(
                 }
             }
         }
-        Box(
-            Modifier.width(ProjectTableColumns.actions),
-            contentAlignment = Alignment.CenterEnd
-        ) {
-            if (!oms.layout.LocalMobileLayout.current) oms.components.WorkspaceTextButton(
-                onClick = onReset,
-                enabled = canReset,
-                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
-            ) {
-                Text(LocalizationManager.t("reset_filters"), maxLines = 1, style = MaterialTheme.typography.labelSmall)
-            }
-        }
+
     }
 }
 
