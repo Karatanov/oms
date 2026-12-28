@@ -24,6 +24,8 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.UnfoldLess
+import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
@@ -575,6 +577,16 @@ fun ProjectsTable(
     var pageSize by rememberTablePageSize("projects")
     var currentPage by remember(projects, searchTerms, sortColumn, ascending, pageSize) { mutableStateOf(0) }
 
+    val parentIds = remember(projects) {
+        val referenced = projects.filterNot { it.projectType.equals("project", true) }
+            .mapNotNull { it.parentProjectUuid }.toSet()
+        projects.mapNotNull { it.id.takeIf(referenced::contains) }.toSet()
+    }
+    val expandedIds = expandedParentIds ?: parentIds
+    fun toggleBranch(id: String) {
+        expandedParentIds = if (id in expandedIds) expandedIds - id else expandedIds + id
+    }
+
     val sortedProjects = remember(projects, sortColumn, ascending, expandedParentIds, LocalizationManager.currentLanguage) {
         val regionKeys = mutableMapOf<String, String>()
         fun regionKey(project: Project) = regionKeys.getOrPut(project.region) { regionSortKey(project.region) }
@@ -598,7 +610,7 @@ fun ProjectsTable(
             project.projectType.equals("project", ignoreCase = true) ||
                 project.parentProjectUuid !in displayedIds
         })
-        val expanded = expandedParentIds ?: roots.map { it.id }.toSet()
+        val expanded = expandedIds
         buildList {
             fun addBranch(item: Project, depth: Int, isLast: Boolean) {
                 val children = sort(childrenByParent[item.id].orEmpty())
@@ -631,6 +643,16 @@ fun ProjectsTable(
                         label = LocalizationManager.t("search_project"))
                 }
                 @Composable fun TableActions() {
+                    if (parentIds.isNotEmpty()) {
+                        val allOpen = expandedIds.containsAll(parentIds)
+                        TableActionIconButton(
+                            LocalizationManager.t(if (allOpen) "collapse_project_rows" else "expand_project_rows"),
+                            if (allOpen) Icons.Default.UnfoldLess else Icons.Default.UnfoldMore
+                        ) {
+                            expandedParentIds = if (allOpen) emptySet() else parentIds
+                            currentPage = 0
+                        }
+                    }
                     onExportPdf?.let { export ->
                         oms.components.WorkspaceOutlinedButton(
                             onClick = { export(sortedProjects.map { it.project.id }) },
@@ -696,12 +718,7 @@ fun ProjectsTable(
                         childCount = row.childCount,
                         expanded = row.expanded,
                         canManageProjects = canManageProjects,
-                        onToggleChildren = { id ->
-                            val childParentIds = projects.filter { !it.projectType.equals("project", true) }.mapNotNull { it.parentProjectUuid }.toSet()
-                            val parentIds = projects.filter { it.id in childParentIds }.map { it.id }.toSet()
-                            val current = expandedParentIds ?: parentIds
-                            expandedParentIds = if (id in current) current - id else current + id
-                        },
+                        onToggleChildren = ::toggleBranch,
                         onExpandRow = onExpandRow,
                         onSelectedChange = { onSelectionChange(row.project.id, it) },
                         onOpen = { onOpenProject(row.project) }
@@ -726,12 +743,7 @@ fun ProjectsTable(
                     indentLevel = row.depth,
                     childCount = row.childCount,
                     expanded = row.expanded,
-                    onToggleChildren = { id ->
-                        val childParentIds = projects.filter { !it.projectType.equals("project", true) }.mapNotNull { it.parentProjectUuid }.toSet()
-                        val parentIds = projects.filter { it.id in childParentIds }.map { it.id }.toSet()
-                        val current = expandedParentIds ?: parentIds
-                        expandedParentIds = if (id in current) current - id else current + id
-                    },
+                    onToggleChildren = ::toggleBranch,
                     onExpandRow = onExpandRow,
                     onOpen = onOpenProject,
                     onEdit = onEditProject,
