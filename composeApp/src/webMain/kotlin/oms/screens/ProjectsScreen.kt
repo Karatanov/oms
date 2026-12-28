@@ -772,6 +772,29 @@ fun ProjectsTable(
 
 /** Leading overlay used only while the wide registry is scrolled right. */
 @Composable
+private fun ProjectBranchToggle(expanded: Boolean, count: Int, onToggle: () -> Unit) {
+    val action = LocalizationManager.t(if (expanded) "collapse" else "expand")
+    val label = "$action · ${LocalizationManager.t("project_nested_rows")} ($count)"
+    oms.components.OmsTooltipBox(tooltip = { Text(label) }, modifier = Modifier.fillMaxSize()) {
+        Box(
+            Modifier.fillMaxSize()
+                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onToggle)
+                .pointerHoverIcon(PointerIcon.Hand, overrideDescendants = true),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = if (expanded) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowRight,
+                contentDescription = label,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(24.dp)
+                    .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.small)
+                    .padding(2.dp)
+            )
+        }
+    }
+}
+
+@Composable
 private fun ProjectFrozenCodeHeader(
     sortColumn: SortColumn,
     ascending: Boolean,
@@ -841,18 +864,9 @@ private fun ProjectFrozenCodeRow(
             contentAlignment = Alignment.Center
         ) {
             if (childCount > 0) {
-                Box(
-                    modifier = Modifier.fillMaxSize()
-                        .clickable { onToggleChildren(project.id); onExpandRow(rowTopInRoot) }
-                        .pointerHoverIcon(PointerIcon.Hand, overrideDescendants = true),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = if (expanded) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp,
-                        contentDescription = if (expanded) LocalizationManager.t("collapse") else LocalizationManager.t("expand"),
-                        tint = Primary,
-                        modifier = Modifier.size(22.dp)
-                    )
+                ProjectBranchToggle(expanded, childCount) {
+                    onToggleChildren(project.id)
+                    onExpandRow(rowTopInRoot)
                 }
             } else if (isProject) {
                 Icon(
@@ -1152,25 +1166,10 @@ fun ProjectRow(
             contentAlignment = Alignment.Center
         ) {
             if (childCount > 0) {
-            Box(
-                modifier = Modifier.fillMaxSize()
-                    .clickable { onToggleChildren(project.id); onExpandRow(rowTopInRoot) }
-                    .pointerHoverIcon(PointerIcon.Hand, overrideDescendants = true),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(24.dp)
-                        .background(Primary, MaterialTheme.shapes.extraLarge),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = if (expanded) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp,
-                        contentDescription = if (expanded) LocalizationManager.t("collapse") else LocalizationManager.t("expand"),
-                        tint = Color.White
-                    )
+                ProjectBranchToggle(expanded, childCount) {
+                    onToggleChildren(project.id)
+                    onExpandRow(rowTopInRoot)
                 }
-            }
             } else if (!isSubproject) {
                 Icon(
                     imageVector = Icons.Default.Folder,
