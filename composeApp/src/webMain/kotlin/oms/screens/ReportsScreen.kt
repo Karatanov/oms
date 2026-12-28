@@ -1608,9 +1608,36 @@ private fun ReportSearchFilter(
 
 @Composable
 internal fun ActiveFilterChip(label: String, value: String, onRemove: () -> Unit) {
-    InputChip(selected = true, onClick = onRemove,
-        label = { Text("$label: $value", maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
-        trailingIcon = { Icon(Icons.Default.Close, LocalizationManager.t("remove_filter"), Modifier.size(16.dp)) })
+    val text = "$label: $value"
+    var truncated by remember(text) { mutableStateOf(false) }
+    val removeLabel = "${LocalizationManager.t("remove_filter")} · $text"
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+    ) {
+        Row(Modifier.padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            oms.components.OmsTooltipBox(
+                modifier = Modifier.weight(1f, fill = false),
+                tooltip = { Text(text) },
+                enabled = truncated,
+                openOnPress = truncated
+            ) {
+                Text(
+                    text, modifier = Modifier.padding(vertical = 6.dp),
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    onTextLayout = { truncated = it.hasVisualOverflow }
+                )
+            }
+            oms.components.WorkspaceIconButton(
+                onClick = onRemove,
+                modifier = Modifier.size(if (oms.layout.LocalMobileLayout.current) 40.dp else 32.dp)
+            ) {
+                Icon(Icons.Default.Close, removeLabel, Modifier.size(16.dp))
+            }
+        }
+    }
 }
 
 @Composable
