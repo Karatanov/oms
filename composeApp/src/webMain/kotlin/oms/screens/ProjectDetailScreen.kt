@@ -805,7 +805,7 @@ private fun ProjectProcurementTab(records: List<ApiProcurementRecord>) {
                     record.contractorNameUkr ?: record.contractorNameEng
                 }.orEmpty().ifBlank { "—" }
                 val values = listOfNotNull(
-                    record.sourceContractType?.takeIf(String::isNotBlank)?.let { LocalizationManager.t("proc_source_contract_type") to LocalizationManager.procurementValue(it) },
+                    record.contractTypeLabel().takeIf(String::isNotBlank)?.let { LocalizationManager.t("proc_source_contract_type") to it },
                     record.procurementMethod?.takeIf(String::isNotBlank)?.let { LocalizationManager.t("proc_method") to LocalizationManager.procurementValue(it) },
                     record.purchaseStatus?.takeIf(String::isNotBlank)?.let { LocalizationManager.t("procurement_status") to LocalizationManager.procurementStatus(it) },
                     record.contractDate?.takeIf(String::isNotBlank)?.let { LocalizationManager.t("proc_contract_date") to it },

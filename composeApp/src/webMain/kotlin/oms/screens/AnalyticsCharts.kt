@@ -416,7 +416,7 @@ fun MetricsChart(
     expanded: Boolean = true,
     onExpandedChange: ((Boolean) -> Unit)? = null
 ) {
-    val sortedMetrics = metrics.sortedBy { it.label }
+    val sortedMetrics = if (!oms.data.WorkspaceBrand.legacySources && titleKey.startsWith("signed_contract")) metrics else metrics.sortedBy { it.label }
     val data = sortedMetrics.mapIndexed { index, metric ->
         val isMonth = metric.label.matches(Regex("\\d{4}-\\d{2}"))
         val displayLabel = if (titleKey.contains("procurement_status")) {

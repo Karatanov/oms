@@ -672,7 +672,8 @@ private fun ProcurementFilters(
                         clearLabel = LocalizationManager.t("all"), onClear = { onSubprojectChange(null) }
                     )
                     1 -> InlineOptionPicker(
-                        records.mapNotNull { it.procurementTypeCode() }.distinct().sorted(), contractTypeFilter,
+                        if (WorkspaceBrand.legacySources) records.mapNotNull { it.procurementTypeCode() }.distinct().sorted()
+                        else oms.urp3.UsifContractType.entries.map { it.code }, contractTypeFilter,
                         LocalizationManager.t("type"), onContractTypeChange,
                         itemLabel = ::procurementTypeLabel,
                         clearLabel = LocalizationManager.t("all"), onClear = { onContractTypeChange(null) }
@@ -824,9 +825,17 @@ private fun ApiProcurementRecord.matchesProcurementSearch(terms: List<String>): 
 private fun ApiProcurementRecord.procurementCodeLabel(): String =
     oms.urp3.procurementSourceCode(tenderId, subProjectLotId, subProjectId)
 
-private fun ApiProcurementRecord.procurementTypeCode(): String? = oms.urp3.procurementSourceType(procurementCodeLabel())
+private fun ApiProcurementRecord.procurementTypeCode(): String? = if (WorkspaceBrand.legacySources)
+    oms.urp3.procurementSourceType(procurementCodeLabel())
+else oms.urp3.UsifContractType.resolve(sourceContractType, comments)?.code
 
-private fun procurementTypeLabel(code: String?): String = when (code) {
+internal fun ApiProcurementRecord.contractTypeLabel(): String =
+    if (WorkspaceBrand.legacySources) LocalizationManager.procurementValue(sourceContractType.orEmpty())
+    else procurementTypeLabel(procurementTypeCode())
+
+private fun procurementTypeLabel(code: String?): String = if (!WorkspaceBrand.legacySources)
+    oms.urp3.UsifContractType.entries.firstOrNull { it.code == code }?.label(LocalizationManager.currentLanguage == Language.EN) ?: "—"
+else when (code) {
     "W" -> LocalizationManager.t("dashboard_contract_works")
     "TS" -> LocalizationManager.t("dashboard_contract_technical_supervision")
     "CSC" -> LocalizationManager.t("dashboard_contract_engineer_consultant")
@@ -846,7 +855,7 @@ private fun procurementStatusColor(status: String) = oms.theme.procurementStatus
 /** Contract classifications and methods are attributes, not controls.  Use the
  * same quiet badge treatment as statuses while retaining a stable semantic hue. */
 private fun procurementContractTypeColor(type: String) = when {
-    type in setOf("W", "TS", "CSC") -> oms.theme.paymentPurposeColor(type)
+    type in setOf("W", "TS", "CSC", "C", "G") -> oms.theme.paymentPurposeColor(type)
     type.contains("works", ignoreCase = true) || type.contains("робот", ignoreCase = true) -> oms.theme.OmsColors.Information
     type.contains("supply", ignoreCase = true) || type.contains("постач", ignoreCase = true) || type.contains("equipment", ignoreCase = true) -> oms.theme.OmsColors.Purple
     type.contains("service", ignoreCase = true) || type.contains("послуг", ignoreCase = true) || type.contains("consult", ignoreCase = true) -> oms.theme.OmsColors.Success

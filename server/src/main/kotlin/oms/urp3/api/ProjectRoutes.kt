@@ -1,5 +1,7 @@
 package oms.urp3.api
 
+import oms.urp3.domain.usifType
+
 import io.ktor.http.*
 import io.ktor.server.application.ApplicationCall
 import io.ktor.http.content.PartData
@@ -539,9 +541,11 @@ fun Route.projectRoutes() {
                     "ts_contract_amount_uah", "ts_eib_financing_uah", "ts_local_financing_uah", "ts_local_cofinancing_pct",
                     "csc_contract_amount_uah", "csc_eib_financing_uah", "csc_local_financing_uah", "csc_local_cofinancing_pct"
                 )
-                val visibleHeaders = subprojectHeaders.filter { header ->
-                    oms.urp3.config.Deployment.legacy || (header != "tranche" && !header.endsWith("_eib_financing_uah"))
-                }
+                val legacy = oms.urp3.config.Deployment.legacy
+                val visibleHeaders = if (legacy) subprojectHeaders else
+                    subprojectHeaders.take(8).filterNot { it == "tranche" } + oms.urp3.UsifContractType.entries.flatMap { type ->
+                        listOf("contract_amount_uah", "local_financing_uah", "local_cofinancing_pct").map { type.name.lowercase() + "_" + it }
+                    }
                 subprojectsSheet.createRow(0).apply {
                     visibleHeaders.forEachIndexed { index, header -> createCell(index).setCellValue(header) }
                 }
@@ -550,9 +554,13 @@ fun Route.projectRoutes() {
                     .forEachIndexed { index, subproject ->
                         val monitoring = monitoringByProjectId[subproject.id]
                         val contracts = signedProcurementsByProjectId[subproject.id].orEmpty()
-                        val works = contracts.filter { it.isWorksContract() }.signedContractTotals()
-                        val technicalSupervision = contracts.filter { it.isTechnicalSupervisionContract() }.signedContractTotals()
-                        val engineerConsultant = contracts.filter { it.isEngineerConsultantContract() }.signedContractTotals()
+                        val totalsByType = if (legacy) listOf(
+                            contracts.filter { it.isWorksContract() }.signedContractTotals(),
+                            contracts.filter { it.isTechnicalSupervisionContract() }.signedContractTotals(),
+                            contracts.filter { it.isEngineerConsultantContract() }.signedContractTotals()
+                        ) else oms.urp3.UsifContractType.entries.map { type ->
+                            contracts.filter { it.usifType() == type }.signedContractTotals()
+                        }
                         subprojectsSheet.createRow(index + 1).apply {
                             createCell(0).setCellValue(subproject.siteNumber)
                             createCell(1).setCellValue(subproject.name)
@@ -563,7 +571,7 @@ fun Route.projectRoutes() {
                             createCell(column++).setCellValue(monitoring?.municipalityNameEn.orEmpty())
                             createCell(column++).setCellValue(monitoring?.beneficiaryNameUk.orEmpty())
                             createCell(column++).setCellValue(monitoring?.beneficiaryNameEn.orEmpty())
-                            for (totals in listOf(works, technicalSupervision, engineerConsultant)) {
+                            for (totals in totalsByType) {
                                 setNumeric(column++, totals.contractAmountUah)
                                 if (oms.urp3.config.Deployment.legacy) setNumeric(column++, totals.eibFinancingUah)
                                 setNumeric(column++, totals.localFinancingUah)

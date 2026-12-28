@@ -1,5 +1,7 @@
 package oms.urp3.service
 
+import oms.urp3.domain.usifType
+
 import oms.urp3.domain.ProcurementRecord
 import org.apache.pdfbox.pdmodel.PDDocument
 import java.io.ByteArrayOutputStream
@@ -20,15 +22,16 @@ class ProcurementTablePdfExportService(
 
     fun export(records: List<ProcurementRecord>, language: Language, filterSummary: String?): ByteArray {
         val labels = Labels(language)
+        val legacy = oms.urp3.config.Deployment.legacy
         val overview = section(
             title = labels["overview"],
             columns = listOf(
-                "code" to 74f, "tranche" to 36f, "name" to 255f, "promotor" to 130f,
+                "code" to 74f, if (legacy) "tranche" to 36f else "type" to 100f, "name" to 255f, "promotor" to 130f,
                 "method" to 120f, "status" to 130f, "attempts" to 54f, "pig" to 135f, "prozorro" to 120f,
                 "contract_link" to 150f
             ),
             records = records.map { record -> listOf(
-                record.subProjectId, tranche(record.batchId), localized(record.subprojectNameUk, record.subprojectNameEn, language),
+                record.subProjectId, if (legacy) tranche(record.batchId) else record.usifType()?.label(language == Language.EN) ?: "—", localized(record.subprojectNameUk, record.subprojectNameEn, language),
                 localized(record.fbName, record.promotorName, language), localizedValue(record.procurementMethod, language),
                 procurementStatus(record.purchaseStatus, language), record.tenderAttemptCount?.toString().orEmpty(),
                 localizedValue(record.pigViolations, language), record.prozorroTenderId.orEmpty(), record.contractLink.orEmpty()
@@ -125,6 +128,7 @@ class ProcurementTablePdfExportService(
             "contracts" to pair("Договори та фінансування", "Contracts and financing"), "total" to pair("Усього записів", "Total records"),
             "filters" to pair("Фільтри", "Filters"), "no_records" to pair("Немає закупівель для експорту", "No procurement records to export"),
             "export_date" to pair("Дата експорту", "Export date"), "code" to pair("Код субпроєкту", "Subproject code"), "tranche" to pair("Транш", "Tranche"),
+            "type" to pair("Тип контракту", "Contract type"),
             "name" to pair("Назва субпроєкту", "Subproject name"), "promotor" to pair("Назва ФБ", "Promotor name"), "method" to pair("Метод закупівлі", "Procurement method"),
             "status" to pair("Статус закупівлі", "Procurement status"), "attempts" to pair("Кількість спроб", "Tender attempts"), "pig" to pair("Порушення PIG", "PIG violations"),
             "prozorro" to pair("Посилання PROZORRO", "PROZORRO reference"), "contract_date" to pair("Дата договору", "Contract date"),

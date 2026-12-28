@@ -1,5 +1,7 @@
 package oms.urp3.service
 
+import oms.urp3.domain.usifType
+
 import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.pdmodel.PDPage
 import org.apache.pdfbox.pdmodel.PDPageContentStream
@@ -152,7 +154,8 @@ class ProjectPdfExportService {
                 row(
                     identifier,
                     listOfNotNull(
-                        writer.bilingualValue(record.sourceContractType),
+                        if (oms.urp3.config.Deployment.legacy) writer.bilingualValue(record.sourceContractType)
+                        else record.usifType()?.label(language == Language.EN) ?: "—",
                         writer.bilingualValue(record.purchaseStatus),
                         if (language == Language.EN) record.contractorNameEng ?: record.contractorNameUkr else record.contractorNameUkr ?: record.contractorNameEng,
                         record.contractAmountUah?.takeIf { it > 0.0 }?.let { money(it, "UAH") },

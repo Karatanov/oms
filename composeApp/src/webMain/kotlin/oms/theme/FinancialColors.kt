@@ -3,9 +3,9 @@ package oms.theme
 /** Same semantic series colors as procurement/payment chips, independent of sort order. */
 fun paymentPurposeColor(purpose: String) = when (purpose) {
     "works", "W", "dashboard_contract_works" -> OmsColors.Information
-    "technical_supervision", "TS", "dashboard_contract_technical_supervision" -> OmsColors.Purple
+    "C", "dashboard_contract_design", "technical_supervision", "TS", "dashboard_contract_technical_supervision" -> OmsColors.Purple
     "engineer_consultant", "CSC", "dashboard_contract_engineer_consultant" -> OmsColors.Success
-    "equipment", "E" -> OmsColors.Warning
+    "equipment", "E", "G", "dashboard_contract_equipment" -> OmsColors.Warning
     else -> OmsColors.Neutral
 }
 
