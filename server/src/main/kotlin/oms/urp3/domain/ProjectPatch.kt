@@ -41,5 +41,6 @@ data class ProjectPatch(
     val engineerConsultantContractNumber: String? = null,
     val engineerConsultantContractDate: LocalDate? = null,
     val engineerConsultantStartDate: LocalDate? = null,
-    val engineerConsultantPlannedEndDate: LocalDate? = null
+    val engineerConsultantPlannedEndDate: LocalDate? = null,
+    val registryEdits: Map<String, String> = emptyMap()
 )

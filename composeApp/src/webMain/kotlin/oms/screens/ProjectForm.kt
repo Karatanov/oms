@@ -130,6 +130,10 @@ internal fun ProjectForm(
                 { field("name", "project_name_required", it)() },
                 { field("code", if (state.projectType == "subproject_part") "subproject_part_code" else "project_code_required", it)() }
             )
+            if (state.registryEditing) {
+                field("nameEn", "registry_name_en", Modifier.fillMaxWidth(), 2)()
+                FormPair({ field("community", "community", it)() }, { field("communityEn", "registry_community_en", it)() })
+            }
             if (oms.data.WorkspaceBrand.legacySources) InlineOptionPicker(
                 options = listOf(1, 2),
                 selected = state.trancheNumber(),
@@ -184,7 +188,7 @@ internal fun ProjectForm(
             ProjectMoneyField(L.t("engineer_consultant_contract_amount"), state.money.getValue("engineer"), state.currentRate) { state.money = state.money + ("engineer" to it) }
             }
             ProjectFieldValidation(state, "construction") {
-            ProjectMoneyField(L.t("construction_contract_amount"), state.money.getValue("construction"), state.currentRate) { state.money = state.money + ("construction" to it) }
+            ProjectMoneyField(L.t(if (state.registryEditing) "construction_contract_uah" else "construction_contract_amount"), state.money.getValue("construction"), state.currentRate) { state.money = state.money + ("construction" to it) }
             }
             FormSectionTitle(L.t("parameters_and_location"), Icons.Default.LocationOn)
             field("address", "address", Modifier.fillMaxWidth())()
@@ -206,15 +210,43 @@ internal fun ProjectForm(
         Column(Modifier.padding(if (oms.layout.LocalMobileLayout.current) 12.dp else 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             FormSectionTitle(L.t("construction_contractor_information"), Icons.Default.Engineering)
             field("contractorName", "contractor_name", Modifier.fillMaxWidth())()
+            if (state.registryEditing) field("contractorEn", "registry_contractor_en", Modifier.fillMaxWidth())()
             FormPair(
                 { field("constructionContractNumber", "contract_number", it)() },
                 { ProjectFieldValidation(state, "constructionContractSigningDate", it) { OmsDateField(state["constructionContractSigningDate"], { value -> state["constructionContractSigningDate"] = value }, L.t("contract_date"), Modifier.fillMaxWidth()) } }
             )
             ConstructionDates(
                 { ProjectFieldValidation(state, "constructionStartDate", it) { OmsDateField(state["constructionStartDate"], { value -> state["constructionStartDate"] = value }, L.t("construction_start_date"), Modifier.fillMaxWidth()) } },
-                { ProjectFieldValidation(state, "projectedCompletionTime", it) { OmsDateField(state["projectedCompletionTime"], { value -> state["projectedCompletionTime"] = value }, L.t("planned_end_date"), Modifier.fillMaxWidth()) } },
+                { ProjectFieldValidation(state, "projectedCompletionTime", it) { OmsDateField(state["projectedCompletionTime"], { value -> state["projectedCompletionTime"] = value }, L.t(if (state.registryEditing) "contract_end_date" else "planned_end_date"), Modifier.fillMaxWidth()) } },
                 { ProjectFieldValidation(state, "endDate", it) { OmsDateField(state["endDate"], { value -> state["endDate"] = value }, L.t("actual_end_date"), Modifier.fillMaxWidth()) } }
             )
+        }
+    }
+    if (state.registryEditing) {
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Column(Modifier.fillMaxWidth().padding(if (oms.layout.LocalMobileLayout.current) 12.dp else 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                FormSectionTitle(L.t("registry_contracts"), Icons.Default.Edit)
+                Text(L.t("registry_auto_hint"), style = MaterialTheme.typography.bodySmall)
+                FormPair(
+                    { field("fundingWorks", "funding_works_uah", it)() },
+                    { RegistryAmount(state, "contractedTotal", "contracted_total_uah", it) }
+                )
+                FormPair(
+                    { RegistryAmount(state, "approvedFundingPct", "approved_funding_pct", it) },
+                    { RegistryAmount(state, "contractDuration", "contract_duration_months", it) }
+                )
+                RegistryAmount(state, "paidConstruction", "paid_construction_uah", Modifier.fillMaxWidth())
+                Text(L.t("registry_payment_hint") + " " + state.registry["ledgerPaidConstruction"].orEmpty().ifBlank { "—" },
+                    style = MaterialTheme.typography.bodySmall)
+                FormSectionTitle(L.t("registry_docs"), Icons.Default.Description)
+                Text(L.t("registry_docs_hint"), style = MaterialTheme.typography.bodySmall)
+                FormPair({ field("dedUrl", "ded_documentation", it)() }, { field("estimateUrl", "estimate_documentation", it)() })
+                FormPair({ field("expertiseUrl", "project_expertise", it)() }, { field("permitUrl", "construction_permit", it)() })
+                FormSectionTitle(L.t("registry_progress"), Icons.Default.Engineering)
+                FormPair({ field("workStatus", "construction_work_status", it)() }, { field("completedWorkPct", "completed_work_pct", it)() })
+                field("workComments", "construction_work_comments", Modifier.fillMaxWidth(), 3)()
+            }
         }
     }
     ContractInformationCard(
@@ -293,6 +325,21 @@ private fun CoordinateField(state: ProjectFormState, key: String, geocoding: Boo
             isError = state.validationAttempt > 0 && key in state.errors(),
             modifier = Modifier.fillMaxWidth()
         )
+    }
+}
+
+@Composable
+private fun RegistryAmount(state: ProjectFormState, key: String, label: String, modifier: Modifier) {
+    ProjectFieldValidation(state, key, modifier) {
+        val saved = state.registry[key].orEmpty().takeIf { state.registry["manual_" + key] != "true" }
+        OutlinedTextField(state[key], { state[key] = it.take(32) },
+            label = { Text(L.t(label)) },
+            placeholder = { Text(saved?.takeIf(String::isNotBlank) ?: L.t("registry_auto")) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            isError = state.validationAttempt > 0 && key in state.errors(),
+            modifier = Modifier.fillMaxWidth(), singleLine = true)
+        if (state[key].isBlank()) Text(listOfNotNull(L.t("registry_auto"), saved?.takeIf(String::isNotBlank)).joinToString(" · "),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

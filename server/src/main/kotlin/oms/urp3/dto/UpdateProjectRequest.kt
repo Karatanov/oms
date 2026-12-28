@@ -43,5 +43,6 @@ data class UpdateProjectRequest(
     val engineerConsultantContractDate: String? = null,
     val engineerConsultantStartDate: String? = null,
     val engineerConsultantPlannedEndDate: String? = null,
-    val amounts: Map<String, ProjectAmountDto>? = null
+    val amounts: Map<String, ProjectAmountDto>? = null,
+    val registryEdits: Map<String, String> = emptyMap()
 )

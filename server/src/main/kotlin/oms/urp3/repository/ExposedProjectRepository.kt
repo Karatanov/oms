@@ -28,6 +28,7 @@ import java.time.LocalDateTime
 import java.util.*
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
 
 /** Iterative child-first traversal; validate the complete subtree before deleting anything. */
 internal fun projectDeletionOrder(root: Long, children: Map<Long?, List<Long>>): List<Long> {
@@ -267,6 +268,48 @@ class ExposedProjectRepository : ProjectRepository {
         projectDependencies(project[ProjectTable.id].value)
     }
 
+    /** Runs under the same transaction and project row lock as the core edit. */
+    private fun updateRegistry(id: Long, uuid: String, patch: ProjectPatch) {
+        val table = ProjectMonitoringDetailTable
+        val existing = table.selectAll().where { table.projectId eq id }.singleOrNull()
+        if (existing == null) table.insert {
+            it[projectId] = org.jetbrains.exposed.v1.core.dao.id.EntityID(id, ProjectTable)
+            it[sourceSubprojectId] = patch.siteNumber
+            it[sourceLotId] = "manual-" + uuid
+            it[sourceRows] = ""
+            it[sourceWorkbook] = "manual"
+        }
+        val registry = existing?.get(table.registryJson)?.let {
+            Json.decodeFromString<Map<String, String>>(it)
+        }.orEmpty().toMutableMap()
+        table.update({ table.projectId eq id }) { row ->
+            for ((key, value) in patch.registryEdits) {
+                // Remove a stale imported copy when a typed monitoring field takes over.
+                registry.remove(key)
+                val text = value.ifBlank { null }
+                when (key) {
+                    "nameEn" -> row[nameEn] = text
+                    "community" -> row[municipalityNameUk] = text
+                    "communityEn" -> row[municipalityNameEn] = text
+                    "contractorEn" -> row[contractorNameEn] = text
+                    "dedUrl" -> row[dedUrl] = text
+                    "estimateUrl" -> row[estimateUrl] = text
+                    "expertiseUrl" -> row[expertiseUrl] = text
+                    "permitUrl" -> row[permitUrl] = text
+                    "workStatus" -> row[constructionWorkStatus] = text
+                    "completedWorkPct" -> row[completedWorkPct] = text
+                    "workComments" -> row[constructionWorkComments] = text
+                    "paidConstruction" -> {
+                        registry.remove("manualPaidConstruction")
+                        if (text != null) registry["manualPaidConstruction"] = text
+                    }
+                    else -> if (text != null) registry[key] = text
+                }
+            }
+            row[registryJson] = Json.encodeToString(registry)
+        }
+    }
+
     override fun updateByUuid(uuid: String, patch: ProjectPatch): Project? {
         val updated = transaction {
             val projectId = ProjectTable.selectAll().where { ProjectTable.uuid eq uuid }.firstOrNull()?.get(ProjectTable.id)
@@ -310,6 +353,7 @@ class ExposedProjectRepository : ProjectRepository {
                 it[engineerConsultantStartDate] = patch.engineerConsultantStartDate
                 it[engineerConsultantPlannedEndDate] = patch.engineerConsultantPlannedEndDate
             }
+            if (patch.registryEdits.isNotEmpty()) updateRegistry(projectId.value, uuid, patch)
             ProjectAmountTable.deleteWhere { ProjectAmountTable.projectId eq projectId }
             patch.amounts.forEach { (key, value) ->
                 ProjectAmountTable.insert {

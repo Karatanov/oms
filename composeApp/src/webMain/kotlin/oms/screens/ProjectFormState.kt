@@ -14,8 +14,20 @@ internal class ProjectFormState(details: ApiProjectDetailsData? = null, private 
     private fun initialDate(details: ApiProjectDetailsData?, value: String?) = if (details == null) today else value.orEmpty()
     var projectType by mutableStateOf(details?.projectType ?: "project")
     var parentUuid by mutableStateOf(details?.parentProjectUuid)
-    var fields by mutableStateOf(mapOf(
-        "name" to details?.name.orEmpty(), "code" to details?.siteName.orEmpty(),
+    val registryEditing = details != null && !WorkspaceBrand.legacySources && projectType != "project"
+    val registry = details?.registry.orEmpty()
+    private val initialRegistry = if (!registryEditing) emptyMap() else oms.urp3.RegistryEdit.fields.associateWith { key ->
+        when {
+            key == "nameEn" -> registry[key] ?: details?.nameEn.orEmpty()
+            key in oms.urp3.RegistryEdit.calculated && registry["manual_" + key] != "true" -> ""
+            else -> registry[key].orEmpty()
+        }
+    }
+    private fun registryChanges() = initialRegistry.filter { (key, original) -> this[key].trim() != original }
+        .mapValues { (key, _) -> this[key].trim() }
+
+    var fields by mutableStateOf(initialRegistry + mapOf(
+        "name" to details?.name.orEmpty(), "code" to if (registryEditing) details?.siteNumber.orEmpty() else details?.siteName.orEmpty(),
         "tranche" to if (details?.trancheNumber == 2) "B" else "A", "description" to details?.description.orEmpty(),
         "status" to (details?.status ?: "planned"), "sector" to (details?.sector ?: "education").lowercase(),
         "constructionType" to (details?.constructionType ?: "reconstruction"),
@@ -63,6 +75,15 @@ internal class ProjectFormState(details: ApiProjectDetailsData? = null, private 
             "technicalSupervisionContractNumber" to 100, "engineerConsultantContractNumber" to 100)
         limits.forEach { (key, limit) -> if (this@ProjectFormState[key].trim().length > limit)
             put(key, L.t("field_max_length").replace("{max}", limit.toString())) }
+        registryChanges().forEach { (key, value) ->
+            if (oms.urp3.RegistryEdit.normalize(key, value) == null) put(key, L.t(
+                when (key) {
+                    "completedWorkPct" -> "registry_percent_error"
+                    in oms.urp3.RegistryEdit.amounts, "approvedFundingPct", "contractDuration" -> "registry_number_error"
+                    else -> "registry_text_error"
+                }
+            ))
+        }
         money.forEach { (key, draft) ->
             if (key == "budget" && draft.amount.isBlank()) put(key, L.t("field_required"))
             else if (draft.amount.isNotBlank() && !draft.valid()) put(key, L.t("project_money_invalid"))
@@ -107,6 +128,7 @@ internal class ProjectFormState(details: ApiProjectDetailsData? = null, private 
     }
     private fun amounts() = money.filterValues { it.amount.isNotBlank() }.mapValues { it.value.toDto() }
     fun updateRequest() = UpdateProjectRequest(
+        registryEdits = registryChanges(),
         name = this["name"].trim(), siteName = this["code"].trim(), siteNumber = this["code"].trim(),
         description = this["description"].trim(), status = this["status"], address = this["address"].trim(),
         region = this["region"].trim(), city = this["city"].trim(), latitude = coordinate("latitude") ?: 0.0, longitude = coordinate("longitude") ?: 0.0,

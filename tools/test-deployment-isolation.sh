@@ -111,4 +111,18 @@ api projects | jq -e '.. | strings | select(.=="Isolation fixture")' >/dev/null
 api financials | jq -e 'length == 3'
 api projects | jq -e '.data[] | select(.siteNumber=="TEST") | (.registry.paidConstruction | tonumber) == 70'
 api dashboard/overview | jq -e '.nationalSummary.servicesPaidUahCents == 7000 and .nationalSummary.servicesPaidEurCents == 140'
+# Exercise standalone registry writes in the disposable database, including
+# the first edit of a subproject without a monitoring row and a later clear.
+child=$(curl -fsS -H "Authorization: Bearer $jwt" -H 'Content-Type: application/json' \
+  -d '{"name":"Registry sample","projectType":"subproject","siteName":"REG","siteNumber":"REG","budgetPlanned":1000}' \
+  "$us/api/v1/projects" | jq -er .uuid)
+edit_registry() {
+  curl -fsS -X PATCH -H "Authorization: Bearer $jwt" -H 'Content-Type: application/json' \
+    -d "$1" "$us/api/v1/projects/$child" >/dev/null
+}
+edit_registry '{"contractorName":"Builder","subprojectContractAmount":300,"registryEdits":{"community":"Town","fundingWorks":"1 100,55","contractedTotal":"450","contractDuration":"14","approvedFundingPct":"45","paidConstruction":"50","dedUrl":"https://example.org/a","estimateUrl":"Doc2","expertiseUrl":"Doc3","permitUrl":"Doc4","workStatus":"Started","completedWorkPct":"23.5","workComments":"First"}}'
+api "projects/$child" | jq -e '.data.registry | .community=="Town" and .fundingWorks=="1100.55" and .contractedTotal=="450" and .constructionAmount=="300" and .contractor=="Builder" and .contractDuration=="14" and .approvedFundingPct=="45" and .paidConstruction=="50" and .dedUrl=="https://example.org/a" and .estimateUrl=="Doc2" and .expertiseUrl=="Doc3" and .permitUrl=="Doc4" and .workStatus=="Started" and .completedWorkPct=="23.5" and .workComments=="First"'
+edit_registry '{"registryEdits":{"paidConstruction":"","community":"","workComments":"Updated","approvedFundingPct":"","contractedTotal":"600"}}'
+api projects | jq -e '.data[] | select(.siteNumber=="REG") | .registry | .community=="" and .workComments=="Updated" and .workStatus=="Started" and (.approvedFundingPct|tonumber)==60 and .paidConstruction==.ledgerPaidConstruction'
+api financials | jq -e 'length == 3'
 node tools/test-brand-pages.cjs

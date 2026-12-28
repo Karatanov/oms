@@ -216,10 +216,14 @@ private fun Project.registryValues(
     fun amount(kind: String) = amounts[kind]?.uah?.stripTrailingZeros()?.toPlainString().orEmpty()
     fun decimal(value: Long?) = value?.toString().orEmpty()
     fun value(item: String?) = item?.trim().orEmpty()
-    val contracted = subprojectContractAmount ?: 0L
+    val standalone = !oms.urp3.config.Deployment.legacy
+    val overrides = monitoring?.registryValues.orEmpty()
+    val contracted = if (standalone) overrides["contractedTotal"]?.toBigDecimalOrNull()
+        ?: amounts["construction"]?.uah ?: BigDecimal.valueOf(subprojectContractAmount ?: 0L)
+    else BigDecimal.valueOf(subprojectContractAmount ?: 0L)
     val approved = budgetPlanned
     val approvedShare = if (approved > 0) {
-        BigDecimal(contracted).multiply(BigDecimal(100)).divide(BigDecimal(approved), 2, java.math.RoundingMode.HALF_UP).toPlainString()
+        contracted.multiply(BigDecimal(100)).divide(BigDecimal(approved), 2, java.math.RoundingMode.HALF_UP).toPlainString()
     } else ""
     return buildMap {
         // Spreadsheet formula errors are not customer-facing values.  Keep
@@ -227,6 +231,16 @@ private fun Project.registryValues(
         putAll(monitoring?.registryValues.orEmpty().filterValues { value ->
             value.isNotBlank() && !value.trim().startsWith("#")
         })
+        if (standalone) {
+            // The project form owns these values, even if an older import also cached them.
+            listOf("name", "contractor", "contractDate", "contractEndDate", "constructionAmount").forEach { remove(it) }
+            put("constructionAmount", amount("construction").ifBlank { decimal(subprojectContractAmount) })
+            putIfAbsent("contractedTotal", getValue("constructionAmount"))
+            for (key in oms.urp3.RegistryEdit.calculated) {
+                val storedKey = if (key == "paidConstruction") "manualPaidConstruction" else key
+                if (!overrides[storedKey].isNullOrBlank()) put("manual_" + key, "true")
+            }
+        }
         putIfAbsent("pool", monitoring?.sourceBatchId?.toString() ?: trancheNumber.toString())
         putIfAbsent("dreamUrl", value(monitoring?.dreamProjectUrl))
         putIfAbsent("community", value(monitoring?.municipalityNameUk))
@@ -254,7 +268,10 @@ private fun Project.registryValues(
         putIfAbsent("constructionLocal", amount("construction_local"))
         val paidWorks = financingDisbursedUah?.stripTrailingZeros()?.toPlainString().orEmpty()
         if (oms.urp3.config.Deployment.legacy) putIfAbsent("paidConstruction", paidWorks)
-        else put("paidConstruction", paidWorks)
+        else {
+            put("paidConstruction", overrides["manualPaidConstruction"] ?: paidWorks)
+            put("ledgerPaidConstruction", paidWorks)
+        }
         putIfAbsent("dedUrl", value(monitoring?.dedUrl))
         putIfAbsent("estimateUrl", value(monitoring?.estimateUrl))
         putIfAbsent("expertiseUrl", value(monitoring?.expertiseUrl))

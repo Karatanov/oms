@@ -5,6 +5,19 @@ import oms.data.WorkspaceBrand
 object Strings {
 
     val uk = mapOf(
+        "registry_name_en" to "Назва субпроєкту англійською",
+        "registry_community_en" to "Громада англійською",
+        "registry_contractor_en" to "Підрядник англійською",
+        "registry_contracts" to "Фінансування та договори в реєстрі",
+        "registry_auto" to "Автоматично",
+        "registry_auto_hint" to "Для полів з автоматичним розрахунком можна ввести власне значення. Очистьте поле, щоб відновити розрахунок після збереження.",
+        "registry_payment_hint" to "Введена сума змінює лише реєстр. За фінансовими записами, грн",
+        "registry_docs" to "Документи ЄДЕССБ",
+        "registry_docs_hint" to "Введіть посилання або реєстраційний номер документа.",
+        "registry_progress" to "Виконання будівельних робіт",
+        "registry_percent_error" to "Введіть відсоток від 0 до 100 із точністю до двох знаків після коми.",
+        "registry_number_error" to "Введіть невід’ємне число з точністю до двох знаків після коми.",
+        "registry_text_error" to "Перевірте довжину тексту або формат посилання.",
         oms.urp3.StandaloneContractType.DESIGN.key to oms.urp3.StandaloneContractType.DESIGN.uk,
         oms.urp3.StandaloneContractType.EQUIPMENT.key to oms.urp3.StandaloneContractType.EQUIPMENT.uk,
         oms.urp3.StandaloneContractType.IMPLEMENTATION_CONSULTANT.key to oms.urp3.StandaloneContractType.IMPLEMENTATION_CONSULTANT.uk,
@@ -1099,6 +1112,19 @@ object Strings {
     )
 
     val en = mapOf(
+        "registry_name_en" to "Subproject name in English",
+        "registry_community_en" to "Community in English",
+        "registry_contractor_en" to "Contractor in English",
+        "registry_contracts" to "Registry funding and contracts",
+        "registry_auto" to "Automatic",
+        "registry_auto_hint" to "Enter a value to replace an automatic calculation. Clear the field and save to restore it.",
+        "registry_payment_hint" to "The amount you enter affects only the register. Financial records total, UAH",
+        "registry_docs" to "E-construction documents",
+        "registry_docs_hint" to "Enter a document link or registration number.",
+        "registry_progress" to "Construction progress",
+        "registry_percent_error" to "Enter 0 to 100 with up to two decimal places.",
+        "registry_number_error" to "Enter a non-negative number with up to two decimal places.",
+        "registry_text_error" to "Check the text length or link format.",
         oms.urp3.StandaloneContractType.DESIGN.key to oms.urp3.StandaloneContractType.DESIGN.en,
         oms.urp3.StandaloneContractType.EQUIPMENT.key to oms.urp3.StandaloneContractType.EQUIPMENT.en,
         oms.urp3.StandaloneContractType.IMPLEMENTATION_CONSULTANT.key to oms.urp3.StandaloneContractType.IMPLEMENTATION_CONSULTANT.en,

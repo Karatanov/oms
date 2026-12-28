@@ -427,7 +427,15 @@ class ProjectService(
         }
         val trancheNumber = request.trancheNumber ?: current.trancheNumber
         require(trancheNumber in 1..2) { "Tranche must be A or B." }
+        if (request.registryEdits.isNotEmpty()) {
+            require(!oms.urp3.config.Deployment.legacy && current.projectType != ProjectType.PROJECT) {
+                "Registry edits are available for standalone subprojects and their parts only."
+            }
+        }
         val patch = ProjectPatch(
+            registryEdits = request.registryEdits.mapValues { (key, value) ->
+                requireNotNull(oms.urp3.RegistryEdit.normalize(key, value)) { "Invalid registry field: $key" }
+            },
             name = request.name?.trim() ?: current.name,
             siteName = request.siteName?.trim() ?: current.siteName,
             siteNumber = request.siteNumber?.trim() ?: current.siteNumber,
