@@ -1,5 +1,10 @@
 package oms.screens
 
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.ui.graphics.compositeOver
+
 import androidx.compose.material.icons.filled.Close
 
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -630,6 +635,10 @@ fun ProjectsTable(
     val pageRows = if (pageSize == Int.MAX_VALUE) sortedProjects
     else sortedProjects.drop(currentPage * pageSize).take(pageSize)
 
+    // Both copies of a visible row share hover events without recomposing the whole table.
+    val rowInteractions = remember(sortedProjects, currentPage, pageSize) {
+        pageRows.associate { it.project.id to MutableInteractionSource() }
+    }
     val listStart = remember { BringIntoViewRequester() }
     val pagingScope = rememberCoroutineScope()
     Column(Modifier.fillMaxWidth()) {
@@ -711,6 +720,7 @@ fun ProjectsTable(
             pinnedStartContent = {
                 pageRows.forEach { row ->
                     ProjectFrozenCodeRow(
+                        hoverSource = rowInteractions.getValue(row.project.id),
                         project = row.project,
                         isProject = row.project.projectType.equals("project", ignoreCase = true),
                         isSelected = row.project.id in selectedProjectIds,
@@ -736,6 +746,7 @@ fun ProjectsTable(
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 pageRows.forEach { row -> ProjectRow(
+                    hoverSource = rowInteractions.getValue(row.project.id),
                     project = row.project,
                     highlightSearchMatch = searchTerms.isNotEmpty() && row.project.matchesProjectSearch(searchTerms),
                     isSubproject = !row.project.projectType.equals("project", ignoreCase = true),
@@ -827,6 +838,7 @@ private fun ProjectFrozenCodeHeader(
 
 @Composable
 private fun ProjectFrozenCodeRow(
+    hoverSource: MutableInteractionSource,
     project: Project,
     isProject: Boolean,
     isSelected: Boolean,
@@ -840,16 +852,13 @@ private fun ProjectFrozenCodeRow(
     onOpen: () -> Unit
 ) {
     var rowTopInRoot by remember { mutableStateOf(0f) }
-    val background = when {
-        isSelected -> MaterialTheme.colorScheme.primaryContainer
-        highlightSearchMatch -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.50f)
-        isProject -> MaterialTheme.colorScheme.surfaceContainerLow
-        else -> MaterialTheme.colorScheme.surface
-    }
+    val hovered by hoverSource.collectIsHoveredAsState()
+    val background = projectRowColor(isSelected, highlightSearchMatch, isProject, hovered)
     Row(
         Modifier
             .width(ProjectTableColumns.frozenStartWidth)
             .height(ProjectTableColumns.rowHeight)
+            .hoverable(hoverSource)
             .background(background)
             .onGloballyPositioned { rowTopInRoot = it.positionInRoot().y },
         verticalAlignment = Alignment.CenterVertically
@@ -1086,10 +1095,22 @@ private fun compareBusinessIds(left: String, right: String): Int {
 /*
    ---------- TABLE ROW ----------
 */
+@Composable
+private fun projectRowColor(selected: Boolean, match: Boolean, parent: Boolean, hovered: Boolean): Color {
+    val colors = MaterialTheme.colorScheme
+    if (selected) return colors.primaryContainer
+    val base = when {
+        match -> colors.tertiaryContainer.copy(alpha = .5f).compositeOver(colors.surface)
+        parent -> colors.surfaceContainerLow
+        else -> colors.surface
+    }
+    return if (hovered) colors.primary.copy(alpha = .09f).compositeOver(base) else base
+}
+
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun ProjectRow(
-
+    hoverSource: MutableInteractionSource,
     project: Project,
 
     isSubproject: Boolean = false,
@@ -1111,7 +1132,7 @@ fun ProjectRow(
 
 ) {
 
-    var hovered by remember { mutableStateOf(false) }
+    val hovered by hoverSource.collectIsHoveredAsState()
     var rowTopInRoot by remember { mutableStateOf(0f) }
 
     Row(
@@ -1123,33 +1144,9 @@ fun ProjectRow(
             .height(ProjectTableColumns.rowHeight)
             .onGloballyPositioned { rowTopInRoot = it.positionInRoot().y }
 
-            // hover detection
-            .onPointerEvent(
-                eventType = PointerEventType.Enter
-            ) {
-                hovered = true
-            }
-
-            .onPointerEvent(
-                eventType = PointerEventType.Exit
-            ) {
-                hovered = false
-            }
-
-            // row click
-            .clickable {
-                onOpen(project)
-            }
-
-            .background(
-                when {
-                    isSelected -> MaterialTheme.colorScheme.primaryContainer
-                    hovered -> MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)
-                    highlightSearchMatch -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.50f)
-                    !isSubproject -> MaterialTheme.colorScheme.surfaceContainerLow
-                    else -> MaterialTheme.colorScheme.surface
-                }
-            ),
+            .hoverable(hoverSource)
+            .clickable { onOpen(project) }
+            .background(projectRowColor(isSelected, highlightSearchMatch, !isSubproject, hovered)),
         verticalAlignment = Alignment.CenterVertically
     ) {
 
