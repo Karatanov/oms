@@ -995,7 +995,7 @@ data class ApiMonthlyActPayment(val month: String, val amountEurCents: Long, val
     val hasCompleteAmounts: Boolean = true
 )
 @Serializable data class ApiDashboardMetric(val label: String, val value: Long, val subprojectCodes: List<String> = emptyList())
-@Serializable data class ApiDashboardRegionalInvestment(val region: String, val total: Long?, val eib: Long?, val local: Long?)
+@Serializable data class ApiDashboardRegionalInvestment(val region: String, val total: Long? = null, val eib: Long? = null, val local: Long? = null)
 @Serializable data class ApiTrafficEvent(val user: String?, val action: String, val ip: String?, val createdAt: String,
     val country: String? = null, val vpn: Boolean? = null)
 @Serializable data class ApiTrafficStats(val visits: Long, val logins: Long, val events: List<ApiTrafficEvent>, val days: Int = 30,
