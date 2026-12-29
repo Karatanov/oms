@@ -132,9 +132,33 @@ const { chromium } = require(path.resolve(process.env.OMS_PLAYWRIGHT_PATH || 'bu
     await page.mouse.click(215, 918); // Sign out through the real sidebar control.
     await page.waitForFunction(() => window.location.hash === '#login');
     await page.waitForTimeout(200);
-    await page.mouse.click(1080, 418); await page.keyboard.type('second-ui-test');
-    await page.mouse.click(1080, 495); await page.keyboard.type('local-fixture-password');
-    await page.mouse.click(1080, 620);
+    const clickCanvasControl = async control => {
+      const bounds = await control.boundingBox();
+      assert.ok(bounds && bounds.width && bounds.height, 'Login control must have a canvas hit target');
+      await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+    };
+    const privacyUk = page.getByRole('button', { name: 'Політика конфіденційності', exact: true, includeHidden: true });
+    const terms = page.getByRole('button', { name: 'Умови використання', exact: true, includeHidden: true });
+    assert.ok(await privacyUk.boundingBox(), 'Privacy policy must also exist on the post-logout Compose form');
+    assert.ok(await terms.boundingBox(), 'Terms must also exist on the post-logout Compose form');
+    await clickCanvasControl(page.getByRole('button', { name: 'Переключити на англійську', exact: true, includeHidden: true }));
+    const privacy = page.getByRole('button', { name: 'Privacy Policy', exact: true, includeHidden: true });
+    assert.ok(await page.getByRole('button', { name: 'Terms of Use', exact: true, includeHidden: true }).boundingBox());
+    const popup = page.context().waitForEvent('page');
+    await clickCanvasControl(privacy);
+    const policyPage = await popup;
+    await policyPage.waitForLoadState();
+    assert.equal(new URL(policyPage.url()).pathname, '/privacy.html');
+    assert.equal(new URL(policyPage.url()).hash, '#en');
+    await policyPage.close();
+    // Read hit targets from Compose semantics instead of assuming that labels,
+    // translations and legal links never change the centred form's position.
+    // Compose also creates a transient native textarea while editing; select
+    // its explicit semantic nodes so that helper cannot shift the second index.
+    const fields = page.locator('[role="textbox"]');
+    await clickCanvasControl(fields.nth(0)); await page.keyboard.type('second-ui-test');
+    await clickCanvasControl(fields.nth(1)); await page.keyboard.type('local-fixture-password');
+    await clickCanvasControl(page.getByRole('button', { name: 'Sign in', exact: true, includeHidden: true }));
     await page.waitForFunction(() => document.getElementById('oms-route-transition')?.dataset.displayedSection === 'Dashboard' && document.getElementById('oms-route-transition')?.hidden, null, { timeout: 30000 });
     await page.mouse.click(120, 313); await ready(); await queryIs(null);
     await page.screenshot({ path: 'build/financial-workspace-smoke/new-login.png', fullPage: true });
