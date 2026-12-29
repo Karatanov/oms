@@ -15,7 +15,7 @@ internal class ProjectFormState(details: ApiProjectDetailsData? = null, private 
     var projectType by mutableStateOf(details?.projectType ?: "project")
     var parentUuid by mutableStateOf(details?.parentProjectUuid)
     val registryEditing = details != null && !WorkspaceBrand.legacySources && projectType != "project"
-    val registry = details?.registry.orEmpty()
+    val registry = details?.registry.orEmpty().displayRegistry()
     var showPayments by mutableStateOf(false)
     var paidConstruction by mutableStateOf(registry["paidConstruction"].orEmpty())
     private val initialRegistry = if (!registryEditing) emptyMap() else oms.urp3.RegistryEdit.fields.associateWith { key ->
@@ -27,6 +27,7 @@ internal class ProjectFormState(details: ApiProjectDetailsData? = null, private 
     }
     private fun registryChanges() = initialRegistry.filter { (key, original) -> this[key].trim() != original }
         .mapValues { (key, _) -> this[key].trim() }
+        .mapKeys { (key, _) -> if (key == "contractedTotal" || key == "fundingWorks") key + "Eur" else key }
 
     var fields by mutableStateOf(initialRegistry + mapOf(
         "name" to details?.name.orEmpty(), "code" to if (registryEditing) details?.siteNumber.orEmpty() else details?.siteName.orEmpty(),
@@ -54,7 +55,7 @@ internal class ProjectFormState(details: ApiProjectDetailsData? = null, private 
         "projectedCompletionTime" to initialDate(details, details?.projectedCompletionTime ?: details?.plannedEndDate)
     ))
     var money by mutableStateOf(mapOf(
-        "budget" to initialMoney(details, "budget", details?.budgetPlanned),
+        "budget" to initialMoney(details, "budget", details?.budgetPlanned?.takeUnless { registryEditing && projectType == "subproject_part" && it == 0L }),
         "engineer" to initialMoney(details, "engineer", details?.engineerConsultantContractAmount),
         "supervision" to initialMoney(details, "supervision", details?.technicalSupervisionAmount),
         "construction" to initialMoney(details, "construction", details?.subprojectContractAmount),
@@ -78,7 +79,7 @@ internal class ProjectFormState(details: ApiProjectDetailsData? = null, private 
         limits.forEach { (key, limit) -> if (this@ProjectFormState[key].trim().length > limit)
             put(key, L.t("field_max_length").replace("{max}", limit.toString())) }
         registryChanges().forEach { (key, value) ->
-            if (oms.urp3.RegistryEdit.normalize(key, value) == null) put(key, L.t(
+            if (oms.urp3.RegistryEdit.normalize(key, value) == null) put(key.removeSuffix("Eur"), L.t(
                 when (key) {
                     "completedWorkPct" -> "registry_percent_error"
                     in oms.urp3.RegistryEdit.amounts, "approvedFundingPct", "contractDuration" -> "registry_number_error"
@@ -87,7 +88,7 @@ internal class ProjectFormState(details: ApiProjectDetailsData? = null, private 
             ))
         }
         money.forEach { (key, draft) ->
-            if (key == "budget" && draft.amount.isBlank()) put(key, L.t("field_required"))
+            if (key == "budget" && draft.amount.isBlank() && !(registryEditing && projectType == "subproject_part")) put(key, L.t("field_required"))
             else if (draft.amount.isNotBlank() && !draft.valid()) put(key, L.t("project_money_invalid"))
             else if (key == "budget" && draft.valid() && draft.legacyUah() <= 0) put(key, L.t("error_positive_budget"))
         }
@@ -173,7 +174,9 @@ internal fun durationMonthsLabel(days: Long?, sourceMonths: String? = null): Str
 
 private fun initialMoney(details: ApiProjectDetailsData?, key: String, legacy: Long?): ProjectMoneyDraft {
     val saved = details?.amounts?.get(key)
-    return if (saved != null) ProjectMoneyDraft(saved.amount, saved.currency, saved.convertedAmount, saved.uahPerEur, saved.rateDate, saved.conversionEdited)
+    return if (saved != null && !WorkspaceBrand.legacySources && saved.currency == "UAH")
+        ProjectMoneyDraft(saved.convertedAmount, "EUR", saved.amount, saved.uahPerEur, saved.rateDate, true)
+    else if (saved != null) ProjectMoneyDraft(saved.amount, saved.currency, saved.convertedAmount, saved.uahPerEur, saved.rateDate, saved.conversionEdited)
     else if (legacy != null) ProjectMoneyDraft(amount = legacy.toString(), currency = "UAH")
     else ProjectMoneyDraft()
 }

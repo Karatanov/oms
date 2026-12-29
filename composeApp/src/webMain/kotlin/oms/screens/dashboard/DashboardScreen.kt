@@ -221,7 +221,7 @@ fun DashboardScreen(
                             MetricsChart(
                                 "signed_contract_value_by_type",
                                 hintKey = "signed_contract_value_by_type_hint",
-                                metrics = contractTypes.map { ApiDashboardMetric(it.type, it.contractAmountUah.roundToLong()) },
+                                metrics = contractTypes.map { ApiDashboardMetric(it.type, (if (oms.data.WorkspaceBrand.legacySources) it.contractAmountUah else it.contractAmountEur).roundToLong()) },
                                 orientation = chartOrientation
                             )
                         }
@@ -276,6 +276,31 @@ private fun NationalPortfolioSummary(
                     contentDescription = null, modifier = Modifier.size(20.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            summary.projectBudgetEur["budget"]?.let { total ->
+                androidx.compose.material3.Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = MaterialTheme.shapes.small
+                ) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(LocalizationManager.t("total_project_budget"), style = MaterialTheme.typography.titleSmall)
+                        Text(oms.components.formatEuroCents((total * 100).roundToLong()).removePrefix("€ ").replace('.', ',') + " €",
+                            style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                        if (expanded) {
+                            val breakdown = listOf("subproject_budgets", "plan_contingency", "plan_capacity", "plan_management", "plan_consultant")
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                breakdown.forEach { key ->
+                                    val amount = if (key == "subproject_budgets") summary.approvedFundingEur else summary.projectBudgetEur[key]
+                                    if (amount != null) Column {
+                                        Text(LocalizationManager.t(key), style = MaterialTheme.typography.bodySmall)
+                                        Text(amount.roundToLong().grouped() + " €", fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             if (expanded) BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val columns = ((maxWidth + 6.dp) / 198.dp).toInt().coerceAtLeast(1)
                 val metricWidth = (maxWidth - 6.dp * (columns - 1)) / columns
@@ -290,30 +315,32 @@ private fun NationalPortfolioSummary(
                 SummaryMetric("national_communities", summary.municipalitiesCount.toString(), cardWidth = metricWidth, onClick = onOpenMap)
                 SummaryMetric("national_settlements", summary.settlementsCount.toString(), cardWidth = metricWidth, onClick = onOpenMap)
                 SummaryMetric(
-                    "national_approved_financing",
+                    if (oms.data.WorkspaceBrand.legacySources) "national_approved_financing" else "subproject_budgets",
                     "€ ${summary.approvedFundingEur.roundToLong().grouped()}",
                     uahEquivalent = "${summary.approvedFundingUah.roundToLong().grouped()} ${LocalizationManager.currencyLabel("UAH")}",
                     cardWidth = metricWidth, onClick = onOpenSubprojects
                 )
+                val legacyPayments = oms.data.WorkspaceBrand.legacySources
                 SummaryMetric("national_signed_contracts", summary.signedContractsCount.toString(), cardWidth = metricWidth, onClick = onOpenSignedContracts)
                 SummaryMetric(
                     "national_signed_contract_value",
-                    "${summary.signedContractsAmountUah.roundToLong().grouped()} ${LocalizationManager.currencyLabel("UAH")}",
+                    if (!legacyPayments) oms.components.formatEuroCents((summary.signedContractsAmountEur * 100).roundToLong()) else "${summary.signedContractsAmountUah.roundToLong().grouped()} ${LocalizationManager.currencyLabel("UAH")}",
                     cardWidth = metricWidth, onClick = onOpenSignedContracts,
                     details = (if (oms.data.WorkspaceBrand.legacySources)
                         listOf("dashboard_contract_works", "dashboard_contract_engineer_consultant", "dashboard_contract_technical_supervision")
                     else oms.urp3.StandaloneContractType.entries.map { it.key })
                         .map { type ->
-                            val amount = contractTypes.firstOrNull { it.type == type }?.contractAmountUah
+                            val amount = contractTypes.firstOrNull { it.type == type }?.let { if (legacyPayments) it.contractAmountUah else it.contractAmountEur }
                             LocalizationManager.t(type) to (amount?.let {
-                                "${it.roundToLong().grouped()} ${LocalizationManager.currencyLabel("UAH")}" } ?: "—")
+                                if (!legacyPayments) oms.components.formatEuroCents((it * 100).roundToLong()) else "${it.roundToLong().grouped()} ${LocalizationManager.currencyLabel("UAH")}" } ?: "—")
                         }
                 )
-                val legacyPayments = oms.data.WorkspaceBrand.legacySources
-                val paidUah = if (legacyPayments) summary.eibPaidUnderContractsUah else summary.servicesPaidUahCents?.div(100.0)
+                val paidUah = summary.eibPaidUnderContractsUah
                 SummaryMetric(
                     if (legacyPayments) "eib_paid_under_contracts" else "ledger_total_paid",
-                    paidUah?.roundToLong()?.let { amount ->
+                    if (!legacyPayments) {
+                        if (summary.hasCompleteServicesPaidEurAmounts) oms.components.formatEuroCents(summary.servicesPaidEurCents) else "—"
+                    } else paidUah?.roundToLong()?.let { amount ->
                         buildString {
                             append(amount.grouped())
                             append(' ')

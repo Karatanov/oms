@@ -20,11 +20,23 @@ object LocalizationManager {
     var currentLanguage by mutableStateOf(Language.UK)
 
     fun t(key: String): String {
-        return when (currentLanguage) {
+        val label = when (currentLanguage) {
             Language.UK -> Strings.uk[key]
             Language.EN -> Strings.en[key]
         } ?: key
+        if (!oms.data.WorkspaceBrand.legacySources && key in setOf("signed_contract_value_by_month_hint", "signed_contract_value_by_type_hint"))
+            return if (currentLanguage == Language.UK) "Враховано лише підписані договори з відомою сумою в EUR."
+                else "Only signed contracts with known EUR amounts are included."
+        if (!oms.data.WorkspaceBrand.legacySources && key in euroLabels)
+            return label.replace("UAH", "EUR").replace("грн", "EUR")
+        return label
     }
+
+    private val euroLabels = setOf(
+        "funding_works_uah", "contracted_total_uah", "construction_contract_uah", "paid_construction_uah",
+        "regional_investment_title", "payment_monitoring_total_cost", "payment_monitoring_local_cost",
+        "signed_contract_value_by_type", "signed_contract_value_by_month"
+    )
 
     fun switchLanguage() {
         currentLanguage =

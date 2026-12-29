@@ -127,4 +127,6 @@ api projects | jq -e '.data[] | select(.siteNumber=="REG") | .registry | .commun
 # No editor or direct registry patch may replace the cash ledger total.
 if edit_registry '{"registryEdits":{"paidConstruction":"50"}}'; then exit 1; fi
 api financials | jq -e 'length == 3'
+edit_registry '{"amounts":{"budget":{"amount":"1000.00","currency":"EUR","convertedAmount":"45000.00","uahPerEur":"45","rateDate":"2026-01-05"},"plan_works":{"amount":"800.00","currency":"EUR","convertedAmount":"36000.00","uahPerEur":"45","rateDate":"2026-01-05"}},"registryEdits":{"contractedTotalEur":"350","fundingWorks":""}}'
+api "projects/$child" | jq -e '(.data.amounts.plan_works.amount|tonumber)==800 and (.data.registry.contractedTotalEur|tonumber)==350 and (.data.registry.approvedFundingPct|tonumber)==35 and (.data.registry.fundingWorksEur|tonumber)==800'
 node tools/test-brand-pages.cjs

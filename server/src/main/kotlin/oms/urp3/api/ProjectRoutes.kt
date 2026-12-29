@@ -234,7 +234,7 @@ fun Route.projectRoutes() {
                             parentProjectUuid = projectUuidById[project.parentProjectId],
                             monitoring = monitoringByProjectId[project.id],
                             financingDisbursedEurCents = (disbursements[project.id] ?: ProjectDisbursement()).eurCents,
-                            financingDisbursedUah = (disbursements[project.id] ?: ProjectDisbursement()).worksUah
+                            financingDisbursedUah = (disbursements[project.id] ?: ProjectDisbursement()).worksUah, worksEurCents = (disbursements[project.id] ?: ProjectDisbursement()).worksEurCents
                         )
                     },
 
@@ -419,7 +419,7 @@ fun Route.projectRoutes() {
                 data =
                     project.toResponse(monitoring = monitoring,
                         financingDisbursedEurCents = disbursement.eurCents,
-                        financingDisbursedUah = disbursement.worksUah),
+                        financingDisbursedUah = disbursement.worksUah, worksEurCents = disbursement.worksEurCents),
 
                 financialSummary = if (call.request.queryParameters["summary_version"] == "2") {
                     AppContainer.financialRecordService.normalizedSummary(project).toResponse()
@@ -523,8 +523,13 @@ fun Route.projectRoutes() {
                         createCell(4).setCellValue(project.status.name.lowercase())
                         createCell(5).setCellValue(project.region.orEmpty())
                         createCell(6).setCellValue(project.city.orEmpty())
-                        createCell(7).setCellValue(project.budgetPlanned.toDouble())
-                        createCell(8).setCellValue(project.currency)
+                        if (oms.urp3.config.Deployment.legacy) {
+                            createCell(7).setCellValue(project.budgetPlanned.toDouble())
+                            createCell(8).setCellValue(project.currency)
+                        } else {
+                            project.amounts["budget"]?.let { createCell(7).setCellValue(it.eur.toDouble()) }
+                            createCell(8).setCellValue("EUR")
+                        }
                     }
                 }
                 headers.indices.forEach(sheet::autoSizeColumn)
@@ -544,7 +549,7 @@ fun Route.projectRoutes() {
                 val legacy = oms.urp3.config.Deployment.legacy
                 val visibleHeaders = if (legacy) subprojectHeaders else
                     subprojectHeaders.take(8).filterNot { it == "tranche" } + oms.urp3.StandaloneContractType.entries.flatMap { type ->
-                        listOf("contract_amount_uah", "local_financing_uah", "local_cofinancing_pct").map { type.name.lowercase() + "_" + it }
+                        listOf("contract_amount_eur", "local_cofinancing_pct").map { type.name.lowercase() + "_" + it }
                     }
                 subprojectsSheet.createRow(0).apply {
                     visibleHeaders.forEachIndexed { index, header -> createCell(index).setCellValue(header) }
@@ -572,9 +577,9 @@ fun Route.projectRoutes() {
                             createCell(column++).setCellValue(monitoring?.beneficiaryNameUk.orEmpty())
                             createCell(column++).setCellValue(monitoring?.beneficiaryNameEn.orEmpty())
                             for (totals in totalsByType) {
-                                setNumeric(column++, totals.contractAmountUah)
+                                setNumeric(column++, if (legacy) totals.contractAmountUah else totals.contractAmountEur)
                                 if (oms.urp3.config.Deployment.legacy) setNumeric(column++, totals.eibFinancingUah)
-                                setNumeric(column++, totals.localFinancingUah)
+                                if (legacy) setNumeric(column++, totals.localFinancingUah)
                                 setNumeric(column++, totals.localCofinancingPct)
                             }
                         }
@@ -935,7 +940,8 @@ private data class SignedContractTotals(
     val contractAmountUah: Double?,
     val eibFinancingUah: Double?,
     val localFinancingUah: Double?,
-    val localCofinancingPct: Double?
+    val localCofinancingPct: Double?,
+    val contractAmountEur: Double?
 )
 
 /** The approved register uses bilingual statuses; retain a single semantic test
@@ -978,7 +984,8 @@ private fun Iterable<ProcurementRecord>.signedContractTotals(): SignedContractTo
         contractAmount != null && contractAmount > 0.0 && localAmount != null -> localAmount / contractAmount * 100.0
         else -> records.mapNotNull { it.realLocalCoFinancingPct ?: it.localFinancingPct }.average().takeUnless { it.isNaN() }
     }
-    return SignedContractTotals(contractAmount, eibAmount, localAmount, localPercent)
+    return SignedContractTotals(contractAmount, eibAmount, localAmount, localPercent,
+        records.mapNotNull { it.contractAmountEur }.takeIf { it.isNotEmpty() }?.sum())
 }
 
 private fun org.apache.poi.ss.usermodel.Row.setNumeric(column: Int, value: Double?) {

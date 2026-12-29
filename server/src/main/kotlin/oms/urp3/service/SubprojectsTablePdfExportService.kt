@@ -19,7 +19,8 @@ class SubprojectsTablePdfExportService(
         filterSummary: String?
     ): ByteArray {
         val labels = Labels(language)
-        val budgetCurrencies = projects.map { it.currency.uppercase() }
+        val legacy = oms.urp3.config.Deployment.legacy
+        val budgetCurrencies = if (!legacy) listOf("EUR") else projects.map { it.currency.uppercase() }
             .filter(String::isNotBlank)
             .distinct()
             .sorted()
@@ -42,7 +43,7 @@ class SubprojectsTablePdfExportService(
             listOf(
                 project.siteNumber, if (project.trancheNumber == 2 || project.trancheNumber == 9) "B" else "A", name,
                 region(project.region), project.city.orEmpty(), sector(project.sector, language), construction(project.constructionType, language),
-                status(project.status.name, language), money(project.budgetPlanned), date(project.startDate), date(project.plannedEndDate),
+                status(project.status.name, language), if (legacy) money(project.budgetPlanned) else project.amounts["budget"]?.eur?.let { DecimalFormat("#,##0.00").format(it) }.orEmpty(), date(project.startDate), date(project.plannedEndDate),
                 months(project.contractDurationDays, monitoring?.registryValues?.get("contractDuration"), language).orEmpty(), project.contractorName.orEmpty()
             )
         }

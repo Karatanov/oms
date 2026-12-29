@@ -123,7 +123,8 @@ private fun List<Project>.toLeafletJson(allProjects: List<Project>): String {
 }
 
 private fun Project.mapProjectCost(): String =
-    formatMapMoney(budgetDisplayAmount ?: budgetPlanned.toString(), budgetCurrency)
+    if (!oms.data.WorkspaceBrand.legacySources && budgetDisplayAmount == null && budgetPlanned == 0L) "—"
+    else formatMapMoney(budgetDisplayAmount ?: budgetPlanned.toString(), budgetCurrency)
 
 private fun Project.mapFinancingAmount(): String =
     financingAmount?.let { formatMapMoney(it, financingCurrency ?: "UAH") }

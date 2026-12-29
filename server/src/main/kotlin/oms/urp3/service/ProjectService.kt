@@ -197,7 +197,7 @@ class ProjectService(
             "Project code must not be blank."
         }
 
-        if (budgetPlanned <= 0) {
+        if (budgetPlanned < 0 || (budgetPlanned == 0L && (oms.urp3.config.Deployment.legacy || projectType != ProjectType.SUBPROJECT_PART))) {
 
             throw IllegalArgumentException(
                 "Бюджет повинен бути більше нуля."
@@ -403,8 +403,11 @@ class ProjectService(
             "supervision".takeIf { request.technicalSupervisionAmount != null },
             "construction".takeIf { request.subprojectContractAmount != null }
         )
-        val amounts = request.amounts?.let(::validateProjectAmounts) ?: (current.amounts - legacyChanges.toSet())
-        if (request.amounts != null) require("budget" in amounts) { "Budget amount is required." }
+        val amounts = request.amounts?.let {
+            current.amounts.filterKeys { key -> key in procurementPlanKinds } + validateProjectAmounts(it)
+        } ?: (current.amounts - legacyChanges.toSet())
+        val optionalBudget = !oms.urp3.config.Deployment.legacy && current.projectType == ProjectType.SUBPROJECT_PART
+        if (request.amounts != null && !optionalBudget) require("budget" in amounts) { "Budget amount is required." }
         fun amount(kind: String, legacy: Long?): Long? =
             if (request.amounts != null) amounts[kind]?.legacyUah() else legacy
         fun text(value: String?, existing: String?, max: Int): String? =
@@ -451,7 +454,7 @@ class ProjectService(
             sector = request.sector?.trim() ?: current.sector,
             constructionType = request.constructionType?.let(::normalizeConstructionTypeOrDefault) ?: current.constructionType,
             trancheNumber = trancheNumber,
-            budgetPlanned = amount("budget", request.budgetPlanned ?: current.budgetPlanned)!!,
+            budgetPlanned = amount("budget", request.budgetPlanned ?: current.budgetPlanned) ?: 0L,
             engineerConsultantContractAmount = amount("engineer", request.engineerConsultantContractAmount ?: current.engineerConsultantContractAmount),
             technicalSupervisionAmount = amount("supervision", request.technicalSupervisionAmount ?: current.technicalSupervisionAmount),
             subprojectContractAmount = amount("construction", request.subprojectContractAmount ?: current.subprojectContractAmount),

@@ -286,6 +286,7 @@ class ExposedProjectRepository : ProjectRepository {
             for ((key, value) in patch.registryEdits) {
                 // Remove a stale imported copy when a typed monitoring field takes over.
                 registry.remove(key)
+                if (key == "contractedTotalEur" || key == "fundingWorksEur") registry.remove(key.removeSuffix("Eur"))
                 val text = value.ifBlank { null }
                 when (key) {
                     "nameEn" -> row[nameEn] = text

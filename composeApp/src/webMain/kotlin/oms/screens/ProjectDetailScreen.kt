@@ -1,5 +1,7 @@
 package oms.screens
 
+import oms.data.euroAmount
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -556,17 +558,22 @@ private fun ProjectGeneralInfoTab(details: oms.data.ApiProjectDetails?) {
                 LocalizationManager.t("municipality") to (if (LocalizationManager.currentLanguage == Language.EN) details.monitoringDetails?.municipalityNameEn ?: details.monitoringDetails?.municipalityNameUk else details.monitoringDetails?.municipalityNameUk).orEmpty().ifBlank { "—" },
                 LocalizationManager.t("coordinates") to "${data.latitude}, ${data.longitude}"
             )
+            val legacy = oms.data.WorkspaceBrand.legacySources
+            fun storedMoney(kind: String, original: Long?) = if (legacy) original?.toMoney()
+                else data.amounts[kind]?.toMoney()
             val finance = listOfNotNull(
-                LocalizationManager.t("currency") to data.currency,
-                LocalizationManager.t("budget") to data.budgetPlanned.toMoney(),
+                LocalizationManager.t("currency") to (if (legacy) data.currency else "EUR"),
+                LocalizationManager.t(if (legacy) "budget" else "total_project_cost") to (storedMoney("budget", data.budgetPlanned) ?: "—"),
                 if (oms.data.WorkspaceBrand.legacySources) {
                     LocalizationManager.t("subproject_cost_eib_financing") to (data.amounts["eib_financing"]?.toMoney() ?: "—")
                 } else null,
                 LocalizationManager.t("subproject_cost_local_financing") to (data.amounts["local_financing"]?.toMoney() ?: "—"),
-                LocalizationManager.t("subproject_contract_amount") to (data.subprojectContractAmount?.toMoney() ?: "—"),
-                LocalizationManager.t("technical_supervision_contract_amount") to (data.technicalSupervisionAmount?.toMoney() ?: "—"),
-                LocalizationManager.t("engineer_consultant_contract_amount") to (data.engineerConsultantContractAmount?.toMoney() ?: "—")
-            )
+                LocalizationManager.t("subproject_contract_amount") to (storedMoney("construction", data.subprojectContractAmount) ?: "—"),
+                LocalizationManager.t("technical_supervision_contract_amount") to (storedMoney("supervision", data.technicalSupervisionAmount) ?: "—"),
+                LocalizationManager.t("engineer_consultant_contract_amount") to (storedMoney("engineer", data.engineerConsultantContractAmount) ?: "—")
+            ) + data.amounts.filterKeys { it.startsWith("plan_") }.map { (key, amount) ->
+                LocalizationManager.t(key) to amount.toMoney()
+            }
             val contractor = listOf(
                 LocalizationManager.t("contractor") to if (LocalizationManager.currentLanguage == Language.EN) {
                     details.contractorNameEn?.takeIf(String::isNotBlank) ?: localizedOrganisationName(data.contractorName)
@@ -810,7 +817,9 @@ private fun ProjectProcurementTab(records: List<ApiProcurementRecord>) {
                     record.purchaseStatus?.takeIf(String::isNotBlank)?.let { LocalizationManager.t("procurement_status") to LocalizationManager.procurementStatus(it) },
                     record.contractDate?.takeIf(String::isNotBlank)?.let { LocalizationManager.t("proc_contract_date") to it },
                     record.contractEndDate?.takeIf(String::isNotBlank)?.let { LocalizationManager.t("proc_contract_end_date") to it },
-                    record.contractAmountUah?.let { LocalizationManager.t("proc_contract_amount_uah") to it.toMoney() },
+                    if (oms.data.WorkspaceBrand.legacySources) record.contractAmountUah?.let { LocalizationManager.t("proc_contract_amount_uah") to it.toMoney() }
+                    else record.estimatedTotalEur?.let { LocalizationManager.t("estimated_contract_eur") to it.formatUiAmount() },
+                    if (oms.data.WorkspaceBrand.legacySources) null else record.contractAmountEur?.let { LocalizationManager.t("signed_contract_eur") to it.formatUiAmount() },
                     LocalizationManager.t("contractor") to contractor
                 )
                 Text(record.subProjectLotId ?: record.subProjectId, style = MaterialTheme.typography.titleMedium)
@@ -867,7 +876,7 @@ private fun ProjectDocumentsTab(projectUuid: String, documents: List<ApiProjectD
 private fun Double.toMoney(): String = "${formatUiAmount()} ${LocalizationManager.currencyLabel("UAH")}"
 private fun Long.toMoney(): String = "${formatUiAmount()} ${LocalizationManager.currencyLabel("UAH")}"
 private fun oms.data.ProjectAmountDto.toMoney(): String =
-    "${amount.toDoubleOrNull()?.formatUiAmount() ?: amount} ${LocalizationManager.currencyLabel(currency)}"
+    if (!oms.data.WorkspaceBrand.legacySources) "${euroAmount().toDoubleOrNull()?.formatUiAmount() ?: euroAmount()} EUR" else "${amount.toDoubleOrNull()?.formatUiAmount() ?: amount} ${LocalizationManager.currencyLabel(currency)}"
 
 /** Locale-independent formatter that also works in Kotlin/Wasm. */
 private fun Long.formatUiAmount(): String {

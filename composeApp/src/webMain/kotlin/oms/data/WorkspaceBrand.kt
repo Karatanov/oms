@@ -8,5 +8,6 @@ internal object WorkspaceBrand {
     val name = configuredName ?: "UR III"
     val title = "$name OMS"
     val legacySources = configuredName == null
+    val defaultCurrency = if (legacySources) "UAH" else "EUR"
     val caption = if (legacySources) "TA to the implementation\nof UR III Programme" else "Online Project Monitoring System"
 }

@@ -995,7 +995,7 @@ data class ApiMonthlyActPayment(val month: String, val amountEurCents: Long, val
     val hasCompleteAmounts: Boolean = true
 )
 @Serializable data class ApiDashboardMetric(val label: String, val value: Long, val subprojectCodes: List<String> = emptyList())
-@Serializable data class ApiDashboardRegionalInvestment(val region: String, val total: Long?, val eib: Long?, val local: Long?)
+@Serializable data class ApiDashboardRegionalInvestment(val region: String, val total: Long? = null, val eib: Long? = null, val local: Long? = null)
 @Serializable data class ApiTrafficEvent(val user: String?, val action: String, val ip: String?, val createdAt: String,
     val country: String? = null, val vpn: Boolean? = null)
 @Serializable data class ApiTrafficStats(val visits: Long, val logins: Long, val events: List<ApiTrafficEvent>, val days: Int = 30,
@@ -1004,7 +1004,8 @@ data class ApiMonthlyActPayment(val month: String, val amountEurCents: Long, val
 @Serializable data class ApiDashboardContractTypeMetric(
     val type: String,
     val contractsCount: Long,
-    val contractAmountUah: Double
+    val contractAmountUah: Double,
+    val contractAmountEur: Double = 0.0
 )
 @Serializable data class ApiDashboardNationalSummary(
     val subprojectsCount: Long,
@@ -1018,14 +1019,18 @@ data class ApiMonthlyActPayment(val month: String, val amountEurCents: Long, val
     val servicesPaidEurCents: Long,
     val servicesPaidUahCents: Long? = null,
     val eibPaidUnderContractsUah: Double? = null,
-    val hasCompleteServicesPaidEurAmounts: Boolean = true
+    val hasCompleteServicesPaidEurAmounts: Boolean = true,
+    val signedContractsAmountEur: Double = 0.0,
+    val projectBudgetEur: Map<String, Double> = emptyMap()
 )
 @Serializable data class ApiFinancialProgressItem(
     val label: String,
     val contractAmountUah: Double,
     val completedAmountUah: Double,
     val completionPct: Double,
-    val hasCompleteAmounts: Boolean = true
+    val hasCompleteAmounts: Boolean = true,
+    val contractAmountEur: Double? = null,
+    val completedAmountEur: Double? = null
 )
 @Serializable data class ApiFinancialProgress(
     val byRegion: List<ApiFinancialProgressItem> = emptyList(),

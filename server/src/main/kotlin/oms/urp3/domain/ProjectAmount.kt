@@ -12,6 +12,7 @@ data class ProjectAmount(
     val rateDate: LocalDate,
     val conversionEdited: Boolean
 ) {
+    val eur: BigDecimal get() = if (currency == "EUR") amount else convertedAmount
     val uah: BigDecimal get() = if (currency == "UAH") amount else convertedAmount
     fun legacyUah(): Long = uah.setScale(0, RoundingMode.HALF_UP).longValueExact()
 }

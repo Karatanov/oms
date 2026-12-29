@@ -22,7 +22,7 @@ test('both monthly charts select a visible removable period and the result predi
     assert.equal((source.match(/onItemClick = ::selectInspectionMonth/g) || []).length, 2);
     assert.match(source, /inspectionMatchesPeriod\(it\.report\.inspectionDate, inspectionYear, inspectionMonth\)/);
     assert.match(source, /inspectionYear = null; inspectionMonth = null/);
-    assert.match(source, /ReportFilterChip\(LocalizationManager\.t\("inspection_month_filter"\)/);
+    assert.match(source, /ActiveFilterChip\(LocalizationManager\.t\("inspection_month_filter"\).*inspectionMonth = null/);
     assert.match(source, /contentScrollState\.animateScrollTo\(\(contentScrollState\.value \+ reportListTopInRoot/);
 });
 test('inspection upload labels are consistent in UA and EN without changing the form workflow', () => {

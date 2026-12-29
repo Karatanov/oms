@@ -62,10 +62,13 @@ class ProjectPdfExportService {
             row(writer.label("planned_end_date"), project.plannedEndDate ?: project.projectedCompletionTime); row(writer.label("implementation_duration"), writer.months(project.contractDurationDays, monitoring?.registryValues?.get("contractDuration")))
         }
         writer.section(writer.label("section_finance"), Icon.FINANCE) {
-            row(writer.label("budget"), money(project.budgetPlanned, project.currency))
+            val legacy = oms.urp3.config.Deployment.legacy
+            fun stored(kind: String, value: Long?) = if (legacy) value?.let { money(it, project.currency) }
+                else project.amounts[kind]?.let { money(it.eur, "EUR") }
+            row(writer.label("budget"), stored("budget", project.budgetPlanned))
             if (oms.urp3.config.Deployment.legacy) row(writer.label("subproject_cost_eib_financing"), project.amounts["eib_financing"]?.let { money(it.amount, it.currency) })
-            row(writer.label("subproject_cost_local_financing"), project.amounts["local_financing"]?.let { money(it.amount, it.currency) }); row(writer.label("subproject_contract_amount"), project.subprojectContractAmount?.let { money(it, project.currency) })
-            row(writer.label("technical_supervision_contract_amount"), project.technicalSupervisionAmount?.let { money(it, project.currency) }); row(writer.label("engineer_consultant_contract_amount"), project.engineerConsultantContractAmount?.let { money(it, project.currency) })
+            row(writer.label("subproject_cost_local_financing"), project.amounts["local_financing"]?.let { if (legacy) money(it.amount, it.currency) else money(it.eur, "EUR") }); row(writer.label("subproject_contract_amount"), stored("construction", project.subprojectContractAmount))
+            row(writer.label("technical_supervision_contract_amount"), stored("supervision", project.technicalSupervisionAmount)); row(writer.label("engineer_consultant_contract_amount"), stored("engineer", project.engineerConsultantContractAmount))
             if (execution.baseUah > 0.0) {
                 val paid = execution.paidUah
                 if (paid != null) progress(writer.label("financial_execution"), paid, execution.baseUah)
@@ -158,7 +161,7 @@ class ProjectPdfExportService {
                         else record.usifType()?.label(language == Language.EN) ?: "—",
                         writer.bilingualValue(record.purchaseStatus),
                         if (language == Language.EN) record.contractorNameEng ?: record.contractorNameUkr else record.contractorNameUkr ?: record.contractorNameEng,
-                        record.contractAmountUah?.takeIf { it > 0.0 }?.let { money(it, "UAH") },
+                        if (oms.urp3.config.Deployment.legacy) record.contractAmountUah?.takeIf { it > 0.0 }?.let { money(it, "UAH") } else record.contractAmountEur?.let { money(it, "EUR") },
                         record.contractDate?.let { "${writer.label("contract_date")}: $it" }
                     ).joinToString(" — ")
                 )
