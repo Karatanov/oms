@@ -1004,7 +1004,8 @@ data class ApiMonthlyActPayment(val month: String, val amountEurCents: Long, val
 @Serializable data class ApiDashboardContractTypeMetric(
     val type: String,
     val contractsCount: Long,
-    val contractAmountUah: Double
+    val contractAmountUah: Double,
+    val contractAmountEur: Double = 0.0
 )
 @Serializable data class ApiDashboardNationalSummary(
     val subprojectsCount: Long,
@@ -1018,14 +1019,17 @@ data class ApiMonthlyActPayment(val month: String, val amountEurCents: Long, val
     val servicesPaidEurCents: Long,
     val servicesPaidUahCents: Long? = null,
     val eibPaidUnderContractsUah: Double? = null,
-    val hasCompleteServicesPaidEurAmounts: Boolean = true
+    val hasCompleteServicesPaidEurAmounts: Boolean = true,
+    val signedContractsAmountEur: Double = 0.0
 )
 @Serializable data class ApiFinancialProgressItem(
     val label: String,
     val contractAmountUah: Double,
     val completedAmountUah: Double,
     val completionPct: Double,
-    val hasCompleteAmounts: Boolean = true
+    val hasCompleteAmounts: Boolean = true,
+    val contractAmountEur: Double? = null,
+    val completedAmountEur: Double? = null
 )
 @Serializable data class ApiFinancialProgress(
     val byRegion: List<ApiFinancialProgressItem> = emptyList(),

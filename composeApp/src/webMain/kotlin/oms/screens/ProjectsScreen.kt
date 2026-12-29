@@ -1284,7 +1284,8 @@ private fun RegistryTableCell(project: Project, column: SortColumn, fontWeight: 
         SortColumn.FUNDING_TOTAL, SortColumn.FUNDING_WORKS, SortColumn.FUNDING_TS, SortColumn.FUNDING_CSC,
         SortColumn.EIB_COST, SortColumn.LOCAL_COST, SortColumn.CONTRACTED_TOTAL, SortColumn.CONTRACTED_EIB,
         SortColumn.CONTRACTED_LOCAL, SortColumn.CONSTRUCTION_AMOUNT, SortColumn.CONSTRUCTION_EIB,
-        SortColumn.CONSTRUCTION_LOCAL, SortColumn.PAID_CONSTRUCTION -> oms.components.formatWholeMoney(rawValue)
+        SortColumn.CONSTRUCTION_LOCAL, SortColumn.PAID_CONSTRUCTION -> if (WorkspaceBrand.legacySources) oms.components.formatWholeMoney(rawValue)
+            else rawValue.toDoubleOrNull()?.let { oms.components.formatEuroCents(kotlin.math.round(it * 100).toLong()) } ?: rawValue
         else -> rawValue
     }
     if (column == SortColumn.CONSTRUCTION_TYPE) {

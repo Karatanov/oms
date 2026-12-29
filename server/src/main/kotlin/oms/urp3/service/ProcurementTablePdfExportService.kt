@@ -41,14 +41,14 @@ class ProcurementTablePdfExportService(
             title = labels["contracts"],
             columns = listOf(
                 "code" to 70f, "contract_date" to 66f, "contract_end" to 75f, "actual_end" to 84f,
-                "contractor_id" to 86f, "contractor" to 190f, "with_vat" to 92f, "without_vat" to 96f,
+                "contractor_id" to 86f, "contractor" to 190f, if (legacy) "with_vat" to 92f else "estimate_eur" to 92f, if (legacy) "without_vat" to 96f else "contract_eur" to 96f,
                 "dream" to 66f, "estimated_eib" to 96f, "local" to 74f, "actual_eib" to 96f,
                 "guarantee" to 68f
             ),
             records = records.map { record -> listOf(
                 record.subProjectId, date(record.contractDate), date(record.contractEndDate), date(record.actualisedContractEndDate),
                 record.contractorId.orEmpty(), localized(record.contractorNameUkr, record.contractorNameEng, language),
-                number(record.contractAmountUah, language), number(record.contractAmountUahWithoutVat, language), percent(record.dreamCoFinancingPct, language),
+                number(if (legacy) record.contractAmountUah else record.estimatedTotalEur, language), number(if (legacy) record.contractAmountUahWithoutVat else record.contractAmountEur, language), percent(record.dreamCoFinancingPct, language),
                 number(record.estimatedEibUah, language), percent(record.realLocalCoFinancingPct, language),
                 number(record.realEibFinancingUah, language), percent(record.bankGuarantee, language)
             ) }, labels = labels, filterSummary = filterSummary
@@ -134,6 +134,8 @@ class ProcurementTablePdfExportService(
             "prozorro" to pair("Посилання PROZORRO", "PROZORRO reference"), "contract_date" to pair("Дата договору", "Contract date"),
             "contract_end" to pair("Дата завершення договору", "Contract end date"), "actual_end" to pair("Актуалізована дата завершення", "Actualised contract end date"),
             "contractor_id" to pair("ID підрядника", "Contractor ID"), "contractor" to pair("Назва підрядника", "Contractor name"),
+            "estimate_eur" to pair("Оціночна вартість договору, EUR", "Estimated contract amount, EUR"),
+            "contract_eur" to pair("Сума договору, EUR", "Contract amount, EUR"),
             "with_vat" to pair("Сума договору з ПДВ, грн", "Contract amount, UAH with VAT"), "without_vat" to pair("Сума договору без ПДВ, грн", "Contract amount, UAH without VAT"),
             "dream" to pair("Співфінансування DREAM, %", "DREAM co-financing, %"), "estimated_eib" to pair("Оціночне фінансування ЄІБ, грн", "Estimated EIB financing, UAH"),
             "local" to pair("Фактичне місцеве співфінансування, %", "Real local co-financing, %"), "actual_eib" to pair("Фактичне фінансування ЄІБ, грн", "Real EIB financing, UAH"),

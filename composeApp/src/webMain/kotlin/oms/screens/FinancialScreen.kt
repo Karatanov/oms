@@ -156,7 +156,7 @@ fun FinancialScreen(
     var paymentMonitoringLoadFailed by remember { mutableStateOf(false) }
     var paymentMonitoringMessage by remember { mutableStateOf<String?>(null) }
     var paymentMonitoringMessageIsError by remember { mutableStateOf(false) }
-    var displayCurrency by rememberTableSetting("financial.currency", "UAH") { it.also { currency -> require(currency in listOf("EUR", "UAH")) } }
+    var displayCurrency by rememberTableSetting(if (useLedger) "financial.ledger.currency" else "financial.currency", WorkspaceBrand.defaultCurrency) { it.also { currency -> require(currency in listOf("EUR", "UAH")) } }
     var displayRates by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
     var loadingRates by remember { mutableStateOf(false) }
     var rateRetry by remember { mutableStateOf(0) }
@@ -608,11 +608,11 @@ fun FinancialScreen(
                 // filtered views must use the source's dated transactions.
                 val total = if (useLedger) ledgerCents(scopedLedger.filter {
                     it.act.recordType == "act" && it.act.paymentPurpose == "works"
-                }, "UAH")?.div(100.0) else if (paymentSourceReady) scopedPaymentTotalUah(
+                }, displayCurrency)?.div(100.0) else if (paymentSourceReady) scopedPaymentTotalUah(
                     paymentMonitoring?.transactions, paymentProjects, paymentScope, paymentMonitoring?.summary?.amountPaidTotalUah
                 ) else null
                 val amount = total
-                    ?.formatUiAmount()?.plus(" ${LocalizationManager.currencyLabel("UAH")}") ?: "—"
+                    ?.formatUiAmount()?.plus(" ${LocalizationManager.currencyLabel(if (useLedger) displayCurrency else "UAH")}") ?: "—"
                 if (maxWidth >= 620.dp) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(totalCaption, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
@@ -630,11 +630,11 @@ fun FinancialScreen(
         }
 
         fun paidFor(purpose: String): Double? = if (useLedger) {
-            ledgerCents(cash.filter { it.act.paymentPurpose == purpose }, "UAH")?.div(100.0)
+            ledgerCents(cash.filter { it.act.paymentPurpose == purpose }, displayCurrency)?.div(100.0)
         } else if (paymentSourceReady && paymentMonitoring != null) {
             paymentAmountTotalUah(contextualPayments.filter { sourcePaymentPurpose(it.code) == purpose })
         } else null
-        PaymentSummaryCards(paidFor("works"), paidFor("technical_supervision"), paidFor("engineer_consultant"), selectedPaymentScopeLabel)
+        PaymentSummaryCards(paidFor("works"), paidFor("technical_supervision"), paidFor("engineer_consultant"), selectedPaymentScopeLabel, if (useLedger) displayCurrency else "UAH")
 
         if (financialProgressLoading) oms.components.ContentState(
             LocalizationManager.t("financial_progress_loading"), loading = true)
@@ -1174,7 +1174,7 @@ internal fun RegistryPayments(project: oms.model.Project, form: ProjectFormState
             if (attempt > 0) {
                 ProjectRepository.refresh(force = true)
                 check(ProjectRepository.errorMessage == null)
-                form.paidConstruction = ProjectRepository.projects.first { it.id == project.id }.registry["paidConstruction"].orEmpty()
+                form.paidConstruction = ProjectRepository.projects.first { it.id == project.id }.registry["paidConstructionEur"].orEmpty()
             }
             rows = loadFinancialRows()
         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -1780,7 +1780,7 @@ private fun Int.financialTrancheCode(): String = if (this == 2 || this == 9) "B"
 
 /** Compact, source-backed payment totals shown above the read-only register. */
 @Composable
-private fun PaymentSummaryCards(works: Double?, supervision: Double?, consultant: Double?, scopeLabel: String? = null) {
+private fun PaymentSummaryCards(works: Double?, supervision: Double?, consultant: Double?, scopeLabel: String? = null, currency: String = "UAH") {
     val entries = listOf(
         "payment_purpose_works" to works,
         "payment_purpose_technical_supervision" to supervision,
@@ -1803,7 +1803,7 @@ private fun PaymentSummaryCards(works: Double?, supervision: Double?, consultant
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                     Text(
-                        amount?.let { "${it.formatUiAmount()} ${LocalizationManager.currencyLabel("UAH")}" } ?: "—",
+                        amount?.let { "${it.formatUiAmount()} ${LocalizationManager.currencyLabel(currency)}" } ?: "—",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
@@ -1871,7 +1871,9 @@ private fun FinancialProgressCard(
                         color = if (titleKey.contains("sector")) oms.components.priorityDirectionColor(item.label) else oms.components.constructionTypeColor(item.label)
                     )
                     Text(
-                        "${if (item.hasCompleteAmounts) item.completedAmountUah.formatUiAmount() else "—"} ${LocalizationManager.currencyLabel("UAH")} / ${item.contractAmountUah.formatUiAmount()} ${LocalizationManager.currencyLabel("UAH")}",
+                        if (!WorkspaceBrand.legacySources) (item.completedAmountEur?.toMoney("EUR") ?: "—") + " / " +
+                            (item.contractAmountEur?.toMoney("EUR") ?: "—")
+                        else "${if (item.hasCompleteAmounts) item.completedAmountUah.formatUiAmount() else "—"} ${LocalizationManager.currencyLabel("UAH")} / ${item.contractAmountUah.formatUiAmount()} ${LocalizationManager.currencyLabel("UAH")}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

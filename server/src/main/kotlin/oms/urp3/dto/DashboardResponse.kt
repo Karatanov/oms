@@ -76,7 +76,8 @@ data class MonthlyActPaymentResponse(
 @Serializable data class DashboardContractTypeMetricResponse(
     val type: String,
     val contractsCount: Long,
-    val contractAmountUah: Double
+    val contractAmountUah: Double,
+    val contractAmountEur: Double = 0.0
 )
 @Serializable data class DashboardNationalSummaryResponse(
     val subprojectsCount: Long,
@@ -90,5 +91,6 @@ data class MonthlyActPaymentResponse(
     val servicesPaidEurCents: Long,
     val servicesPaidUahCents: Long? = null,
     val eibPaidUnderContractsUah: Double? = null,
-    val hasCompleteServicesPaidEurAmounts: Boolean = true
+    val hasCompleteServicesPaidEurAmounts: Boolean = true,
+    val signedContractsAmountEur: Double = 0.0
 )

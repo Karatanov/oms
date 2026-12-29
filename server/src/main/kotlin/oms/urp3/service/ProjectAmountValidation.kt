@@ -18,8 +18,12 @@ val projectAmountKinds = setOf(
     "eib_financing", "local_financing"
 )
 
+// The original procurement plan is independent of awarded contracts and payments.
+val procurementPlanKinds = setOf("plan_design", "plan_works", "plan_equipment", "plan_stage1", "plan_stage2",
+    "plan_implementation", "plan_contingency", "plan_capacity", "plan_management", "plan_consultant")
+
 fun validateProjectAmounts(values: Map<String, ProjectAmountDto>): Map<String, ProjectAmount> {
-    require(values.keys.all { it in projectAmountKinds }) { "Unknown project amount kind." }
+    require(values.keys.all { it in projectAmountKinds || (!oms.urp3.config.Deployment.legacy && it in procurementPlanKinds) }) { "Unknown project amount kind." }
     return values.mapValues { (kind, dto) ->
         fun decimal(value: String, scale: Int): BigDecimal {
             require(value.matches(Regex("[0-9]+([.,][0-9]{1,$scale})?"))) { "Invalid $kind monetary value." }

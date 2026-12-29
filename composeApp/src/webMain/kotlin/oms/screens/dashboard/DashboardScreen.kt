@@ -221,7 +221,7 @@ fun DashboardScreen(
                             MetricsChart(
                                 "signed_contract_value_by_type",
                                 hintKey = "signed_contract_value_by_type_hint",
-                                metrics = contractTypes.map { ApiDashboardMetric(it.type, it.contractAmountUah.roundToLong()) },
+                                metrics = contractTypes.map { ApiDashboardMetric(it.type, (if (oms.data.WorkspaceBrand.legacySources) it.contractAmountUah else it.contractAmountEur).roundToLong()) },
                                 orientation = chartOrientation
                             )
                         }
@@ -295,25 +295,27 @@ private fun NationalPortfolioSummary(
                     uahEquivalent = "${summary.approvedFundingUah.roundToLong().grouped()} ${LocalizationManager.currencyLabel("UAH")}",
                     cardWidth = metricWidth, onClick = onOpenSubprojects
                 )
+                val legacyPayments = oms.data.WorkspaceBrand.legacySources
                 SummaryMetric("national_signed_contracts", summary.signedContractsCount.toString(), cardWidth = metricWidth, onClick = onOpenSignedContracts)
                 SummaryMetric(
                     "national_signed_contract_value",
-                    "${summary.signedContractsAmountUah.roundToLong().grouped()} ${LocalizationManager.currencyLabel("UAH")}",
+                    if (!legacyPayments) oms.components.formatEuroCents((summary.signedContractsAmountEur * 100).roundToLong()) else "${summary.signedContractsAmountUah.roundToLong().grouped()} ${LocalizationManager.currencyLabel("UAH")}",
                     cardWidth = metricWidth, onClick = onOpenSignedContracts,
                     details = (if (oms.data.WorkspaceBrand.legacySources)
                         listOf("dashboard_contract_works", "dashboard_contract_engineer_consultant", "dashboard_contract_technical_supervision")
                     else oms.urp3.StandaloneContractType.entries.map { it.key })
                         .map { type ->
-                            val amount = contractTypes.firstOrNull { it.type == type }?.contractAmountUah
+                            val amount = contractTypes.firstOrNull { it.type == type }?.let { if (legacyPayments) it.contractAmountUah else it.contractAmountEur }
                             LocalizationManager.t(type) to (amount?.let {
-                                "${it.roundToLong().grouped()} ${LocalizationManager.currencyLabel("UAH")}" } ?: "—")
+                                if (!legacyPayments) oms.components.formatEuroCents((it * 100).roundToLong()) else "${it.roundToLong().grouped()} ${LocalizationManager.currencyLabel("UAH")}" } ?: "—")
                         }
                 )
-                val legacyPayments = oms.data.WorkspaceBrand.legacySources
-                val paidUah = if (legacyPayments) summary.eibPaidUnderContractsUah else summary.servicesPaidUahCents?.div(100.0)
+                val paidUah = summary.eibPaidUnderContractsUah
                 SummaryMetric(
                     if (legacyPayments) "eib_paid_under_contracts" else "ledger_total_paid",
-                    paidUah?.roundToLong()?.let { amount ->
+                    if (!legacyPayments) {
+                        if (summary.hasCompleteServicesPaidEurAmounts) oms.components.formatEuroCents(summary.servicesPaidEurCents) else "—"
+                    } else paidUah?.roundToLong()?.let { amount ->
                         buildString {
                             append(amount.grouped())
                             append(' ')

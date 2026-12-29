@@ -62,7 +62,8 @@ data class DashboardNationalSummary(
     val servicesPaidUahCents: Long?,
     /** Actual paid amount from primary rows of the approved payment-monitoring register. */
     val eibPaidUnderContractsUah: Double? = null,
-    val hasCompleteServicesPaidEurAmounts: Boolean = true
+    val hasCompleteServicesPaidEurAmounts: Boolean = true,
+    val signedContractsAmountEur: Double = 0.0
 )
 /**
  * Signed-contract indicators mirrored from the engineering dashboard.  The
@@ -72,7 +73,8 @@ data class DashboardNationalSummary(
 data class DashboardContractTypeMetric(
     val type: String,
     val contractsCount: Long,
-    val contractAmountUah: Double
+    val contractAmountUah: Double,
+    val contractAmountEur: Double = 0.0
 )
 data class DashboardOverviewData(
     val recentInspections: List<DashboardRecentInspection>,
@@ -275,7 +277,8 @@ private fun signedContractTypeMetrics(
         DashboardContractTypeMetric(
             type = type,
             contractsCount = rows.size.toLong(),
-            contractAmountUah = dashboardAmountTotal(rows.asSequence().map(::signedContractAmount))
+            contractAmountUah = dashboardAmountTotal(rows.asSequence().map(::signedContractAmount)),
+            contractAmountEur = dashboardAmountTotal(rows.asSequence().mapNotNull { it[ProcurementRecordTable.contractAmountEur] })
         )
     }
 }
@@ -614,6 +617,7 @@ class DashboardService(
             approvedFundingEur = approvedFundingEur,
             signedContractsCount = signedContracts.uniqueProcurements().size.toLong(),
             signedContractsAmountUah = dashboardAmountTotal(signedContracts.uniqueProcurements().asSequence().map(::signedContractAmount)),
+            signedContractsAmountEur = dashboardAmountTotal(signedContracts.uniqueProcurements().asSequence().mapNotNull { it[ProcurementRecordTable.contractAmountEur] }),
             // Retain the cached-client wire type; the completeness flag is authoritative.
             servicesPaidEurCents = servicesPaid.eurCents ?: 0L,
             servicesPaidUahCents = servicesPaid.uahCents,
@@ -635,7 +639,12 @@ class DashboardService(
                 )
             },
             monthlyActPayments, subprojectFunding, subprojectProgress, subprojectPaymentProgress, procurementStatusCounts, signedContractsByType, nationalSummary,
-            dashboardRegionalInvestment(sourcedSnapshot?.items.orEmpty(), projects.filter { it[ProjectTable.projectType] == "subproject" }
+            if (!oms.urp3.config.Deployment.legacy) portfolioSubprojects.groupBy { it[ProjectTable.region].orEmpty() }.map { (region, group) ->
+                val sources = group.map { amountsByProject[it[ProjectTable.id].value].orEmpty() }
+                fun cents(key: String) = sources.mapNotNull { it[key]?.eur }.takeIf { it.isNotEmpty() }
+                    ?.sumOf { it.movePointRight(2).longValueExact() }
+                DashboardRegionalInvestment(region, cents("budget"), null, cents("local_financing"))
+            } else dashboardRegionalInvestment(sourcedSnapshot?.items.orEmpty(), projects.filter { it[ProjectTable.projectType] == "subproject" }
                 .associate { it[ProjectTable.siteNumber].orEmpty() to it[ProjectTable.region].orEmpty() })
         )
         }
@@ -744,7 +753,7 @@ private fun org.jetbrains.exposed.v1.core.ResultRow.toFunding(
     // conversion at all.  For this aggregate we therefore use the canonical
     // UAH total and one programme presentation rate; a currency toggle can
     // change labels, but never a region's relative share or colour.
-    val eur = approvedFunding?.eur?.takeIf(Double::isFinite)
+    val eur = if (!oms.urp3.config.Deployment.legacy) amount?.eur?.toDouble() ?: 0.0 else approvedFunding?.eur?.takeIf(Double::isFinite)
         ?: uah.toBigDecimal().divide(DASHBOARD_UAH_PER_EUR, 2, RoundingMode.HALF_UP).toDouble()
     return DashboardSubprojectFunding(
         this[ProjectTable.uuid], this[ProjectTable.name], this[ProjectTable.region].orEmpty(), uah, eur

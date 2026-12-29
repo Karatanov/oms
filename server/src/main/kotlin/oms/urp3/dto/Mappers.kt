@@ -72,7 +72,8 @@ fun Project.toResponse(
     parentProjectUuid: String? = null,
     monitoring: oms.urp3.domain.ProjectMonitoringDetails? = null,
     financingDisbursedEurCents: Long? = 0L,
-    financingDisbursedUah: BigDecimal? = BigDecimal.ZERO
+    financingDisbursedUah: BigDecimal? = BigDecimal.ZERO,
+    worksEurCents: Long? = null
 ): ProjectResponse {
 
     return ProjectResponse(
@@ -199,7 +200,7 @@ fun Project.toResponse(
         ) },
 
         financingDisbursedEurCents = financingDisbursedEurCents,
-        registry = registryValues(monitoring, financingDisbursedUah)
+        registry = registryValues(monitoring, financingDisbursedUah, worksEurCents)
     )
 }
 
@@ -210,7 +211,8 @@ fun Project.toResponse(
  */
 private fun Project.registryValues(
     monitoring: oms.urp3.domain.ProjectMonitoringDetails?,
-    financingDisbursedUah: BigDecimal?
+    financingDisbursedUah: BigDecimal?,
+    worksEurCents: Long?
 ): Map<String, String> {
     // Every monetary registry column is denominated in UAH; retain the saved conversion.
     fun amount(kind: String) = amounts[kind]?.uah?.stripTrailingZeros()?.toPlainString().orEmpty()
@@ -218,11 +220,20 @@ private fun Project.registryValues(
     fun value(item: String?) = item?.trim().orEmpty()
     val standalone = !oms.urp3.config.Deployment.legacy
     val overrides = monitoring?.registryValues.orEmpty()
+    fun inEuro(uah: BigDecimal?) = amounts["budget"]?.uahPerEur?.let { rate ->
+        uah?.divide(rate, 2, java.math.RoundingMode.HALF_UP)
+    }
+    val constructionEur = amounts["construction"]?.eur ?: inEuro(subprojectContractAmount?.toBigDecimal())
+    val contractsEur = overrides["contractedTotalEur"]?.toBigDecimalOrNull()
+        ?: inEuro(overrides["contractedTotal"]?.toBigDecimalOrNull()) ?: constructionEur
     val contracted = if (standalone) overrides["contractedTotal"]?.toBigDecimalOrNull()
         ?: amounts["construction"]?.uah ?: BigDecimal.valueOf(subprojectContractAmount ?: 0L)
     else BigDecimal.valueOf(subprojectContractAmount ?: 0L)
     val approved = budgetPlanned
-    val approvedShare = if (approved > 0) {
+    val budgetEur = amounts["budget"]?.eur
+    val approvedShare = if (standalone && budgetEur != null && budgetEur.signum() > 0) {
+        (contractsEur ?: BigDecimal.ZERO).multiply(BigDecimal(100)).divide(budgetEur, 2, java.math.RoundingMode.HALF_UP).toPlainString()
+    } else if (approved > 0) {
         contracted.multiply(BigDecimal(100)).divide(BigDecimal(approved), 2, java.math.RoundingMode.HALF_UP).toPlainString()
     } else ""
     return buildMap {
@@ -236,6 +247,12 @@ private fun Project.registryValues(
             listOf("name", "contractor", "contractDate", "contractEndDate", "constructionAmount").forEach { remove(it) }
             put("constructionAmount", amount("construction").ifBlank { decimal(subprojectContractAmount) })
             putIfAbsent("contractedTotal", getValue("constructionAmount"))
+            put("constructionAmountEur", constructionEur?.toPlainString().orEmpty())
+            put("contractedTotalEur", contractsEur?.toPlainString().orEmpty())
+            put("paidConstructionEur", worksEurCents?.let { BigDecimal.valueOf(it, 2).toPlainString() }.orEmpty())
+            putIfAbsent("fundingWorksEur", (amounts["plan_works"]?.eur
+                ?: inEuro(overrides["fundingWorks"]?.toBigDecimalOrNull()))?.toPlainString().orEmpty())
+            if (!overrides["contractedTotalEur"].isNullOrBlank()) put("manual_contractedTotal", "true")
             for (key in oms.urp3.RegistryEdit.calculated) {
                 if (!overrides[key].isNullOrBlank()) put("manual_" + key, "true")
             }

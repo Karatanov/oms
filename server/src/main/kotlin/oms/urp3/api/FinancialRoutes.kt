@@ -288,10 +288,19 @@ fun Route.financialRoutes() {
         // payments have different financing bases.  Mixing either of them
         // into this numerator previously made sector progress exceed 100%.
         val sourceTransactions = AppContainer.paymentMonitoringService.currentIfAvailable()?.transactions
+        val standalone = !oms.urp3.config.Deployment.legacy
+        val ledger by lazy { AppContainer.financialRecordService.getAll() }
+        val euroPayments = if (standalone) oms.urp3.service.financialPaymentTotals(
+            ledger.filter { it.recordType in setOf(FinancialRecordType.PAYMENT, FinancialRecordType.ADVANCE) &&
+                it.paymentPurpose.equals("works", true) && (requestedYear == null || (it.paymentDate ?: it.recordDate).year == requestedYear)
+            }.mapNotNull { record ->
+                parentSubproject(record.projectId)?.id?.let { it to oms.urp3.service.financialDisplayCents(record, "EUR") }
+            }
+        ) else emptyMap()
         val disbursedBySubprojectId = oms.urp3.service.financialProgressPayments(
             sourceTransactions, subprojectByBaseCode.mapValues { it.value.id }, requestedYear
         ) {
-            oms.urp3.service.financialPaymentTotals(AppContainer.financialRecordService.getAll()
+            oms.urp3.service.financialPaymentTotals(ledger
                 .asSequence()
                 .filter { it.recordType == FinancialRecordType.PAYMENT || it.recordType == FinancialRecordType.ADVANCE }
                 .filter { it.paymentPurpose.equals("works", ignoreCase = true) }
@@ -304,6 +313,7 @@ fun Route.financialRoutes() {
         }
         fun aggregate(label: (oms.urp3.domain.Project) -> String, canonical: (String) -> String): List<FinancialProgressItemResponse> {
             val rows = linkedMapOf<String, MutableList<oms.urp3.service.FinancialProgressContribution>>()
+            val euroRows = linkedMapOf<String, MutableList<oms.urp3.service.FinancialProgressContribution>>()
             subprojects.forEach { subproject ->
                 val key = canonical(label(subproject).trim().ifBlank { "Unspecified" })
                 // A source may explicitly store a zero/blank construction
@@ -314,6 +324,13 @@ fun Route.financialRoutes() {
                     readSourceWorksAmount(subproject.id),
                     partIdsBySubproject[subproject.id].orEmpty().map(::readSourceWorksAmount)
                 )
+                if (standalone) {
+                    val base = listOf("construction", "plan_works", "budget").firstNotNullOfOrNull {
+                        subproject.amounts[it]?.eur?.toDouble()?.takeIf { value -> value > 0 }
+                    } ?: 0.0
+                    euroRows.getOrPut(key) { mutableListOf() } += oms.urp3.service.FinancialProgressContribution(
+                        base, euroPayments.getOrElse(subproject.id) { 0.0 })
+                }
                 val executionBase = financialProgressBase(sourceWorksAmount,
                     subproject.subprojectContractAmount?.toDouble(), subproject.budgetPlanned.toDouble())
                 val paid = if (disbursedBySubprojectId.containsKey(subproject.id)) disbursedBySubprojectId[subproject.id] else 0.0
@@ -321,12 +338,15 @@ fun Route.financialRoutes() {
             }
             return rows.map { (label, contributions) ->
                 val totals = oms.urp3.service.financialProgressGroupTotal(contributions)
+                val euros = euroRows[label]?.let { oms.urp3.service.financialProgressGroupTotal(it) }
                 FinancialProgressItemResponse(
                     label = label,
+                    contractAmountEur = euros?.contractUah,
+                    completedAmountEur = euros?.paidUah,
                     contractAmountUah = totals.contractUah,
                     completedAmountUah = totals.paidUah ?: 0.0,
-                    completionPct = totals.paidUah?.let { financialProgressPercentage(it, totals.contractUah) } ?: 0.0,
-                    hasCompleteAmounts = totals.paidUah != null
+                    completionPct = (euros ?: totals).let { group -> group.paidUah?.let { financialProgressPercentage(it, group.contractUah) } ?: 0.0 },
+                    hasCompleteAmounts = (euros ?: totals).paidUah != null
                 )
             }.sortedBy { it.label }
         }

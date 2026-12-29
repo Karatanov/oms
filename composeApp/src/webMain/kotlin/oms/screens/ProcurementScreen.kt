@@ -220,7 +220,7 @@ fun ProcurementScreen(
             val month = (record.contractDate ?: record.estimatedContractDate)
                 ?.takeIf { date -> date.length >= 7 }
                 ?.take(7)
-            val amount = record.contractAmountUah
+            val amount = if (WorkspaceBrand.legacySources) record.contractAmountUah else record.contractAmountEur
             if (month == null || amount == null || !amount.isFinite()) null
             else month to kotlin.math.round(amount * 100.0).toLong()
         }
@@ -228,7 +228,7 @@ fun ProcurementScreen(
         .map { (month, amounts) -> oms.screens.MonthlyMoneyAmount(month, amounts.sum()) }
         .sortedBy { it.month }
     val signedContractCodesByMonth = trancheRecords
-        .filter { sameProcurementStatus(it.purchaseStatus, procurementStatuses[3]) && it.contractAmountUah?.isFinite() == true }
+        .filter { sameProcurementStatus(it.purchaseStatus, procurementStatuses[3]) && (if (WorkspaceBrand.legacySources) it.contractAmountUah else it.contractAmountEur)?.isFinite() == true }
         .mapNotNull { record -> (record.contractDate ?: record.estimatedContractDate)?.takeIf { it.length >= 7 }?.take(7)?.let { it to record.subProjectId } }
         .groupBy({ it.first }, { it.second })
         .mapValues { (_, codes) -> "${LocalizationManager.t("subprojects")}:\n${procurementChartCodeLines(codes)}" }
@@ -302,7 +302,7 @@ fun ProcurementScreen(
             titleKey = "signed_contract_value_by_month",
             hintKey = "signed_contract_value_by_month_hint",
             payments = signedContractValueMetrics,
-            currency = "UAH",
+            currency = WorkspaceBrand.defaultCurrency,
             tooltipByMonth = signedContractCodesByMonth,
             onMonthClick = { month -> applySignedContractMonthFilter(month) }
         )
@@ -822,7 +822,8 @@ private fun ApiProcurementRecord.displayValues(): List<String> = listOf(
     contractLink.orEmpty(),
     contractDate.toOmsDate(), contractEndDate.toOmsDate(), actualisedContractEndDate.toOmsDate(), contractorId.orEmpty(),
     if (LocalizationManager.currentLanguage == Language.EN) contractorNameEng ?: contractorNameUkr.orEmpty() else contractorNameUkr ?: contractorNameEng.orEmpty(),
-    contractAmountUah.format(2), contractAmountUahWithoutVat.format(2), dreamCoFinancingPct.formatPercent(),
+    (if (WorkspaceBrand.legacySources) contractAmountUah else estimatedTotalEur).format(2),
+    (if (WorkspaceBrand.legacySources) contractAmountUahWithoutVat else contractAmountEur).format(2), dreamCoFinancingPct.formatPercent(),
     estimatedEibUah.format(2), realLocalCoFinancingPct.formatPercent(), realEibFinancingUah.format(2), bankGuarantee.formatPercent()
 )
 
@@ -888,8 +889,8 @@ private fun procurementMethodColor(method: String) = when {
 private fun ApiProcurementRecord.sortKey(columnIndex: Int): String = when (columnIndex) {
     2 -> batchId.toString().padStart(12, '0')
     7 -> tenderAttemptCount?.toString()?.padStart(12, '0').orEmpty()
-    16 -> contractAmountUah.sortKey()
-    17 -> contractAmountUahWithoutVat.sortKey()
+    16 -> (if (WorkspaceBrand.legacySources) contractAmountUah else estimatedTotalEur).sortKey()
+    17 -> (if (WorkspaceBrand.legacySources) contractAmountUahWithoutVat else contractAmountEur).sortKey()
     18 -> dreamCoFinancingPct.sortKey()
     19 -> estimatedEibUah.sortKey()
     20 -> realLocalCoFinancingPct.sortKey()
@@ -914,7 +915,15 @@ private fun procurementHeaderLabels(): List<String> = if (LocalizationManager.cu
     "Оціночне фінансування ЄІБ, грн", "Фактичне місцеве співфінансування, %", "Фактичне фінансування ЄІБ, грн", "Банківська гарантія, %"
 )
 
-private fun procurementTableHeaderLabels(): List<String> = if (LocalizationManager.currentLanguage == Language.EN) listOf(
+private fun procurementTableHeaderLabels(): List<String> = sourceHeaderLabels().mapIndexed { index, label ->
+    if (WorkspaceBrand.legacySources) label else when (index) {
+        16 -> LocalizationManager.t("estimated_contract_eur")
+        17 -> LocalizationManager.t("signed_contract_eur")
+        else -> label
+    }
+}
+
+private fun sourceHeaderLabels(): List<String> = if (LocalizationManager.currentLanguage == Language.EN) listOf(
     "Subproject code", "Type", "Batch", "Subproject name", "Promotor name", "Procurement method", "Procurement status",
     "Tender attempts", "PIG violations", "PROZORRO reference", "Contract link", "Contract date", "Contract end date", "Actualised contract end date",
     "Contractor ID", "Contractor name", "Contract amount, UAH with VAT", "Contract amount, UAH without VAT", "DREAM co-financing, %",

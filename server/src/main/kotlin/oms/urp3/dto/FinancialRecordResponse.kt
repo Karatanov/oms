@@ -19,7 +19,9 @@ data class FinancialProgressItemResponse(
     val contractAmountUah: Double,
     val completedAmountUah: Double,
     val completionPct: Double,
-    val hasCompleteAmounts: Boolean = true
+    val hasCompleteAmounts: Boolean = true,
+    val contractAmountEur: Double? = null,
+    val completedAmountEur: Double? = null
 )
 
 @Serializable

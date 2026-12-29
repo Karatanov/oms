@@ -71,7 +71,7 @@ import kotlin.math.roundToLong
 
 @Composable
 fun FundingByOblastChart(items: List<ApiSubprojectFunding>, onOpenProjectsByRegion: (String) -> Unit = {}, orientation: BarChartOrientation = BarChartOrientation.Vertical) {
-    var currency by remember { mutableStateOf("UAH") }
+    var currency by remember { mutableStateOf(oms.data.WorkspaceBrand.defaultCurrency) }
     val fundingByRegion = items
         .groupBy { canonicalUkraineRegion(it.region) }
         .mapValues { (_, rows) -> rows.sumOf { if (currency == "EUR") it.amountEur else it.amountUah } }
@@ -490,7 +490,7 @@ fun MonthlyAmountsChart(
     onExpandedChange: ((Boolean) -> Unit)? = null,
     orientation: BarChartOrientation = BarChartOrientation.Vertical
 ) {
-    var currency by remember { mutableStateOf("UAH") }
+    var currency by remember { mutableStateOf(oms.data.WorkspaceBrand.defaultCurrency) }
     val projection = projectMonthlyAmounts(payments, currency)
     MonthlyMoneyChart(
         titleKey = titleKey,

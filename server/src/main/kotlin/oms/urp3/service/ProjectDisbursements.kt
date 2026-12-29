@@ -4,7 +4,7 @@ import java.math.BigDecimal
 
 internal data class DisbursementNode(val id: Long, val parentId: Long?, val code: String)
 internal data class DisbursementPayment(val code: String, val eurCents: Long?, val uah: BigDecimal?, val works: Boolean, val projectId: Long? = null)
-internal data class ProjectDisbursement(val eurCents: Long? = 0L, val worksUah: BigDecimal? = BigDecimal.ZERO)
+internal data class ProjectDisbursement(val eurCents: Long? = 0L, val worksUah: BigDecimal? = BigDecimal.ZERO, val worksEurCents: Long? = 0L)
 
 /** One cash projection for list, map and details. A loaded empty source is authoritative.
  * Payments are attributed to their exact lot, then rolled up once to each ancestor.
@@ -30,7 +30,8 @@ internal fun projectDisbursements(
             val before = totals[node.id] ?: ProjectDisbursement()
             totals[node.id] = ProjectDisbursement(
                 before.eurCents?.let { total -> payment.eurCents?.let { value -> runCatching { Math.addExact(total, value) }.getOrNull() } },
-                if (!payment.works) before.worksUah else before.worksUah?.let { total -> payment.uah?.let(total::add) }
+                if (!payment.works) before.worksUah else before.worksUah?.let { total -> payment.uah?.let(total::add) },
+                if (!payment.works) before.worksEurCents else before.worksEurCents?.let { total -> payment.eurCents?.let { Math.addExact(total, it) } }
             )
             node = node.parentId?.let(byId::get) ?: break
         }

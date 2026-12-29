@@ -2,7 +2,7 @@ package oms.urp3
 
 /** Registry-only inputs. Core attributes and the construction contract keep their project fields. */
 object RegistryEdit {
-    val amounts = setOf("fundingWorks", "contractedTotal")
+    val amounts = setOf("fundingWorks", "contractedTotal", "fundingWorksEur", "contractedTotalEur")
     val percentages = setOf("approvedFundingPct", "completedWorkPct")
     val calculated = setOf("contractDuration", "approvedFundingPct", "contractedTotal")
     val references = listOf("dedUrl", "estimateUrl", "expertiseUrl", "permitUrl")

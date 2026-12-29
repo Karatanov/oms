@@ -5,6 +5,18 @@ import oms.data.WorkspaceBrand
 object Strings {
 
     val uk = mapOf(
+        "estimated_contract_eur" to "Оціночна вартість договору, EUR",
+        "signed_contract_eur" to "Сума договору, EUR",
+        "plan_design" to "Проєктування за планом",
+        "plan_works" to "Будівельні роботи за планом",
+        "plan_equipment" to "Обладнання за планом",
+        "plan_stage1" to "Роботи першого етапу (гуртожиток)",
+        "plan_stage2" to "Роботи другого етапу (усі об’єкти)",
+        "plan_implementation" to "Впровадження субпроєктів",
+        "plan_contingency" to "Резерв у складі бюджету субпроєктів",
+        "plan_capacity" to "Розвиток спроможності",
+        "plan_management" to "Управління, моніторинг та оцінка",
+        "plan_consultant" to "Консультант з впровадження за планом",
         "registry_payment_error" to "Не вдалося зберегти фінансовий запис. Перевірте дані й повторіть спробу.",
         "registry_payment_load_error" to "Не вдалося завантажити платежі. Оновіть список.",
         "registry_name_en" to "Назва субпроєкту англійською",
@@ -1117,6 +1129,18 @@ object Strings {
     )
 
     val en = mapOf(
+        "estimated_contract_eur" to "Estimated contract amount, EUR",
+        "signed_contract_eur" to "Contract amount, EUR",
+        "plan_design" to "Planned design",
+        "plan_works" to "Planned works",
+        "plan_equipment" to "Planned equipment",
+        "plan_stage1" to "Stage 1 works (dormitory)",
+        "plan_stage2" to "Stage 2 works (all facilities)",
+        "plan_implementation" to "Subproject implementation",
+        "plan_contingency" to "Contingencies within subproject implementation",
+        "plan_capacity" to "Capacity building",
+        "plan_management" to "Management, monitoring and evaluation",
+        "plan_consultant" to "Planned implementation consultant",
         "registry_payment_error" to "Could not save the financial record. Check the details and try again.",
         "registry_payment_load_error" to "Could not load payments. Refresh the list.",
         "registry_name_en" to "Subproject name in English",
