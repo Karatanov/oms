@@ -92,5 +92,6 @@ data class MonthlyActPaymentResponse(
     val servicesPaidUahCents: Long? = null,
     val eibPaidUnderContractsUah: Double? = null,
     val hasCompleteServicesPaidEurAmounts: Boolean = true,
-    val signedContractsAmountEur: Double = 0.0
+    val signedContractsAmountEur: Double = 0.0,
+    val projectBudgetEur: Map<String, Double> = emptyMap()
 )

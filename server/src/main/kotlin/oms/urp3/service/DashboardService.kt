@@ -63,7 +63,8 @@ data class DashboardNationalSummary(
     /** Actual paid amount from primary rows of the approved payment-monitoring register. */
     val eibPaidUnderContractsUah: Double? = null,
     val hasCompleteServicesPaidEurAmounts: Boolean = true,
-    val signedContractsAmountEur: Double = 0.0
+    val signedContractsAmountEur: Double = 0.0,
+    val projectBudgetEur: Map<String, Double> = emptyMap()
 )
 /**
  * Signed-contract indicators mirrored from the engineering dashboard.  The
@@ -617,6 +618,11 @@ class DashboardService(
             approvedFundingEur = approvedFundingEur,
             signedContractsCount = signedContracts.uniqueProcurements().size.toLong(),
             signedContractsAmountUah = dashboardAmountTotal(signedContracts.uniqueProcurements().asSequence().map(::signedContractAmount)),
+            projectBudgetEur = if (oms.urp3.config.Deployment.legacy) emptyMap() else projects
+                .firstOrNull { it[ProjectTable.projectType] == "project" && it[ProjectTable.siteNumber] == "TVET-II" }
+                ?.let { amountsByProject[it[ProjectTable.id].value] }.orEmpty()
+                .filterKeys { it == "budget" || it.startsWith("plan_") }
+                .mapValues { it.value.eur.toDouble() },
             signedContractsAmountEur = dashboardAmountTotal(signedContracts.uniqueProcurements().asSequence().mapNotNull { it[ProcurementRecordTable.contractAmountEur] }),
             // Retain the cached-client wire type; the completeness flag is authoritative.
             servicesPaidEurCents = servicesPaid.eurCents ?: 0L,

@@ -36,12 +36,15 @@ fun Route.dashboardRoutes() {
             val legacy = oms.urp3.config.Deployment.legacy
             fun moneyLabel(uk: String, eng: String) = label(uk, eng).let { if (legacy) it else it.replace("грн", "EUR").replace("UAH", "EUR") }
             val sections = listOfNotNull(
-                oms.urp3.service.DashboardPdfExportService.Section(label("Головна панель", "Dashboard"), listOf(label("Показник", "Indicator"), label("Значення", "Value")), listOf(
+                oms.urp3.service.DashboardPdfExportService.Section(label("Головна панель", "Dashboard"), listOf(label("Показник", "Indicator"), label("Значення", "Value")), listOfNotNull(
+                    summary.projectBudgetEur["budget"]?.let {
+                        listOf(label("Загальний бюджет проєкту, EUR", "Total project budget, EUR"), java.math.BigDecimal.valueOf(it).setScale(2).toPlainString())
+                    },
                     listOf(label("Субпроєкти", "Subprojects"), summary.subprojectsCount.toString()),
                     listOf(label("Області", "Oblasts"), summary.regionsCount.toString()),
                     listOf(label("Громади", "Communities"), summary.municipalitiesCount.toString()),
                     listOf(label("Населені пункти", "Settlements"), summary.settlementsCount.toString()),
-                    listOf(moneyLabel("Затверджене фінансування, грн", "Approved financing, UAH"), (if (legacy) summary.approvedFundingUah else summary.approvedFundingEur).toString()),
+                    listOf(if (legacy) moneyLabel("Затверджене фінансування, грн", "Approved financing, UAH") else label("Бюджети субпроєктів, EUR", "Subproject budgets, EUR"), (if (legacy) summary.approvedFundingUah else summary.approvedFundingEur).toString()),
                     listOf(label("Підписані контракти", "Signed contracts"), summary.signedContractsCount.toString()),
                     listOf(moneyLabel("Загальна вартість підписаних контрактів, грн", "Total signed contract value, UAH"), (if (legacy) summary.signedContractsAmountUah else summary.signedContractsAmountEur).toString()),
                     listOf(moneyLabel("Накопичено сплачено за послуги, грн", "Cumulative service payments, UAH"), amount(if (legacy) summary.servicesPaidUahCents else summary.servicesPaidEurCents.takeIf { summary.hasCompleteServicesPaidEurAmounts }))
@@ -107,7 +110,8 @@ fun Route.dashboardRoutes() {
                     overview.nationalSummary.servicesPaidUahCents,
                     overview.nationalSummary.eibPaidUnderContractsUah,
                     overview.nationalSummary.hasCompleteServicesPaidEurAmounts,
-                    overview.nationalSummary.signedContractsAmountEur
+                    overview.nationalSummary.signedContractsAmountEur,
+                    overview.nationalSummary.projectBudgetEur
                 )
             )
         )
