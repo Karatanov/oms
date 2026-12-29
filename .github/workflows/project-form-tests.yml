@@ -71,6 +71,8 @@ jobs:
         run: node tools/test-date-picker.cjs
       - name: Regional map and legend in Chromium
         run: node tools/test-map-regions-browser.cjs
+      - name: Funding map polygon tooltip wiring
+        run: node --test tools/test-funding-map-tooltip.cjs
       - name: Optional hromada boundaries and recovery in Chromium
         run: node tools/test-map-hromadas-browser.cjs
       - name: MapLibre variants, retained map state and provider recovery

@@ -143,6 +143,10 @@ private fun UkraineFundingMap(
             .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(12.dp))
             .padding(8.dp),
         enabled = hoveredRegion != null,
+        // Polygon hit-testing changes inside one Canvas. The tooltip's parent
+        // does not receive another Enter event when moving from empty map space
+        // onto an oblast, so drive visibility from the hit-tested region itself.
+        forceOpen = hoveredRegion != null,
         tooltip = {
             hoveredRegion?.let { region ->
                 Column {
