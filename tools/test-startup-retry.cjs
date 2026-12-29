@@ -75,13 +75,48 @@ const app = fs.readFileSync('composeApp/src/webMain/resources/index.html', 'utf8
     assert.equal(new URL(page.url()).searchParams.has('startupRetry'), false);
     assert.equal(new URL(page.url()).hash, '#dashboard', 'retry preserves the requested route');
 
+    // Recovery must not depend on the very JavaScript runtime that failed.
+    firstBundle = true;
+    await page.reload();
+    await page.getByRole('button', { name: 'Повторити' }).waitFor();
+    await page.evaluate(() => { delete window.retryOmsStartup; });
+    await page.getByRole('button', { name: 'Повторити' }).click();
+    await page.waitForFunction(() => !document.querySelector('#oms-loading-overlay.visible'), null, { timeout: 5000 });
+    assert.equal(new URL(page.url()).hash, '#dashboard');
+
+    firstBundle = true;
+    await page.reload();
+    await page.getByRole('button', { name: 'Повторити' }).waitFor();
+    await page.evaluate(() => {
+      Storage.prototype.setItem = () => { throw new DOMException('Storage unavailable', 'QuotaExceededError'); };
+      window.retryOmsStartup();
+    });
+    await page.waitForFunction(() => !document.querySelector('#oms-loading-overlay.visible'), null, { timeout: 5000 });
+
     // An expired server session responds to /app.html with login.html while
     // retaining the /app.html URL. A stale hand-off must not cover that form.
     serveLoginAtAppUrl = true;
     await page.goto(`${origin}/app.html`);
     assert.equal(await page.locator('#oms-startup-status').isHidden(), true, 'login must clear a stale startup hand-off');
     assert.equal(await page.evaluate(() => sessionStorage.getItem('oms.startup')), null, 'stale startup state must be removed on login');
-    console.log('PASS startup retry: late readiness recovery, fresh bundle URL, successful handoff, route preserved');
+
+    // Private/managed browsers may deny storage for the whole document, not
+    // just exhaust its quota at the instant the recovery control is clicked.
+    await page.evaluate(() => window.omsWarmApplicationAssets());
+    serveLoginAtAppUrl = false;
+    firstBundle = true;
+    await page.addInitScript(() => {
+      for (const method of ['getItem', 'setItem', 'removeItem']) {
+        Storage.prototype[method] = () => { throw new DOMException('Storage blocked', 'SecurityError'); };
+      }
+    });
+    await page.goto(`${origin}/app.html?storageTest=1#financial`);
+    await page.getByRole('button', { name: 'Повторити' }).waitFor();
+    await page.getByRole('button', { name: 'Повторити' }).focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => !document.querySelector('#oms-loading-overlay.visible'), null, { timeout: 5000 });
+    assert.equal(new URL(page.url()).hash, '#financial');
+    console.log('PASS startup retry: fresh JS/WASM, route preserved, missing handler, blocked storage, keyboard activation and late readiness');
   } finally {
     await browser.close();
   }

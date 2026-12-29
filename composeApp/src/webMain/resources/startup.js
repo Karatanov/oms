@@ -81,7 +81,11 @@
     };
     const persist = () => {
         if (!active) return;
-        sessionStorage.setItem(storageKey, JSON.stringify({ active, startedAt, progress, locale }));
+        try { sessionStorage.setItem(storageKey, JSON.stringify({ active, startedAt, progress, locale })); }
+        catch (_) { /* Startup and recovery must also work without browser storage. */ }
+    };
+    const clearStoredStartup = () => {
+        try { sessionStorage.removeItem(storageKey); } catch (_) { /* Storage is optional. */ }
     };
     const render = (nextMessageKey) => {
         const container = document.getElementById("oms-startup-status");
@@ -129,7 +133,7 @@
         clearWatchdog();
         clearInterval(timer);
         timer = null;
-        sessionStorage.removeItem(storageKey);
+        clearStoredStartup();
         // Keep the failure visible instead of leaving a progress indicator
         // indefinitely at 93%. The technical cause stays in DevTools only.
         console.error("OMS startup failed", cause);
@@ -145,7 +149,7 @@
         clearWatchdog();
         clearInterval(timer);
         timer = null;
-        sessionStorage.removeItem(storageKey);
+        clearStoredStartup();
         document.getElementById("oms-startup-status")?.setAttribute("hidden", "");
         document.body.classList.remove("oms-starting");
     };
@@ -241,7 +245,7 @@
         report(100, "ready");
         clearWatchdog();
         performance.mark("oms-dashboard-handoff");
-        sessionStorage.removeItem(storageKey);
+        clearStoredStartup();
         const url = new URL(window.location.href);
         if (url.searchParams.has("startupRetry")) {
             url.searchParams.delete("startupRetry");
@@ -257,29 +261,16 @@
     };
 
     window.retryOmsStartup = () => {
-        // `location.reload()` can immediately restore the same failed document
-        // from a browser cache.  Make the retry observable and request a new
-        // authenticated shell instead: a fresh query value bypasses a stale
-        // document response without changing the session or application URL.
-        failed = false;
-        active = true;
-        startedAt = Date.now();
-        progress = 3;
-        warmProgress = 0;
-        warmupPromise = null;
-        // Keep the reset state across the navigation. The new document then
-        // shows genuine download progress while it refreshes stale assets.
-        persist();
-        ensureTimer();
-        ensureWatchdog();
-        render("preparing");
+        // Recovery must not call storage, render, or timers in the failed
+        // runtime before navigating. The HTML link also works independently
+        // when this function is missing from a stale/failed startup script.
         const retryNonce = String(Date.now());
         const retryUrl = new URL("app.html", document.baseURI);
         retryUrl.searchParams.set("startupRetry", retryNonce);
         // Keep the current SPA destination: the recovery shell must not turn
         // a retry from (for example) Dashboard into an unaddressed app page.
         retryUrl.hash = window.location.hash;
-        window.setTimeout(() => window.location.replace(retryUrl.toString()), 80);
+        window.location.replace(retryUrl.toString());
     };
     window.addEventListener("error", event => {
         if (!active) return;

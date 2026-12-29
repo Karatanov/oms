@@ -69,7 +69,7 @@
     <script src="map-regions.js?v=20261222"></script>
     <script src="map-variants.js?v=20261222"></script>
     <script src="map-hromadas.js?v=20261223"></script>
-    <script src="startup.js?v=20261225-renderer-retry"></script>
+    <script src="startup.js?v=20261230-native-retry"></script>
     <script>
         // Values are replaced during the immutable production/Pages build.
         // Keeping them in the HTML shell avoids an extra API request solely
@@ -1938,7 +1938,8 @@
         #oms-startup-timer { color: #6a7b87; font-size: 13px; font-variant-numeric: tabular-nums; }
         /* The shared loading overlay passes clicks through. Only the visible recovery control is interactive. */
         #oms-loading-overlay.visible #oms-startup-retry { pointer-events: auto; }
-        #oms-startup-retry { width: 100%; min-height: 40px; margin-top: 16px; border: 0; border-radius: 999px; background: #278dad; color: #fff; cursor: pointer; font: 700 14px Inter, "Segoe UI", Arial, sans-serif; }
+        #oms-startup-retry { display: grid; place-items: center; box-sizing: border-box; width: 100%; min-height: 40px; margin-top: 16px; border: 0; border-radius: 999px; background: #278dad; color: #fff; cursor: pointer; text-decoration: none; font: 700 14px Inter, "Segoe UI", Arial, sans-serif; }
+        #oms-startup-retry[hidden] { display: none; }
         @media (max-width: 900px) { .oms-startup-login { display: block; } .oms-startup-brand { min-height: 285px; padding: 40px 32px; } .oms-startup-brand h1 { margin: 18px 0 10px; font-size: 34px; } .oms-startup-brand p { font-size: 16px; } .oms-startup-features { display: none; } .oms-startup-form { min-height: calc(100vh - 285px); } .oms-startup-language { border-color: #dce5ea; background: #fff; color: #386073; } }
         @media (max-width: 480px) { .oms-startup-brand { min-height: 220px; padding: 28px 20px; } .oms-startup-brand h1 { margin: 14px 0 8px; font-size: 28px; } .oms-startup-brand p { margin: 0; font-size: 15px; } .oms-startup-form { min-height: calc(100vh - 220px); padding: 28px 18px 82px; } .oms-startup-status { width: min(350px, calc(100% - 36px)); padding: 18px; } .oms-startup-language { left: 16px; bottom: 16px; } }
         @keyframes oms-spin { to { transform: rotate(360deg); } }
@@ -1958,7 +1959,8 @@
                 <div class="oms-progress-track" role="progressbar" aria-label="Завантаження" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="oms-startup-progress-bar"></div></div>
                 <div id="oms-startup-message">Підготовка системи…</div>
                 <div id="oms-startup-timer">Час завантаження: 00:00</div>
-                <button id="oms-startup-retry" type="button" hidden onclick="window.retryOmsStartup?.()">Повторити</button>
+                <!-- Native navigation survives a missing/broken startup runtime. -->
+                <a id="oms-startup-retry" role="button" hidden href="app.html?startupRetry=__OMS_GIT_COMMIT__" onclick="this.href = 'app.html?startupRetry=' + Date.now() + location.hash" onkeydown="if (event.key === ' ') { event.preventDefault(); this.click(); }">Повторити</a>
             </div>
         </section>
     </main>
