@@ -19,6 +19,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -42,6 +43,7 @@ fun LoginScreen(
     onLoginSuccess: (ApiUser) -> Unit,
     onGuestAccess: () -> Unit
 ) {
+    val uriHandler = LocalUriHandler.current
 
     // ---------------- STATE ----------------
 
@@ -212,6 +214,18 @@ fun LoginScreen(
                         text = LocalizationManager.t("please_sign_in"),
                         style = MaterialTheme.typography.bodyMedium
                     )
+
+                    Column {
+                        val language = if (LocalizationManager.currentLanguage == oms.localization.Language.EN) "en" else "uk"
+                        oms.components.WorkspaceTextButton(
+                            onClick = { uriHandler.openUri("privacy.html#$language") },
+                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+                        ) { Text(LocalizationManager.t("privacy_policy")) }
+                        oms.components.WorkspaceTextButton(
+                            onClick = { uriHandler.openUri("terms.html#$language") },
+                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+                        ) { Text(LocalizationManager.t("terms_of_use")) }
+                    }
 
                     // ---------------- LOGIN ----------------
                     AutocompleteField(

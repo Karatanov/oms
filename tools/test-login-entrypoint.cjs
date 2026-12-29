@@ -22,6 +22,9 @@ const startup = fs.readFileSync('composeApp/src/webMain/resources/startup.js', '
         const pathname = new URL(route.request().url()).pathname;
         if (pathname === '/' || pathname === '/oms/') return route.fulfill({ contentType: 'text/html', body: login.replace(/<script src="startup\.js[^>]*><\/script>/, `<script>${startup}</script>`) });
         if (pathname.endsWith('/app.html')) return route.fulfill({ contentType: 'text/html', body: '<title>App fixture</title>' });
+        if (pathname.endsWith('/privacy.html') || pathname.endsWith('/terms.html')) return route.fulfill({
+          contentType: 'text/html', body: '<title>Legal page fixture</title><section id="en">English</section>'
+        });
         if (pathname.endsWith('/assets-manifest.json')) return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ assets: [{ url: 'composeApp.fixture.js', bytes: 8 }, { url: 'fixture.wasm', bytes: 8 }] }) });
         if (pathname.endsWith('/composeApp.fixture.js') || pathname.endsWith('/fixture.wasm')) return route.fulfill({ body: '12345678' });
         return route.fulfill({ status: 404 });
@@ -33,6 +36,23 @@ const startup = fs.readFileSync('composeApp/src/webMain/resources/startup.js', '
       }));
       await page.goto(entry);
       await page.locator('#login-form').waitFor();
+      for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+        await page.setViewportSize(viewport);
+        const privacy = page.getByRole('link', { name: 'Політика конфіденційності', exact: true });
+        const bounds = await privacy.boundingBox();
+        assert.ok(bounds && bounds.y >= 0 && bounds.y + bounds.height <= viewport.height,
+          'Privacy policy must be visible near the form heading without scrolling');
+        await privacy.click({ trial: true });
+      }
+      await page.locator('#language').click();
+      const privacy = page.getByRole('link', { name: 'Privacy Policy', exact: true });
+      assert.equal(await privacy.getAttribute('href'), 'privacy.html#en');
+      assert.equal(await page.getByRole('link', { name: 'Terms of Use', exact: true }).getAttribute('href'), 'terms.html#en');
+      const [policyPage] = await Promise.all([context.waitForEvent('page'), privacy.click()]);
+      await policyPage.waitForLoadState();
+      assert.equal(policyPage.url(), deployment.origin + deployment.entry + 'privacy.html#en');
+      await policyPage.close();
+      await page.locator('#language').click();
       await page.waitForFunction(() => performance.getEntriesByType('resource').some(entry =>
         /assets-manifest\.json|composeApp\.fixture\.js|fixture\.wasm/.test(entry.name)
       ));

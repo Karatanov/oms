@@ -5,6 +5,8 @@ import oms.data.WorkspaceBrand
 object Strings {
 
     val uk = mapOf(
+        "privacy_policy" to "Політика конфіденційності",
+        "terms_of_use" to "Умови використання",
         "estimated_contract_eur" to "Оціночна вартість договору, EUR",
         "signed_contract_eur" to "Сума договору, EUR",
         "plan_design" to "Проєктування за планом",
@@ -1131,6 +1133,8 @@ object Strings {
     )
 
     val en = mapOf(
+        "privacy_policy" to "Privacy Policy",
+        "terms_of_use" to "Terms of Use",
         "estimated_contract_eur" to "Estimated contract amount, EUR",
         "signed_contract_eur" to "Contract amount, EUR",
         "plan_design" to "Planned design",

@@ -47,6 +47,8 @@
         .card { width: min(440px, 100%); }
         h2 { margin: 0 0 7px; font-size: 29px; letter-spacing: -.025em; }
         .hint { margin: 0 0 29px; color: #536571; }
+        .legal-links { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: -12px 0 20px; font-size: 14px; }
+        .legal-links a { color: #14637e; text-underline-offset: 3px; }
         label { display: block; margin: 17px 0 7px; color: #32465a; font-size: 14px; font-weight: 650; }
         input[type=text], input[type=password] { width: 100%; height: 50px; padding: 0 14px; border: 1px solid #c9d4df; border-radius: 999px; font: inherit; outline: 0; }
         input:focus { border-color: #278dad; box-shadow: 0 0 0 3px #278dad22; }
@@ -111,6 +113,10 @@
         <div class="card">
             <h2 id="welcome">З поверненням</h2>
             <p class="hint" id="hint">Будь ласка, увійдіть до свого облікового запису.</p>
+            <nav class="legal-links" aria-label="Privacy and terms">
+                <a id="privacy-link" href="privacy.html#uk" target="_blank" rel="noopener">Політика конфіденційності</a>
+                <a id="terms-link" href="terms.html#uk" target="_blank" rel="noopener">Умови використання</a>
+            </nav>
             <form id="login-form">
                 <label for="username" id="username-label">Логін або електронна пошта</label>
                 <input id="username" type="text" autocomplete="username" placeholder="admin або user@example.com" required autofocus>
@@ -127,7 +133,6 @@
                 <button class="primary" id="submit" type="submit">Увійти</button>
                 <button class="guest" id="guest" type="button">Продовжити як гість</button>
             </form>
-            <p style="text-align:center;font-size:14px;margin:20px 0 0"><a href="/privacy.html" style="color:#14637e">Політика конфіденційності / Privacy policy</a><br><a href="/terms.html" style="color:#14637e">Умови використання / Terms of use</a></p>
         </div>
     </section>
 </main>
@@ -174,6 +179,10 @@
         document.documentElement.lang = english ? "en" : "uk";
         byId("language").textContent = english ? "UA" : "EN";
         translated.forEach((id, index) => { byId(id).textContent = (english ? en : uk)[index]; });
+        byId("privacy-link").textContent = english ? "Privacy Policy" : "Політика конфіденційності";
+        byId("terms-link").textContent = english ? "Terms of Use" : "Умови використання";
+        byId("privacy-link").href = `privacy.html#${english ? "en" : "uk"}`;
+        byId("terms-link").href = `terms.html#${english ? "en" : "uk"}`;
     };
     byId("eye").onclick = () => { byId("password").type = byId("password").type === "password" ? "text" : "password"; };
     const saveToken = data => {
