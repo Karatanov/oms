@@ -41,6 +41,14 @@ function setup(config = { required: true, accessToken: 'per-file-fixture-token',
 }
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
+test('source help keeps production default and uses explicit review workbook links', () => {
+    const app = setup();
+    assert.match(app.context.window.omsGoogleWorkbookUrl('procurement'), /1tN1kbjw94g3zHKLRNDjgryuBXbYWuk2j/);
+    app.context.window.omsReviewSources = { procurement: 'synthetic-procurement-12345' };
+    assert.equal(app.context.window.omsGoogleWorkbookUrl('procurement'), 'https://docs.google.com/spreadsheets/d/synthetic-procurement-12345/edit');
+    assert.equal(app.context.window.omsGoogleWorkbookUrl('unknown'), '');
+});
+
 test('direct mode never exposes a token or loads Google Picker', async () => {
     const app = setup({ required: false }, false);
     assert.equal(await app.select(), null);

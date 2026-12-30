@@ -6,7 +6,7 @@ import java.util.UUID
 
 /** Explicit first-user setup from the deployed service's interactive console. */
 fun main() {
-    require(!Deployment.legacy) { "Use this command only for an isolated installation." }
+    require(Deployment.isolated) { "Use this command only for an isolated installation." }
     val console = requireNotNull(System.console()) { "An interactive terminal is required." }
     val username = console.readLine("Administrator username: ").trim()
     val email = console.readLine("Administrator email: ").trim()
@@ -20,7 +20,7 @@ fun main() {
     }
     DriverManager.getConnection(System.getenv("DATABASE_URL"), System.getenv("DATABASE_USER"),
         System.getenv("DATABASE_PASSWORD")).use { db ->
-        require(db.catalog == "oms_" + Deployment.brand)
+        require(db.catalog == Deployment.databaseName)
         db.autoCommit = false
         db.createStatement().use { statement ->
             statement.executeQuery("SELECT id FROM roles WHERE code='ADMIN' FOR UPDATE").use { roles ->

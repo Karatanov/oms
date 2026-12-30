@@ -192,7 +192,7 @@ jobs:
 
   deploy-production:
     name: Deploy production VPS
-    needs: publish
+    needs: [publish, google-review-isolation]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     # Browser regression checks run in parallel with image publication and can
@@ -380,6 +380,27 @@ jobs:
           build/brand-tests/node_modules/.bin/playwright install --with-deps chromium
       - name: Check branding, empty schema, sessions and persistence
         run: bash tools/test-deployment-isolation.sh "ghcr.io/karatanov/oms:sha-$GITHUB_SHA"
+
+  google-review-isolation:
+    name: Empty Google review installation
+    needs: publish
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v6
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Prepare disposable-test password tool
+        run: command -v htpasswd || (sudo apt-get update && sudo apt-get install -y apache2-utils)
+      - name: Verify isolated review startup without real Google credentials
+        run: bash tools/test-google-review-isolation.sh "ghcr.io/karatanov/oms:sha-$GITHUB_SHA"
 
   deploy-usif:
     name: Deploy USIF to Render

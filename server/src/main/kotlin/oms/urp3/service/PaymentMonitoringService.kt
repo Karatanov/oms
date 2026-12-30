@@ -56,7 +56,7 @@ class PaymentMonitoringService(
         val requestedAt = now()
         cached?.takeIf { requestedAt.isBefore(it.expiresAt) }?.let { return it.snapshot }
         val persisted = repository.findSnapshot()
-            ?: if (Deployment.legacy) repository.replaceAll(bundledLoader(), emptyList(), null, LocalDateTime.now())
+            ?: if (!Deployment.isolated) repository.replaceAll(bundledLoader(), emptyList(), null, LocalDateTime.now())
             else return Snapshot("", emptyList())
         val snapshot = persisted.toSnapshot()
         cached = CachedSnapshot(snapshot, requestedAt.plus(CACHE_TTL))

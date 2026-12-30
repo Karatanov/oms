@@ -7,11 +7,11 @@ import oms.urp3.security.UserSession
 
 fun Application.configureSessions() {
     install(Sessions) {
-        cookie<UserSession>(if (Deployment.legacy) "oms_session" else "__Host-oms_session") {
+        cookie<UserSession>(if (Deployment.isolated) "__Host-oms_session" else "oms_session") {
             cookie.path = "/"
             cookie.httpOnly = true
-            cookie.sameSite = if (Deployment.legacy) "none" else "lax"
-            if (!Deployment.legacy) {
+            cookie.sameSite = if (Deployment.isolated) "lax" else "none"
+            if (Deployment.isolated) {
                 val secret = requireNotNull(System.getenv("OMS_JWT_SECRET"))
                 require(secret.length >= 32)
                 transform(SessionTransportTransformerMessageAuthentication(secret.toByteArray()))

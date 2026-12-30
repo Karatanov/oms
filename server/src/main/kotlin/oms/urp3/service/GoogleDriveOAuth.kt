@@ -48,6 +48,7 @@ internal object GoogleDriveOAuth {
         val secret = web?.get("client_secret")?.jsonPrimitive?.content ?: System.getenv("OMS_GOOGLE_CLIENT_SECRET")
         require(!id.isNullOrBlank() && !secret.isNullOrBlank()) { "Google OAuth is not configured on the OMS server. Use manual XLSX upload." }
         val callback = System.getenv("OMS_GOOGLE_REDIRECT_URI") ?: "https://ua-oms.com/api/v1/auth/google/callback"
+        Deployment.googleReview?.let { require(callback == "${it.origin}/api/v1/auth/google/callback") }
         val uri = URI(callback)
         require(uri.scheme == "https" && uri.host != null && uri.userInfo == null && uri.fragment == null && uri.query == null) { "Invalid Google OAuth callback configuration." }
         return Config(id, secret, callback)

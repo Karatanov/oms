@@ -69,6 +69,32 @@ the rest of the application.
 
 ## Executed local checks
 
+### Follow-up preparation
+
+- Confirmed all CI workflows for `194a2539` and `90329117` succeeded. Public
+  `/version` reports `903291174682`; the VPS container is healthy. Homepage,
+  policy, terms and `google-picker.js` return HTTP 200 with the expected content.
+- Prepared a default-off review configuration, separate empty-schema Compose
+  stack, demo-only source IDs, signed review sessions and noindex pages. See
+  [isolated review setup](../deploy/google-review/README.md).
+- Nine focused Kotlin/JUnit checks passed, including rejection of production
+  storage/origins/workbooks and automatic source jobs. The offline Compose and
+  Python page checks passed. Full local Gradle is still blocked by loopback.
+- Added a disposable-image review startup test to CI; it has not yet run locally
+  because the local Docker daemon is unavailable. It uses fake Google values and
+  must not be described as an actual Google consent/import test.
+- Copied only the review Compose file and instructions into the new root-owned
+  `/docker/oms-google-review` directory on VPS (0700; files 0600). No `.env`,
+  containers, public route, accounts or database were created there.
+- Latest local checks: 25 Node tests, 9 focused Kotlin/JUnit tests, 2 Python page
+  tests and Chrome desktop/mobile public-page checks passed. Both full server
+  tests and frontend production Gradle commands stop before compilation on the
+  same local loopback error; CI is the full-build authority for this revision.
+- No production database/registry records, OAuth scopes or live import mode were
+  changed. The browser key remains in Cloud, not yet installed into the private
+  VPS environment. No reviewer administrator or public test endpoint was created.
+- [Response draft](GOOGLE_REVIEW_RESPONSE_DRAFT.md) is prepared but not sent.
+
 - 22 Node regression tests passed (Picker, OAuth popup protections, public
   disclosures, packaging and documentation contracts).
 - Six focused Kotlin/JUnit OAuth tests compiled and passed using the cached

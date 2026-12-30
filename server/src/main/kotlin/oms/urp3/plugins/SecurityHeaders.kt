@@ -13,6 +13,9 @@ import io.ktor.server.application.call
  */
 fun Application.configureSecurityHeaders() {
     intercept(ApplicationCallPipeline.Setup) {
+        if (oms.urp3.config.Deployment.googleReview != null) {
+            call.response.headers.append("X-Robots-Tag", "noindex, nofollow, noarchive")
+        }
         call.response.headers.append("X-Content-Type-Options", "nosniff")
         call.response.headers.append("Referrer-Policy", "strict-origin-when-cross-origin")
         call.response.headers.append("Permissions-Policy", "camera=(), microphone=(), geolocation=()")

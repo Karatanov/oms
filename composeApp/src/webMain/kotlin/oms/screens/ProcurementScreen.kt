@@ -69,8 +69,10 @@ external fun openProcurementWorkbookUpload(onComplete: (String, String) -> Unit)
 @JsName("openGoogleProcurementRefresh")
 external fun openGoogleProcurementRefresh(onComplete: (String, String) -> Unit)
 
-private const val procurementSourceWorkbookUrl =
-    "https://docs.google.com/spreadsheets/d/1tN1kbjw94g3zHKLRNDjgryuBXbYWuk2j/edit?gid=1331483415#gid=1331483415"
+@JsName("omsGoogleWorkbookUrl")
+external fun googleSourceWorkbookUrl(target: String): String
+
+private val procurementSourceWorkbookUrl get() = googleSourceWorkbookUrl("procurement")
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)

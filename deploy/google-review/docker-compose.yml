@@ -1,0 +1,71 @@
+# Standalone project. Never combine this file with the production Compose stack.
+name: oms-google-review
+services:
+  review-db:
+    image: mysql:8.4
+    restart: "no"
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: oms_google_review
+      MYSQL_USER: oms_google_review
+      MYSQL_PASSWORD: ${REVIEW_DATABASE_PASSWORD:?generate a unique review password}
+    volumes:
+      - review-db-data:/var/lib/mysql
+    networks: [review-private]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+  review-app:
+    image: ghcr.io/karatanov/oms:${REVIEW_IMAGE_TAG:?pin sha-commit image with review support}
+    restart: "no"
+    depends_on:
+      review-db:
+        condition: service_healthy
+    ports: ["127.0.0.1:18083:8080"]
+    labels:
+      traefik.enable: "false"
+    networks: [review-private]
+    environment:
+      PORT: "8080"
+      OMS_BRAND: ur3
+      OMS_GOOGLE_REVIEW: "true"
+      OMS_PUBLIC_BASE_URL: ${REVIEW_PUBLIC_ORIGIN:?set approved review HTTPS origin}
+      CORS_ALLOWED_HOST: ${REVIEW_PUBLIC_ORIGIN}
+      DATABASE_URL: jdbc:mysql://review-db:3306/oms_google_review?allowPublicKeyRetrieval=true&useSSL=false
+      DATABASE_DIALECT: mysql
+      DATABASE_USER: oms_google_review
+      DATABASE_PASSWORD: ${REVIEW_DATABASE_PASSWORD}
+      DATABASE_POOL_MAX_SIZE: "3"
+      DATABASE_POOL_MIN_IDLE: "1"
+      OMS_JWT_SECRET: ${REVIEW_JWT_SECRET:?generate an independent 32+ character secret}
+      OMS_UPLOAD_DIR: /var/lib/oms-review/uploads
+      OMS_WEB_DIR: /opt/oms/web
+      OMS_TRUSTED_PROXY_CIDRS: ""
+      OMS_GOOGLE_DRIVE_MODE: picker
+      OMS_GOOGLE_REDIRECT_URI: ${REVIEW_PUBLIC_ORIGIN}/api/v1/auth/google/callback
+      OMS_GOOGLE_OAUTH_CLIENT_FILE: /run/secrets/review-oauth.json
+      OMS_GOOGLE_PICKER_API_KEY: ${REVIEW_GOOGLE_PICKER_API_KEY:?configure restricted review key}
+      OMS_GOOGLE_PICKER_APP_ID: ${REVIEW_GOOGLE_PICKER_APP_ID:?set matching Cloud project number}
+      OMS_REVIEW_PROCUREMENT_FILE_ID: ${REVIEW_PROCUREMENT_FILE_ID:?use a synthetic review workbook}
+      OMS_REVIEW_PAYMENTS_FILE_ID: ${REVIEW_PAYMENTS_FILE_ID:?use a different synthetic review workbook}
+      PROCUREMENT_AUTO_REFRESH_ENABLED: "false"
+      SUBPROJECT_AUTO_REFRESH_ENABLED: "false"
+      PAYMENT_MONITORING_AUTO_REFRESH_ENABLED: "false"
+    secrets: [review-oauth]
+    volumes:
+      - review-uploads:/var/lib/oms-review/uploads
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/ready >/dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+secrets:
+  review-oauth:
+    file: ${REVIEW_OAUTH_CLIENT_FILE:?use a separately managed review OAuth JSON}
+volumes:
+  review-db-data:
+  review-uploads:
+networks:
+  review-private:

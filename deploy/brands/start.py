@@ -65,9 +65,42 @@ def prepare(brand, origin, source, target):
         path.write_text(path.read_text(encoding="utf-8").replace("https://ua-oms.com", origin), encoding="utf-8")
 
 
+def prepare_review(origin, source, target, sources):
+    """Change public links only; the review DB/source guard lives in Ktor."""
+    parsed = urlsplit(origin)
+    if (not re.fullmatch(r"https://[a-z0-9.-]+", origin) or not parsed.hostname
+            or parsed.hostname.rstrip(".") in {"ua-oms.com", "www.ua-oms.com"}):
+        raise ValueError("Review requires its own HTTPS origin")
+    if (set(sources) != {"procurement", "payments"}
+            or any(not re.fullmatch(r"[A-Za-z0-9_-]{20,200}", value) for value in sources.values())):
+        raise ValueError("Review requires two configured workbook IDs")
+    shutil.copytree(source, target, dirs_exist_ok=True)
+    for file in ("index.html", "app.html", "login.html", "privacy.html", "terms.html"):
+        path = target / file
+        page = path.read_text(encoding="utf-8").replace("https://ua-oms.com", origin)
+        page = page.replace("</head>", '<meta name="robots" content="noindex,nofollow,noarchive">'
+                            '<script>window.omsReviewSources=' + json.dumps(sources) + ';</script></head>')
+        banner = ('<div style="padding:12px;background:#fff3cd;color:#5c4400;text-align:center">'
+                  'OMS verification environment — synthetic data only / Лише демонстраційні дані · '
+                  + ' · '.join(f'<a href="https://docs.google.com/spreadsheets/d/{value}/edit" target="_blank" rel="noopener">Demo {name}</a>'
+                               for name, value in sources.items()) + '</div>')
+        page = re.sub(r"(<body[^>]*>)", lambda match: match[0] + banner, page, count=1)
+        path.write_text(page, encoding="utf-8")
+    (target / "robots.txt").write_text("User-agent: *\nDisallow: /\n", encoding="utf-8")
+    # The review environment must never advertise the production sitemap.
+    (target / "sitemap.xml").write_text('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"/>', encoding="utf-8")
+
+
 if __name__ == "__main__":
     brand = os.environ.get("OMS_BRAND", "ur3")
-    if brand != "ur3":
+    if os.environ.get("OMS_GOOGLE_REVIEW") == "true":
+        if brand != "ur3":
+            raise ValueError("Google review is separate from organization branding")
+        target = Path(tempfile.mkdtemp(prefix="oms-review-public-"))
+        prepare_review(os.environ["OMS_PUBLIC_BASE_URL"], Path(os.environ.get("OMS_WEB_DIR", "/opt/oms/web")), target,
+                       {"procurement": os.environ["OMS_REVIEW_PROCUREMENT_FILE_ID"], "payments": os.environ["OMS_REVIEW_PAYMENTS_FILE_ID"]})
+        os.environ["OMS_WEB_DIR"] = str(target)
+    elif brand != "ur3":
         target = Path(tempfile.mkdtemp(prefix="oms-public-"))
         prepare(brand, os.environ["OMS_PUBLIC_BASE_URL"].rstrip("/"),
                 Path(os.environ.get("OMS_WEB_DIR", "/opt/oms/web")), target)

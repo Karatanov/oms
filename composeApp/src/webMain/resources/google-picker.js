@@ -1,4 +1,12 @@
 (() => {
+    // Display-only links. The import target is independently enforced by Ktor.
+    window.omsGoogleWorkbookUrl = target => {
+        const defaults = { procurement: '1tN1kbjw94g3zHKLRNDjgryuBXbYWuk2j', payments: '1DDhqbcsF57uwQYwVAgG5kGZUvIr5_9yyCu2eFsvc5UI' };
+        const id = window.omsReviewSources?.[target] || defaults[target];
+        const tab = window.omsReviewSources ? '' : target === 'procurement'
+            ? '?gid=1331483415#gid=1331483415' : '?gid=1819201782#gid=1819201782';
+        return id && /^[A-Za-z0-9_-]{20,200}$/.test(id) ? `https://docs.google.com/spreadsheets/d/${id}/edit${tab}` : '';
+    };
     let library;
     function loadPicker() {
         if (window.google?.picker) return Promise.resolve();

@@ -67,7 +67,7 @@ fun Application.module(
      */
     if (configureDatabase) {
         configureDatabase()
-        if (Deployment.legacy) {
+        if (Deployment.legacy && !Deployment.isolated) {
             configureProcurementAutoRefresh()
             configureSubprojectAutoRefresh()
             configurePaymentMonitoringAutoRefresh()

@@ -17,7 +17,7 @@ fun Application.configureCors() {
         .orEmpty()
 
     install(CORS) {
-        if (Deployment.legacy) {
+        if (!Deployment.isolated) {
             allowHost("localhost:8081", schemes = listOf("http"))
             allowHost("127.0.0.1:8081", schemes = listOf("http"))
             allowHost("localhost:8082", schemes = listOf("http"))
@@ -38,7 +38,7 @@ fun Application.configureCors() {
         allowNonSimpleContentTypes = true
         allowCredentials = true
 
-        (if (Deployment.legacy) configuredHosts else listOf(Deployment.publicOrigin)).forEach { value ->
+        (if (!Deployment.isolated) configuredHosts else listOf(Deployment.publicOrigin)).forEach { value ->
                 val secure = value.startsWith("https://")
                 val host = value.removePrefix("https://").removePrefix("http://").trimEnd('/')
                 allowHost(host, schemes = listOf(if (secure) "https" else "http"))
