@@ -194,8 +194,30 @@ const origin = 'http://127.0.0.1:18088';
     assert.ok(releaseReports, 'Dashboard must render without waiting for report metadata');
     assert.equal(await page.locator('#oms-loading-overlay.visible').count(), 0);
     releaseReports();
+
+    // Administration is a separate workspace: its non-critical traffic widget
+    // must not block the user register or turn a failed widget into startup.
+    await page.route('**/api/v1/roles', route => route.fulfill({ json: [{ id: 1, code: 'ADMIN', name: 'Admin' }] }));
+    await page.route('**/api/v1/dashboard', route => route.fulfill({ json: {
+      projectsTotal: 0, projectsActive: 0, projectsCompletedThisMonth: 0,
+      budgetPlanned: 0, amountSpent: 0, inspectionsTotal: 0,
+      pendingInspections: 0, findingsTotal: 0, recentInspections: [], activities: []
+    } }));
+    let releaseTraffic;
+    await page.route('**/api/v1/admin/traffic?*', async route => {
+      await new Promise(resolve => { releaseTraffic = resolve; pendingResponses.push(resolve); });
+      await route.fulfill({ status: 503, json: {} }).catch(() => {});
+    });
+    const trafficRequest = page.waitForRequest('**/api/v1/admin/traffic?*', { timeout: 10000 });
+    await navigate('admin'); await ready('Administration');
+    await page.keyboard.press('End');
+    await trafficRequest;
+    assert.ok(releaseTraffic, 'Traffic widget should be independent from user-register readiness');
+    releaseTraffic();
+    await ready('Administration');
+    assert.equal(await page.locator('#oms-loading-overlay.visible').count(), 0);
     assert.deepEqual(errors, []);
-    console.log('PASS actual Compose routes: slow/error/retry/race/history/fast/local loading');
+    console.log('PASS actual Compose routes: slow/error/retry/race/history/fast/local loading/admin widget isolation');
   } catch (error) {
     if (page) {
       console.error('Route state:', await page.locator('#oms-route-transition').evaluate(el => ({

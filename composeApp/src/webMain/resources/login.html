@@ -142,7 +142,12 @@
     const pages = location.hostname === "karatanov.github.io";
     const apiUrl = path => `${pages ? "https://ua-oms.com/api/v1" : "/api/v1"}${path}`;
     const appUrl = () => pages ? "/oms/app.html" : "/app.html";
-    if (location.search) { location.replace(appUrl() + location.search); return; }
+    // The server also serves this form at /app.html when a session expires.
+    // Forward query-bearing entry links once, never back onto the same URL.
+    if (location.search && location.pathname !== appUrl()) {
+        location.replace(appUrl() + location.search + location.hash);
+        return;
+    }
 
     const byId = id => document.getElementById(id);
     const savedUsernameKey = "oms.saved.username";
@@ -171,6 +176,12 @@
     const uk = ["З поверненням", "Будь ласка, увійдіть до свого облікового запису.", "Логін або електронна пошта", "Пароль", "Запам’ятати мене", "Забули пароль?", "Увійти", "Продовжити як гість"];
     const en = ["Welcome back", "Please sign in to your account.", "Username or email", "Password", "Remember me", "Forgot password?", "Sign in", "Continue as guest"];
     const translated = ["welcome", "hint", "username-label", "password-label", "remember-label", "forgot", "submit", "guest"];
+    const updatePasswordLabel = () => {
+        const visible = byId("password").type === "text";
+        byId("eye").setAttribute("aria-label", english
+            ? (visible ? "Hide password" : "Show password")
+            : (visible ? "Сховати пароль" : "Показати пароль"));
+    };
     const heading = document.querySelector(".brand h1");
     const headingUk = heading.textContent;
     byId("language").onclick = () => {
@@ -183,8 +194,12 @@
         byId("terms-link").textContent = english ? "Terms of Use" : "Умови використання";
         byId("privacy-link").href = `privacy.html#${english ? "en" : "uk"}`;
         byId("terms-link").href = `terms.html#${english ? "en" : "uk"}`;
+        updatePasswordLabel();
     };
-    byId("eye").onclick = () => { byId("password").type = byId("password").type === "password" ? "text" : "password"; };
+    byId("eye").onclick = () => {
+        byId("password").type = byId("password").type === "password" ? "text" : "password";
+        updatePasswordLabel();
+    };
     const saveToken = data => {
         if (data.browserBearerSupported && data.accessToken) sessionStorage.setItem("oms.accessToken", data.accessToken);
     };
@@ -212,6 +227,9 @@
         byId("error").textContent = "";
         button.disabled = true;
         button.textContent = "…";
+        let failureMessage = english
+            ? "Could not connect. Check your connection and try again."
+            : "Не вдалося підключитися. Перевірте з’єднання та повторіть спробу.";
         try {
             const response = await fetch(apiUrl("/auth/login"), {
                 method: "POST",
@@ -220,7 +238,14 @@
                 body: JSON.stringify({ username: byId("username").value.trim(), password: byId("password").value })
             });
             const data = await response.json().catch(() => ({}));
-            if (!response.ok) throw Error(data.message || "Не вдалося увійти. Перевірте логін і пароль.");
+            if (!response.ok) {
+                failureMessage = response.status === 401
+                    ? (english ? "Invalid username or password." : "Неправильний логін або пароль.")
+                    : response.status === 423
+                        ? (english ? "Sign-in is temporarily locked. Please try again later." : "Вхід тимчасово заблоковано. Спробуйте пізніше.")
+                        : (english ? "Sign-in is unavailable. Please try again later." : "Вхід недоступний. Спробуйте пізніше.");
+                throw Error();
+            }
             saveToken(data);
             persistCredentials();
             // Preserve the login artwork and show the hand-off state only
@@ -228,8 +253,9 @@
             // from the browser cache; an incomplete one is harmless.
             window.beginOmsStartup?.(english ? "en" : "uk", false);
             location.replace(appUrl());
-        } catch (error) {
-            byId("error").textContent = error.message || "Не вдалося увійти.";
+        } catch (_) {
+            // Backend/proxy bodies and browser network errors are not UI copy.
+            byId("error").textContent = failureMessage;
             button.disabled = false;
             button.textContent = english ? "Sign in" : "Увійти";
         }
@@ -245,11 +271,13 @@
             window.beginOmsStartup?.(english ? "en" : "uk", false);
             location.replace(appUrl());
         } catch (_) {
-            byId("error").textContent = "Не вдалося розпочати гостьовий сеанс.";
+            byId("error").textContent = english ? "Could not start a guest session. Please try again." : "Не вдалося розпочати гостьовий сеанс. Повторіть спробу.";
             button.disabled = false;
         }
     };
-    byId("forgot").onclick = () => { byId("error").textContent = "Зверніться до адміністратора для відновлення пароля."; };
+    byId("forgot").onclick = () => {
+        byId("error").textContent = english ? "Contact your administrator to reset your password." : "Зверніться до адміністратора для відновлення пароля.";
+    };
 })();
 </script>
 </body>

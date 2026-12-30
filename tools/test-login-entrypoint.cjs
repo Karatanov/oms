@@ -17,11 +17,23 @@ const startup = fs.readFileSync('composeApp/src/webMain/resources/startup.js', '
       const page = await context.newPage();
       const entry = deployment.origin + deployment.entry;
       const requests = [];
+      let expiredSession = false;
+      let expiredAppRequests = 0;
+      let loginStatus = 200;
+      let networkFailure = false;
       page.on('request', request => requests.push(request.url()));
       await context.route(`${deployment.origin}/**`, route => {
         const pathname = new URL(route.request().url()).pathname;
         if (pathname === '/' || pathname === '/oms/') return route.fulfill({ contentType: 'text/html', body: login.replace(/<script src="startup\.js[^>]*><\/script>/, `<script>${startup}</script>`) });
-        if (pathname.endsWith('/app.html')) return route.fulfill({ contentType: 'text/html', body: '<title>App fixture</title>' });
+        if (pathname.endsWith('/app.html')) {
+          if (expiredSession) {
+            expiredAppRequests++;
+            return route.fulfill({ contentType: 'text/html', body: expiredAppRequests === 1
+              ? login.replace(/<script src="startup\.js[^>]*><\/script>/, `<script>${startup}</script>`)
+              : '<title>Unexpected repeat navigation</title><form id="login-form"></form>' });
+          }
+          return route.fulfill({ contentType: 'text/html', body: '<title>App fixture</title>' });
+        }
         if (pathname.endsWith('/privacy.html') || pathname.endsWith('/terms.html')) return route.fulfill({
           contentType: 'text/html', body: '<title>Legal page fixture</title><section id="en">English</section>'
         });
@@ -29,10 +41,16 @@ const startup = fs.readFileSync('composeApp/src/webMain/resources/startup.js', '
         if (pathname.endsWith('/composeApp.fixture.js') || pathname.endsWith('/fixture.wasm')) return route.fulfill({ body: '12345678' });
         return route.fulfill({ status: 404 });
       });
-      await context.route(`${deployment.api}/auth/login`, route => route.fulfill({
+      await context.route(`${deployment.api}/auth/login`, route => networkFailure ? route.abort('failed') : route.fulfill({
+        status: loginStatus,
         contentType: 'application/json',
         headers: { 'Access-Control-Allow-Origin': deployment.origin, 'Access-Control-Allow-Credentials': 'true' },
-        body: JSON.stringify({ browserBearerSupported: true, accessToken: 'fixture-token' })
+        body: JSON.stringify(loginStatus === 200 ? { browserBearerSupported: true, accessToken: 'fixture-token' }
+          : { message: 'internal-backend-details-must-not-be-displayed' })
+      }));
+      await context.route(`${deployment.api}/auth/guest`, route => route.fulfill({
+        status: 503, contentType: 'application/json', body: '{}',
+        headers: { 'Access-Control-Allow-Origin': deployment.origin, 'Access-Control-Allow-Credentials': 'true' }
       }));
       await page.goto(entry);
       await page.locator('#login-form').waitFor();
@@ -60,6 +78,34 @@ const startup = fs.readFileSync('composeApp/src/webMain/resources/startup.js', '
         'background warm-up must not cover or disable the login form');
       await page.locator('#username').fill('fixture');
       await page.locator('#password').fill('fixture');
+      for (const english of [false, true]) {
+        if (english) await page.locator('#language').click();
+        await page.getByRole('button', { name: english ? 'Show password' : 'Показати пароль', exact: true }).click();
+        await page.getByRole('button', { name: english ? 'Hide password' : 'Сховати пароль', exact: true }).click();
+        await page.locator('#forgot').click();
+        assert.match(await page.locator('#error').textContent(), english ? /Contact your administrator/ : /Зверніться до адміністратора/);
+        for (const [status, message] of [
+          [401, english ? /Invalid username or password/ : /Неправильний логін або пароль/],
+          [423, english ? /temporarily locked/ : /тимчасово заблоковано/],
+          [503, english ? /Sign-in is unavailable/ : /Вхід недоступний/],
+        ]) {
+          loginStatus = status;
+          await page.locator('#submit').click();
+          await page.waitForFunction(() => !document.getElementById('submit').disabled);
+          assert.match(await page.locator('#error').textContent(), message);
+        }
+        networkFailure = true;
+        await page.locator('#submit').click();
+        await page.waitForFunction(() => !document.getElementById('submit').disabled);
+        assert.match(await page.locator('#error').textContent(), english ? /Could not connect/ : /Не вдалося підключитися/);
+        networkFailure = false;
+        await page.locator('#guest').click();
+        await page.waitForFunction(() => !document.getElementById('guest').disabled);
+        assert.match(await page.locator('#error').textContent(), english ? /Could not start a guest session/ : /Не вдалося розпочати гостьовий сеанс/);
+        assert.ok(!(await page.locator('#error').textContent()).includes('internal-backend-details'));
+      }
+      await page.locator('#language').click();
+      loginStatus = 200;
       await Promise.all([page.waitForURL(deployment.app), page.locator('#submit').click()]);
       assert.equal(requests.includes(`${deployment.api}/auth/login`), true);
       assert.equal(await page.evaluate(() => sessionStorage.getItem('oms.accessToken')), 'fixture-token');
@@ -67,6 +113,12 @@ const startup = fs.readFileSync('composeApp/src/webMain/resources/startup.js', '
         'login should transfer visible startup state after authentication');
       assert.equal(requests.some(url => /composeApp\.fixture\.js/.test(url)), true,
         'login should warm the application bundle in the background');
+      expiredSession = true;
+      await page.goto(deployment.app + '?startupRetry=expired#dashboard');
+      await page.locator('#login-form').waitFor();
+      assert.equal(expiredAppRequests, 1, 'An expired session must show login without redirecting to the same retry URL');
+      assert.equal(await page.locator('#oms-startup-status').isHidden(), true);
+      await page.locator('#username').fill('recovered-user');
       await context.close();
       console.log(`PASS lightweight login routing: ${entry}`);
     }

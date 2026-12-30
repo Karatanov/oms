@@ -4,20 +4,21 @@
 
 ```mermaid
 flowchart LR
-    Browser[Browser / Compose Web JS on GitHub Pages] -->|credentialed HTTPS| Ktor[Render Ktor API]
+    Browser[Browser / Compose Kotlin JS and Skiko WASM] -->|same-origin HTTPS| Ktor[ua-oms.com Ktor API and static assets]
+    Preview[Legacy GitHub Pages preview] -->|HTTPS and scoped Bearer JWT| Ktor
     ApiClient[API client] -->|Bearer JWT| Ktor
     Ktor --> Services[Domain services and RBAC]
     Services --> Repositories[Exposed repositories]
     Repositories --> MySQL[(MySQL 8 / TiDB-compatible endpoint)]
     Services --> Files[(Filesystem upload root)]
-    Flyway[Flyway V1-V29] --> MySQL
+    Flyway[Selected profile history and shared schema migrations] --> MySQL
 ```
 
-The production browser bundle is published by GitHub Pages at `https://karatanov.github.io/oms/`. Render runs the Ktor JSON/file API at `https://oms-3j46.onrender.com/api/v1`; it allows the GitHub Pages origin with credentials for cookie-backed sessions. The Render root redirects legacy bookmarks to the Pages UI.
+UR III production serves the lightweight login, Compose shell, static resources and `/api/v1` from `https://ua-oms.com/` on the own VPS behind Traefik. The legacy Pages preview at `https://karatanov.github.io/oms/` calls that public API; it is not the production host. Render is not the UR III deployment target. The separately configured organizational profile has its own origin/database; see [deployment isolation](usif-deployment.md).
 
 ## Source modules
 
-- `composeApp` contains the Web UI, navigation, localization, API client and browser session integration. Wasm is the production Web target; the JS target is development compatibility.
+- `composeApp` contains navigation, localization, the API client and browser session integration. Production uses `-PrenderJsOnly :composeApp:jsBrowserProductionWebpack`: Kotlin/JS application code plus a Skiko WASM renderer. The property name is historical; it does not select a Render deployment. The separate Kotlin/Wasm target is optional.
 - `server` contains Ktor routing, DTOs, services, repositories, Exposed table mappings, Flyway resources, security and local upload storage.
 - `shared` is a small KMP library compiled for JVM, JS and Wasm. It is the extension point for future cross-platform domain code.
 
@@ -25,15 +26,21 @@ No Android or iOS application target is included in Phase 1. Mobile UI, offline 
 
 ## Security and main flows
 
-Login validates an Active user and creates an HTTP-only `oms_session` cookie; the response also carries a short-lived JWT for API clients. Every protected request re-resolves current user status and role. `401` means missing/invalid/inactive authentication; `403` means an authenticated role or PM project scope is insufficient.
+Login validates the user and creates an HTTP-only session cookie; the response can also carry a short-lived JWT. Browser transports support both cookie and tab-scoped Bearer authentication, with authorization headers restricted to the configured API. Every protected request re-resolves current user status and role. `401` means missing/invalid/inactive authentication; `403` means an authenticated role or PM project scope is insufficient. Cookie names and SameSite settings are profile-specific; see `Sessions.kt`.
 
-Project managers are limited to projects assigned through `projects.manager_id`. Admin is unrestricted. Inspector can create and edit inspection/SIR content but cannot review it. Viewer is an authenticated read-only database role. Guest is an anonymous browser-session mode, not a database role or user account: it can access only the public map, project registry and general project information. User Administration is Admin-only.
+Project managers are limited to projects assigned through `projects.manager_id`. Inspector can create/edit inspection content within backend permissions; Viewer is read-only. Guest is a limited anonymous session, not a persisted user: the UI opens Dashboard and allows Map, not the authenticated registries or Administration. Backend role/project checks remain authoritative even when a control is hidden.
 
 Inspection/SIR state is `DRAFT -> PENDING_REVIEW -> COMPLETED`; a review rejection returns the report to `DRAFT` with a reason. Financial entries and XLS/XLSX import/export are limited to Admin and Project Manager. Documents and photos store metadata in MySQL and bytes under `OMS_UPLOAD_DIR`.
 
-The current operational hierarchy is `Ukraine Recovery III -> Tranche A operational subprojects + 177 Tranche B screening subprojects -> subproject parts where a source code is a lot`. Programme agreement facts are separated into `programme_details`; source monitoring and bilingual identifiers are separated into `project_monitoring_details`; exact money continues to use `project_amounts`; procurement records reference the owning OMS subproject. This keeps project CRUD and third-level hierarchy support intact while avoiding fabricated business values. Geocoding is auditable: confirmed addresses use address coordinates, otherwise the agreed map fallback is the corresponding regional centre; accuracy/query/provider data is retained separately from the project name.
+The UR III hierarchy is programme → subprojects → lot/part records. Programme facts use `programme_details`; monitoring/bilingual identifiers use `project_monitoring_details`; exact monetary snapshots use `project_amounts`. The current approved sources determine counts/statuses, not the counts from old seed migrations. Approximate settlement/oblast coordinates must not be presented as confirmed facility GPS.
 
-The import is deterministic rather than an administrator click-flow. `tools/generate_urp3_seed.py` reads the authoritative monitoring workbook plus the supplementary Tranche A+B workbook, merges only confirmed duplicate lot identifiers, and generates reviewed JSON/SQL artifacts consumed by Flyway V38. `tools/generate_urp3_screening_tranche_b.py` independently processes the approved `XX09_NN` Tranche B screening rows and emits the immutable V54 addition; it never rebuilds or deletes operational data. `tools/generate_tranche_b_procurement_backfill.py` processes the Tranche B procurement-plan sheet and emits V55 plus a reviewed JSON snapshot; V55 fills only missing values and relations, preserving non-empty OMS values. Future source refreshes should reuse the relevant generator and review its provenance/merge report before producing a new forward-only migration.
+## Historical imports and current refresh
+
+Seed generators and migrations such as V38/V54/V55 describe historical bootstraps and targeted repairs. They are not the current refresh UI. Administrators now refresh approved procurement, subproject and payment datasets using their existing source/upload jobs, with validation/progress/cancellation. Procurement is read-only in the UI and its approved import replaces the registry atomically; failed source validation preserves the preceding dataset. UR III online-source schedules do not run for the isolated profile. Do not rerun old data-replacement migrations as routine maintenance.
+
+## Startup and recovery
+
+The public HTML login does not wait for Compose; background asset warming must not disable its fields. After authentication the server supplies `app.html`. If the session expires, that same URL can return HTML login: query-bearing recovery links must not redirect onto themselves. Startup failure presents an independent native recovery link with fresh JS/renderer URLs, preserving the route. Compose dismisses startup only after painting its shell; independent page datasets do not gate the whole application. Full Compose logout also displays its own localized login and policy/terms links.
 
 ## Deployment
 

@@ -1,8 +1,10 @@
 # Database and Migration Reference
 
-OMS uses MySQL 8 and Flyway. The canonical source is `server/src/main/resources/db/migration`; Exposed table mappings mirror the current schema. Migrations run automatically at startup in version order.
+OMS uses MySQL 8 and Flyway. `configureDatabase()` selects `db/migration` for UR III/MySQL, generated `db/migration-tidb` for UR III/TiDB, or schema-only `db/isolated` for the separate organizational profile. Each also loads `db/common` (new shared schema migrations start at V81). Exposed mappings mirror the schema; Flyway history, not a fixed version number in this document, determines pending migrations. Never point an isolated deployment at the UR III database or interchange histories.
 
 ## UR III operational dataset
+
+The counts and source files below describe historical migrations, not today's live registry. Later approved-file refreshes and forward-only corrections supersede those snapshots. Do not rerun a historical seed generator against production as a normal refresh; use the current administrator import workflow and inspect its validation results.
 
 Migration V38 replaces disposable operational records with the authoritative **Ukraine Recovery III** hierarchy while preserving users, password hashes, roles and login-related state. The result is one programme and 134 imported project records derived from 136 physical rows in `DB_Monitoring table.xlsx`; duplicate source rows `SM08_09` and `KH08_07#Lot6` are merged by their stable lot identifiers. Inspections, transactional financial records and uploaded documents are not fabricated. V53 subsequently classifies imported `#Lot` records into the correct subproject-part hierarchy.
 
@@ -50,7 +52,7 @@ Important indexes include unique user username/email/UUID, project UUID, inspect
 
 ## Operations
 
-- Empty database: create the database/user, start OMS, and wait for Flyway V1-V36 plus `/health`.
+- Empty database: select the deployment profile and its own database/user, review the selected migration history, start OMS, and wait for `/ready` as well as `/health`. Liveness alone does not establish database readiness.
 - Upgrade: back up MySQL and uploads, deploy the new application, and let Flyway apply only pending versions. Never edit an applied migration.
 - V38 is an intentional operational-data boundary: take a backup before deployment. It deletes project-linked operational data, but not users, credentials, roles or authentication state, then loads the canonical UR III dataset.
 - V27 intentionally replaces disposable operational/demo data with the TVET II reference hierarchy while retaining procurement reference data; review this boundary for older installations.
