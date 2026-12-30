@@ -12,6 +12,7 @@ function fixture(t) {
     for (const dir of ['processed', 'executable', 'source-resources']) fs.mkdirSync(path.join(input, dir), { recursive: true });
     fs.writeFileSync(path.join(input, 'processed/index.html'), '__OMS_WASM_ASSET__ __OMS_GIT_COMMIT__ __OMS_BUILD_DATE__ composeApp.js?omsRetry=${encodeURIComponent(retryNonce)}');
     fs.writeFileSync(path.join(input, 'processed/startup.js'), 'startup');
+    fs.writeFileSync(path.join(input, 'processed/google-picker.js'), 'picker');
     fs.writeFileSync(path.join(input, 'executable/composeApp.js'), 'fetch("skiko.wasm")');
     fs.writeFileSync(path.join(input, 'executable/0123456789abcdef0123.wasm'), 'renderer');
     for (const name of ['login.html', 'favicon.svg', 'social-preview.png']) fs.writeFileSync(path.join(input, 'source-resources', name), name);
@@ -24,6 +25,7 @@ test('packages the cached artifact with exact current release metadata and rende
     assemblePages(input, output, sha, '2026-11-24T00:00:00Z');
     assert.equal(fs.readFileSync(path.join(output, 'index.html'), 'utf8'), 'login.html');
     assert.equal(fs.readFileSync(path.join(output, 'startup.js'), 'utf8'), 'startup');
+    assert.equal(fs.readFileSync(path.join(output, 'google-picker.js'), 'utf8'), 'picker');
     assert.equal(fs.readFileSync(path.join(output, 'composeApp.js'), 'utf8'), 'fetch("0123456789abcdef0123.wasm")');
     const app = fs.readFileSync(path.join(output, 'app.html'), 'utf8');
     assert.ok(app.includes(sha.slice(0, 12)));

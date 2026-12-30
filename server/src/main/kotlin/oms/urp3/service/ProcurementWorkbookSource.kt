@@ -20,7 +20,7 @@ import oms.urp3.domain.ProcurementContractType
 
 /** Reader for the approved DB6.3 Initial Contracts register. Header names, not positions, define the mapping. */
 object ProcurementWorkbookSource {
-    private const val sourceFileId = "1tN1kbjw94g3zHKLRNDjgryuBXbYWuk2j"
+    private val sourceFileId = GoogleDriveImportTarget.PROCUREMENT.fileId
     private const val sheetName = "DB6.3 Initial Contracts"
     private const val TRACKER_SHEET_NAME = "DB6 Procurement Tracker"
     // DB6.3 is the fixed, approved tab.  The Sheets export endpoint remains a

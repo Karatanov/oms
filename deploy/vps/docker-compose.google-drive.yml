@@ -4,6 +4,10 @@ services:
     environment:
       OMS_GOOGLE_OAUTH_CLIENT_FILE: /run/secrets/google-oauth-client.json
       OMS_GOOGLE_REDIRECT_URI: https://ua-oms.com/api/v1/auth/google/callback
+      # Opt-in only after coordinated Cloud scope/Picker configuration.
+      OMS_GOOGLE_DRIVE_MODE: ${OMS_GOOGLE_DRIVE_MODE:-direct}
+      OMS_GOOGLE_PICKER_API_KEY: ${OMS_GOOGLE_PICKER_API_KEY:-}
+      OMS_GOOGLE_PICKER_APP_ID: ${OMS_GOOGLE_PICKER_APP_ID:-}
       PROCUREMENT_AUTO_REFRESH_ENABLED: "false"
     secrets:
       - source: google-oauth-client

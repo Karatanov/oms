@@ -85,7 +85,8 @@ fun Route.procurementRoutes() {
         val request = call.receive<GoogleRefreshRequest>()
         call.respondRefreshSafely(HttpStatusCode.Accepted) {
             require(call.request.headers["Origin"] == GoogleDriveOAuth.origin) { "Start the update on the OMS website." }
-            val token = GoogleDriveOAuth.consume(user.userId, call.request.cookies[googleBrowserCookie].orEmpty(), request.ticket)
+            val token = GoogleDriveOAuth.consume(user.userId, call.request.cookies[googleBrowserCookie].orEmpty(), request.ticket,
+                oms.urp3.service.GoogleDriveImportTarget.PROCUREMENT, request.selectedFileId)
             AppContainer.procurementService.startGoogleSourceRefresh(token).toResponse()
         }
     }
@@ -133,7 +134,7 @@ fun Route.procurementRoutes() {
 }
 
 @Serializable
-private data class GoogleRefreshRequest(val ticket: String)
+private data class GoogleRefreshRequest(val ticket: String, val selectedFileId: String? = null)
 
 @Serializable
 private data class ProcurementRefreshResponse(

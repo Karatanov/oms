@@ -41,6 +41,9 @@
         .badge small { font-size: 11px; line-height: 1.25; color: #ffffffdf; }
         .brand h1 { margin: 28px 0 15px; font-size: clamp(35px, 4vw, 44px); line-height: 1.18; letter-spacing: -.03em; }
         .brand p { font-size: 20px; line-height: 1.5; color: #ffffffdf; }
+        .brand .public-overview { font-size: 16px; line-height: 1.5; margin: 16px 0; }
+        .brand .public-contact { font-size: 14px; }
+        .brand .public-contact a { color: #fff; text-underline-offset: 3px; }
         .features { display: grid; gap: 12px; margin: 40px 0 0; padding: 0; list-style: none; font-size: 16px; }
         .features li::before { content: "✓"; display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 11px; border-radius: 50%; background: #ffffff24; font-size: 13px; font-weight: 800; }
         .form-panel { position: relative; display: grid; min-width: 0; place-items: center; padding: 48px 24px 88px; background: #fff; }
@@ -81,16 +84,15 @@
             .brand h1 { margin: 18px 0 10px; font-size: 34px; }
             .brand p { font-size: 16px; }
             .features { display: none; }
-            .form-panel { min-height: calc(100vh - 285px); }
-            .language { border-color: #dce5ea; background: #fff; color: #386073; }
+            .form-panel { min-height: calc(100vh - 285px); padding-top: 64px; }
+            .language { position: absolute; top: 16px; right: 16px; left: auto; bottom: auto; border-color: #dce5ea; background: #fff; color: #386073; }
         }
         @media (max-width: 420px) {
             .brand { min-height: 220px; padding: 30px 20px; }
             .brand h1 { margin: 15px 0 8px; font-size: 28px; }
             .brand p { margin: 0; font-size: 15px; }
-            .form-panel { min-height: calc(100vh - 220px); padding: 32px 18px 82px; }
+            .form-panel { min-height: calc(100vh - 220px); padding: 64px 18px 82px; }
             .options { align-items: flex-start; flex-direction: column; gap: 10px; }
-            .language { left: 16px; bottom: 16px; }
         }
     </style>
 </head>
@@ -100,6 +102,9 @@
         <div>
             <span class="badge"><strong>UR III</strong><small>TA to the implementation<br>of UR III Programme</small></span>
             <h1>OMS</h1>
+            <p id="about-summary" class="public-overview">Система онлайн-моніторингу інфраструктурних субпроєктів: карта, закупівлі, платежі та інспекційні звіти.</p>
+            <p id="about-drive" class="public-overview">Адміністратор може підключити Google Drive для імпорту затверджених таблиць закупівель і платежів. Дані джерела не змінюються. Google не використовується для входу в OMS; завантаження XLSX вручну залишається альтернативою.</p>
+            <p class="public-contact"><span id="about-contact">Контакт і запити щодо даних:</span> <a href="mailto:karatanov@gmail.com">karatanov@gmail.com</a></p>
         </div>
     </section>
     <section class="form-panel">
@@ -114,7 +119,7 @@
             <h2 id="welcome">З поверненням</h2>
             <p class="hint" id="hint">Будь ласка, увійдіть до свого облікового запису.</p>
             <nav class="legal-links" aria-label="Privacy and terms">
-                <a id="privacy-link" href="privacy.html#uk" target="_blank" rel="noopener">Політика конфіденційності</a>
+                <a id="privacy-link" href="privacy.html" target="_blank" rel="noopener">Політика конфіденційності</a>
                 <a id="terms-link" href="terms.html#uk" target="_blank" rel="noopener">Умови використання</a>
             </nav>
             <form id="login-form">
@@ -150,6 +155,10 @@
     }
 
     const byId = id => document.getElementById(id);
+    if (document.documentElement.hasAttribute("data-oms-name")) {
+        byId("about-drive").hidden = true;
+        document.querySelector(".public-contact").hidden = true;
+    }
     const savedUsernameKey = "oms.saved.username";
     const savedPasswordKey = "oms.saved.password";
     const recentUsernamesKey = "oms.recent.usernames";
@@ -192,7 +201,13 @@
         translated.forEach((id, index) => { byId(id).textContent = (english ? en : uk)[index]; });
         byId("privacy-link").textContent = english ? "Privacy Policy" : "Політика конфіденційності";
         byId("terms-link").textContent = english ? "Terms of Use" : "Умови використання";
-        byId("privacy-link").href = `privacy.html#${english ? "en" : "uk"}`;
+        byId("about-summary").textContent = english
+            ? "Online monitoring of infrastructure subprojects: maps, procurement, payments and inspection reports."
+            : "Система онлайн-моніторингу інфраструктурних субпроєктів: карта, закупівлі, платежі та інспекційні звіти.";
+        byId("about-drive").textContent = english
+            ? "An administrator can connect Google Drive to import approved procurement and payment workbooks. Source data is not modified. Google is not used to sign into OMS; manual XLSX upload remains an alternative."
+            : "Адміністратор може підключити Google Drive для імпорту затверджених таблиць закупівель і платежів. Дані джерела не змінюються. Google не використовується для входу в OMS; завантаження XLSX вручну залишається альтернативою.";
+        byId("about-contact").textContent = english ? "Contact and data requests:" : "Контакт і запити щодо даних:";
         byId("terms-link").href = `terms.html#${english ? "en" : "uk"}`;
         updatePasswordLabel();
     };

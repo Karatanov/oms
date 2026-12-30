@@ -64,11 +64,11 @@ const startup = fs.readFileSync('composeApp/src/webMain/resources/startup.js', '
       }
       await page.locator('#language').click();
       const privacy = page.getByRole('link', { name: 'Privacy Policy', exact: true });
-      assert.equal(await privacy.getAttribute('href'), 'privacy.html#en');
+      assert.equal(await privacy.getAttribute('href'), 'privacy.html');
       assert.equal(await page.getByRole('link', { name: 'Terms of Use', exact: true }).getAttribute('href'), 'terms.html#en');
       const [policyPage] = await Promise.all([context.waitForEvent('page'), privacy.click()]);
       await policyPage.waitForLoadState();
-      assert.equal(policyPage.url(), deployment.origin + deployment.entry + 'privacy.html#en');
+      assert.equal(policyPage.url(), deployment.origin + deployment.entry + 'privacy.html');
       await policyPage.close();
       await page.locator('#language').click();
       await page.waitForFunction(() => performance.getEntriesByType('resource').some(entry =>

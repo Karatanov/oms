@@ -6,13 +6,14 @@ const {test} = require('node:test');
 const html = readFileSync(resolve(__dirname, '../composeApp/src/webMain/resources/index.html'), 'utf8');
 const source = html.slice(html.indexOf('        function openGoogleProcurementRefresh('), html.indexOf('        function openProcurementWorkbookUpload('));
 
-function setup(blocked = false) {
+function setup(blocked = false, selection = async()=>null, payments = false) {
     const calls = [], results = [];
     let listener, timer;
     const popup = {closed:false, location:{}, close() { this.closed = true; }};
     const context = vm.createContext({
         document:{documentElement:{lang:'en'}},
         window:{location:{origin:'https://ua-oms.com'}, open:()=>blocked ? null : popup,
+            omsSelectGoogleWorkbook:selection,
             addEventListener:(_, f)=>listener=f, removeEventListener:()=>{listener=null;}},
         setInterval:f=>{timer=f; return 1;}, clearInterval:()=>{timer=null;},
         showOmsLoading:()=>{}, hideOmsLoading:()=>{}, omsText:x=>x, omsApiUrl:x=>x,
@@ -22,7 +23,7 @@ function setup(blocked = false) {
         }
     });
     vm.runInContext(source, context);
-    context.openGoogleProcurementRefresh((...args)=>results.push(args));
+    context[payments ? 'openGooglePaymentMonitoringRefresh' : 'openGoogleProcurementRefresh']((...args)=>results.push(args));
     return {calls,results,popup,receive:()=>listener,tick:()=>timer?.()};
 }
 const settled = () => new Promise(resolve=>setImmediate(resolve));
@@ -55,4 +56,21 @@ test('denied Google consent never starts an import',async()=>{
     const app=setup(); await settled();
     await app.receive()({origin:'https://ua-oms.com',source:app.popup,data:{type:'oms-google-drive',error:'Denied'}});
     assert.equal(app.calls.length,1); assert.equal(app.results[0][0],'Denied');
+});
+
+test('Picker cancellation never starts a registry replacement', async()=>{
+    const app=setup(false, async()=>{throw new Error('Selection cancelled');}); await settled();
+    await app.receive()({origin:'https://ua-oms.com',source:app.popup,data:{type:'oms-google-drive',ticket:'valid'}});
+    assert.equal(app.calls.length,1);
+    assert.equal(app.results[0][0],'Selection cancelled');
+});
+
+test('per-file selection is submitted for the correct procurement or payment target', async()=>{
+    for (const payments of [false,true]) {
+        const app=setup(false, async()=>payments ? 'payments-file' : 'procurement-file', payments); await settled();
+        assert.equal(app.calls[0].url, payments ? '/auth/google/start?source=payments' : '/auth/google/start');
+        await app.receive()({origin:'https://ua-oms.com',source:app.popup,data:{type:'oms-google-drive',ticket:'valid'}});
+        assert.equal(app.calls[1].url, payments ? '/financials/payment-monitoring/refresh/google' : '/procurements/refresh/google');
+        assert.equal(JSON.parse(app.calls[1].options.body).selectedFileId, payments ? 'payments-file' : 'procurement-file');
+    }
 });

@@ -1,0 +1,66 @@
+# Google OAuth verification follow-up — 30 December 2026
+
+This checklist records implementation and blockers, not a declaration of compliance.
+Never include passwords, OAuth secrets or reviewer credentials in this repository.
+
+## Prepared in source
+
+- Public unauthenticated UA/EN homepage description identifies OMS functionality,
+  Google imports and the manual alternative. The homepage policy link resolves
+  to the exact configured `https://ua-oms.com/privacy.html` (no language fragment).
+- Privacy disclosures describe actual TLS, access controls, transient OAuth
+  state/tickets, both approved workbook types and the different token exposure
+  in direct versus opt-in Picker mode. No unverified at-rest encryption,
+  automatic deletion or security certification is asserted.
+- Opt-in per-file Picker flow retains existing direct mode until coordinated
+  activation. The server checks the user/browser-bound grant, target register,
+  selected approved workbook and scope. Existing broad tokens cannot be
+  returned as per-file tokens. Cancellation never initiates replacement.
+- Local and CI regression coverage accompanies the change. Production deployment
+  and real Google consent/file import require separate evidence.
+
+## Confirmed external blockers
+
+- Search Console, signed in as `karatanov@gmail.com`, reports no access to the
+  `sc-domain:ua-oms.com` resource. This does not prove that no other owner has
+  verified it. Confirm ownership via the correct owner's DNS TXT workflow and
+  verify that the same account has the required Google Cloud ownership role.
+  The prior URL-prefix property is not evidence of this requested Domain property.
+- The project's Credentials page contains the OMS Web OAuth client but no API
+  keys. Picker needs a key restricted to the actual origins and Picker/Drive APIs.
+  Do not create or broaden credentials without action-time confirmation.
+- A safe reviewer environment/account is not yet provisioned. Do not give a
+  reviewer production administrator credentials or clone live private records
+  into a publicly accessible demo. Establish a separate database, reviewed demo
+  workbook, HTTPS origin, expiry/removal plan and appropriate minimum access.
+- The submitted video predates Picker. It is not evidence of the new flow.
+  An accessible MP4/upload is needed for frame-by-frame video-tool review; do
+  not guess that unrelated local raw recordings equal the published edit.
+
+## Remaining order
+
+1. Confirm domain ownership and limited API-key creation with the owner.
+2. Provision isolated reviewer access; validate the complete new flow there.
+3. Coordinate Cloud scopes and rollout; keep manual XLSX available throughout.
+4. Record/review a matching English consent + Picker + import demo.
+5. Reply in the existing Google verification email thread with verified facts,
+   public URLs, the video and secure reviewer instructions. Do not submit a
+   completion claim while any item above is still outstanding.
+
+For configuration and cutover details see [Google Drive setup](google-drive-procurement.md).
+CASA is not ordered automatically. If restricted scopes remain, wait for
+Google's assurance-level instructions; per-file scope alone does not certify
+the rest of the application.
+
+## Executed local checks
+
+- 22 Node regression tests passed (Picker, OAuth popup protections, public
+  disclosures, packaging and documentation contracts).
+- Six focused Kotlin/JUnit OAuth tests compiled and passed using the cached
+  compiler. This is not a substitute for the full server build.
+- Real Chrome checked the public UA/EN homepage and policy at desktop and mobile
+  sizes, including no pre-consent Google requests and no language-button overlap.
+- The complete Gradle server test command could not start compilation locally:
+  `Unable to establish loopback connection`. Full CI compilation remains required.
+- Actual Google consent, Picker selection and registry import have not been
+  tested end-to-end: the required external configuration is still absent.

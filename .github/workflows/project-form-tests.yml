@@ -18,6 +18,8 @@ jobs:
       - uses: actions/checkout@v6
       - name: Documentation runtime and API contracts
         run: node --test tools/test-documentation-contracts.cjs
+      - name: Public Google verification disclosures
+        run: node --test tools/test-google-public-pages.cjs
       - name: Download timeout and recovery regressions (offline)
         run: node --test tools/test-download-timeouts.cjs
       - name: Direct inspection PDF preview regressions (offline)
@@ -91,8 +93,12 @@ jobs:
         run: node tools/test-inspection-preview-browser.cjs
       - name: Lightweight login routing for VPS and Pages
         run: node tools/test-login-entrypoint.cjs
+      - name: Public Google verification pages in desktop and mobile layouts
+        run: node tools/test-google-public-pages-browser.cjs
       - name: Google procurement OAuth popup protections
         run: node tools/test-google-procurement.cjs
+      - name: Per-file Google Picker selection and cancellation
+        run: node --test tools/test-google-picker.cjs
       - name: Authenticated startup shell in Chromium
         run: node tools/test-startup-shell.cjs
       - name: Startup retry with production CSS and a stale renderer in Chromium

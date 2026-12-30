@@ -19,7 +19,7 @@ import org.apache.poi.ss.usermodel.WorkbookFactory
  * and payments.
  */
 object PaymentMonitoringWorkbookSource {
-    private const val SOURCE_FILE_ID = "1DDhqbcsF57uwQYwVAgG5kGZUvIr5_9yyCu2eFsvc5UI"
+    private val SOURCE_FILE_ID = GoogleDriveImportTarget.PAYMENTS.fileId
     private const val XLSX_MIME_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     data class Item(
         val code: String,

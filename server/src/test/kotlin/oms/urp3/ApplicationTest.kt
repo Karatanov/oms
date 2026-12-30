@@ -11,6 +11,18 @@ import kotlin.test.*
 
 class ApplicationTest {
 
+    @Test fun googlePickerAndImportTicketsRequireAuthentication() = testApplication {
+        application { module(configureDatabase = false) }
+        for (path in listOf("/api/v1/auth/google/start", "/api/v1/auth/google/picker",
+            "/api/v1/procurements/refresh/google", "/api/v1/financials/payment-monitoring/refresh/google")) {
+            val response = client.post(path) {
+                contentType(ContentType.Application.Json)
+                setBody("{\"ticket\":\"untrusted\",\"selectedFileId\":\"untrusted\"}")
+            }
+            assertEquals(HttpStatusCode.Unauthorized, response.status, path)
+        }
+    }
+
     @Test fun healthAndVersionEndpointsRemainAvailableWithoutDatabase() = testApplication {
         application { module(configureDatabase = false) }
 

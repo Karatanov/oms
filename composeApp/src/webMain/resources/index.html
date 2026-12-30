@@ -65,6 +65,7 @@
     </script>
     <link type="text/css" rel="stylesheet" href="styles.css?v=20261002-content-navigation">
     <script src="auth.js?v=20260925-safari"></script>
+    <script src="google-picker.js?v=20261230-per-file"></script>
     <script src="chart-export.js?v=20261015-chart-png"></script>
     <script src="map-regions.js?v=20261222"></script>
     <script src="map-variants.js?v=20261222"></script>
@@ -957,11 +958,12 @@
                 window.removeEventListener("message", receive);
                 clearInterval(timer);
                 if (event.data.error || !event.data.ticket) { finish(event.data.error || "Google connection failed.", ""); return; }
-                showOmsLoading(omsText("importingProcurement"));
                 try {
+                    const selectedFileId = await window.omsSelectGoogleWorkbook(event.data.ticket, english);
+                    showOmsLoading(omsText("importingProcurement"));
                     const response = await omsAuthenticatedFetch(omsApiUrl("/procurements/refresh/google"), {
                         method: "POST", credentials: "include", headers: {"Content-Type":"application/json"},
-                        body: JSON.stringify({ticket:event.data.ticket})
+                        body: JSON.stringify({ticket:event.data.ticket, selectedFileId})
                     });
                     const text = await response.text();
                     if (!response.ok) { let message; try { message = JSON.parse(text).message; } catch (_) {} throw new Error(message || "Could not start Google import."); }
@@ -1004,11 +1006,12 @@
                 window.removeEventListener("message", receive);
                 clearInterval(timer);
                 if (event.data.error || !event.data.ticket) { finish(event.data.error || "Google connection failed.", ""); return; }
-                showOmsLoading(omsText("importingPaymentMonitoring"));
                 try {
+                    const selectedFileId = await window.omsSelectGoogleWorkbook(event.data.ticket, english);
+                    showOmsLoading(omsText("importingPaymentMonitoring"));
                     const response = await omsAuthenticatedFetch(omsApiUrl("/financials/payment-monitoring/refresh/google"), {
                         method: "POST", credentials: "include", headers: {"Content-Type":"application/json"},
-                        body: JSON.stringify({ticket:event.data.ticket})
+                        body: JSON.stringify({ticket:event.data.ticket, selectedFileId})
                     });
                     const text = await response.text();
                     if (!response.ok) { let message; try { message = JSON.parse(text).message; } catch (_) {} throw new Error(message || "Could not start Google import."); }
@@ -1022,7 +1025,7 @@
             }, 1000);
             (async () => {
                 try {
-                    const response = await omsAuthenticatedFetch(omsApiUrl("/auth/google/start"), {method:"POST", credentials:"include"});
+                    const response = await omsAuthenticatedFetch(omsApiUrl("/auth/google/start?source=payments"), {method:"POST", credentials:"include"});
                     const data = await response.json();
                     if (!response.ok) throw new Error(data.message || "Google connection unavailable.");
                     if (!finished) popup.location.href = data.url;

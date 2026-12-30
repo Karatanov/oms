@@ -22,7 +22,7 @@ import oms.urp3.service.isPrimaryPaymentMonitoringSubprojectCode
 import kotlinx.serialization.Serializable
 
 @Serializable
-private data class PaymentMonitoringGoogleRefreshRequest(val ticket: String)
+private data class PaymentMonitoringGoogleRefreshRequest(val ticket: String, val selectedFileId: String? = null)
 
 fun Route.financialRoutes() {
     val financialTablePdfExportService = FinancialTablePdfExportService()
@@ -143,7 +143,8 @@ fun Route.financialRoutes() {
         val request = call.receive<PaymentMonitoringGoogleRefreshRequest>()
         call.respondPaymentMonitoringRefresh(HttpStatusCode.Accepted) {
             require(call.request.headers["Origin"] == GoogleDriveOAuth.origin) { "Start the update on the OMS website." }
-            val token = GoogleDriveOAuth.consume(user.userId, call.request.cookies[googleBrowserCookie].orEmpty(), request.ticket)
+            val token = GoogleDriveOAuth.consume(user.userId, call.request.cookies[googleBrowserCookie].orEmpty(), request.ticket,
+                oms.urp3.service.GoogleDriveImportTarget.PAYMENTS, request.selectedFileId)
             AppContainer.paymentMonitoringService.startGoogleSourceRefresh(token).toResponse()
         }
     }

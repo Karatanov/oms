@@ -36,4 +36,34 @@ class GoogleDriveOAuthTest {
         assertTrue(invalid.message.orEmpty().contains("expired"))
         assertFailsWith<IllegalArgumentException> { GoogleDriveOAuth.consume(42, browser, first) }
     }
+
+    @Test fun `per-file authorization requests no broad or offline scope`() {
+        val query = URI(GoogleDriveOAuth.begin(42, GoogleDriveOAuth.nonce(), "test-client", "https://example.test/callback",
+            GoogleDriveOAuth.fileScope, GoogleDriveImportTarget.PAYMENTS)).rawQuery
+            .split('&').associate { it.substringBefore('=') to URLDecoder.decode(it.substringAfter('='), Charsets.UTF_8) }
+        assertEquals(GoogleDriveOAuth.fileScope, query["scope"])
+        assertEquals("online", query["access_type"])
+        assertFalse(query.containsKey("include_granted_scopes"))
+        assertFailsWith<IllegalArgumentException> {
+            GoogleDriveOAuth.begin(42, GoogleDriveOAuth.nonce(), "test-client", "https://example.test/callback", "https://www.googleapis.com/auth/drive")
+        }
+    }
+
+    @Test fun `previous broad grants cannot be exposed as per-file tokens`() {
+        GoogleDriveOAuth.requireGrantedScope(GoogleDriveOAuth.fileScope, GoogleDriveOAuth.fileScope)
+        GoogleDriveOAuth.requireGrantedScope(GoogleDriveOAuth.scope, GoogleDriveOAuth.scope)
+        assertFailsWith<IllegalArgumentException> { GoogleDriveOAuth.requireGrantedScope(GoogleDriveOAuth.fileScope, GoogleDriveOAuth.scope) }
+        assertFailsWith<IllegalArgumentException> { GoogleDriveOAuth.requireGrantedScope(GoogleDriveOAuth.fileScope, "${GoogleDriveOAuth.fileScope} ${GoogleDriveOAuth.scope}") }
+        assertFailsWith<IllegalArgumentException> { GoogleDriveOAuth.requireGrantedScope(GoogleDriveOAuth.fileScope, "") }
+    }
+
+    @Test fun `selection is bound to the server-owned workbook and import type`() {
+        val procurement = GoogleDriveImportTarget.PROCUREMENT
+        val payments = GoogleDriveImportTarget.PAYMENTS
+        procurement.requireSelection(procurement.fileId)
+        assertEquals(payments, GoogleDriveImportTarget.fromCode("payments"))
+        assertFailsWith<IllegalArgumentException> { procurement.requireSelection(payments.fileId) }
+        assertFailsWith<IllegalArgumentException> { procurement.requireSelection(null) }
+        assertFailsWith<IllegalArgumentException> { GoogleDriveImportTarget.fromCode("https://evil.example/book.xlsx") }
+    }
 }
