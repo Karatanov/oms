@@ -19,6 +19,19 @@ Never include passwords, OAuth secrets or reviewer credentials in this repositor
 - Local and CI regression coverage accompanies the change. Production deployment
   and real Google consent/file import require separate evidence.
 
+## Confirmed Cloud configuration
+
+- With explicit owner confirmation (including Google APIs terms), Google Picker
+  API was enabled in project `oval-blend-512511-m7` (number `577716690911`).
+- Created `OMS Picker — ua-oms.com`, resource ID
+  `2a47d1bf-f7b9-4333-9e3b-41b24a684326`. Reopened the key detail page and
+  verified persisted restrictions: Websites; `https://ua-oms.com/*` and
+  `https://docs.google.com/*`; Google Picker API and Google Drive API only.
+  No service-account binding or unrelated API access was added.
+- The key value is not recorded here or committed. The key remains managed in
+  Google Cloud. No production environment value or OAuth scope was changed;
+  creation of this key alone does not activate Picker in OMS.
+
 ## Confirmed external blockers
 
 - Search Console, signed in as `karatanov@gmail.com`, reports no access to the
@@ -26,9 +39,10 @@ Never include passwords, OAuth secrets or reviewer credentials in this repositor
   verified it. Confirm ownership via the correct owner's DNS TXT workflow and
   verify that the same account has the required Google Cloud ownership role.
   The prior URL-prefix property is not evidence of this requested Domain property.
-- The project's Credentials page contains the OMS Web OAuth client but no API
-  keys. Picker needs a key restricted to the actual origins and Picker/Drive APIs.
-  Do not create or broaden credentials without action-time confirmation.
+- Search Console's DNS TXT challenge was obtained, but the current Hostinger
+  account displays "No domains to manage yet" in DNS Zone Editor. No DNS record
+  was changed. The owner must sign in to the account managing the actual zone;
+  do not replace nameservers or unrelated records to work around missing access.
 - A safe reviewer environment/account is not yet provisioned. Do not give a
   reviewer production administrator credentials or clone live private records
   into a publicly accessible demo. Establish a separate database, reviewed demo
@@ -39,7 +53,8 @@ Never include passwords, OAuth secrets or reviewer credentials in this repositor
 
 ## Remaining order
 
-1. Confirm domain ownership and limited API-key creation with the owner.
+1. Complete domain ownership using the actual DNS-zone owner's account. Limited
+   API-key creation and enabling Picker API are complete, not production rollout.
 2. Provision isolated reviewer access; validate the complete new flow there.
 3. Coordinate Cloud scopes and rollout; keep manual XLSX available throughout.
 4. Record/review a matching English consent + Picker + import demo.
