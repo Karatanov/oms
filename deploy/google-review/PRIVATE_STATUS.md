@@ -37,6 +37,14 @@ These checks ran on the actual private installation, not just parser fixtures:
 - OAuth **start only** for both source types: dedicated review client/callback,
   PKCE S256, `drive.file` only and no-store responses. No Google grant/token
   exchange was performed.
+- Additional real-HTTP rejection checks passed for both OAuth sources: missing
+  or incorrect browser cookie, explicit cancellation and replay returned no
+  import ticket. Fabricated Picker/import tickets exposed no credentials and
+  started no replacement. Anonymous callback access, non-review origins and a
+  tampered review JWT were rejected. Callback no-store, effective no-referrer,
+  nonce CSP and framing restrictions were checked. Both complete business
+  registers, payment totals and refresh timestamps remained unchanged.
+  This does not establish real grant expiry or production-token interoperability.
 - Native-Google-export XLSX manual import and repeated replacement: exactly
   3 contracts, 105000 UAH, all 3 demo contract links; exactly 4 payment rows,
   21000 UAH / 420 EUR. The payment summary is 20000 works + 400 TS + 600 CSC.
@@ -66,6 +74,28 @@ directory. `verify_private_review.py` is an **initial empty-installation**
 check and must not be rerun unchanged now that demo records and an admin exist.
 `exercise_private_review.py` intentionally replaces only the synthetic review
 registers and checks the fixed known totals. Neither script uses a production URL.
+
+## Repeatable pre-DNS checks
+
+The repository includes two tools copied privately to the review directory:
+
+```sh
+python3 /docker/oms-google-review/check-google-review-access.py
+python3 /docker/oms-google-review/check-google-review-readiness.py
+```
+
+- Access checks log into **review only**, exercise rejection/cancellation paths
+  without exchanging a code with Google, and compare unchanged business data.
+  Review login/audit bookkeeping may change. They never display credentials,
+  tokens, cookies, authorization state or callback URLs.
+- Readiness is read-only: local health, filesystem permissions, dedicated
+  credentials/mount, fixed synthetic sources, isolation and Compose syntax.
+  It does not start containers, enable routes, request certificates or change
+  DNS. Exit `2` means local checks passed but DNS is pending; `1` blocks further
+  action; `0` means the resolved addresses match, not that public TLS works.
+  Unexpected addresses or an unconfigured AAAA result block the next step.
+- Five unit tests cover missing, expected, duplicate, mixed/wrong and IPv6 DNS
+  results. On the VPS the actual result is still `DNS: PENDING`.
 
 ## Remaining before Google review
 
