@@ -1,0 +1,80 @@
+# Private review installation — DNS pending
+
+## Installed, not public
+
+- Isolated directory: `/docker/oms-google-review`; image pinned to
+  `sha-fa55d126642485bf09084d27c8f224167c7461b0`.
+- Run Compose with `--env-file .env.prepared`. There is no default `.env`.
+  Do not rerun `prepare.py`, regenerate secrets or repeat first-user bootstrap.
+- The app and MySQL are healthy. Only host loopback `127.0.0.1:18083` is
+  published. Traefik discovery remains disabled; no production network or
+  volumes are attached. Scheduled source refreshes remain off.
+- Separate OAuth client `OMS Review Web`, review callback and restricted
+  `OMS Review Picker` key are installed. OAuth JSON is root-only at
+  `/docker/review-secrets/google-oauth.json`. The explicitly named Compose
+  secret target matches `/run/secrets/review-oauth.json` inside the app.
+- A dedicated administrator was created through the existing isolated-only
+  console bootstrap. Its random password is in the root-only server file
+  `/docker/oms-google-review/review-admin.private.json`; never commit, print,
+  email or put that file in a recording. No Google reviewer has been given access.
+- A synthetic `URP-III` parent and fictional active `DM08_01` subproject now
+  exist. Only the two synthetic workbooks linked in the README were imported.
+  The fake subproject uses education/reconstruction for the demonstration.
+  No production database, user, report or workbook was copied.
+
+## Executed checks
+
+These checks ran on the actual private installation, not just parser fixtures:
+
+- Administrator login, signed secure host-only session cookie, anonymous API
+  rejection, guest import rejection and mismatched-origin rejection.
+- OAuth **start only** for both source types: dedicated review client/callback,
+  PKCE S256, `drive.file` only and no-store responses. No Google grant/token
+  exchange was performed.
+- Native-Google-export XLSX manual import and repeated replacement: exactly
+  3 contracts, 105000 UAH, all 3 demo contract links; exactly 4 payment rows,
+  21000 UAH / 420 EUR. The payment summary is 20000 works + 400 TS + 600 CSC.
+  Reimport did not add duplicate contracts or payments.
+- Invalid XLSX files did not erase either existing review register.
+  **Known limitation:** the synchronous payment import returns HTTP 500 for a
+  corrupt non-workbook instead of a friendly validation error. Preservation
+  passed; the error UX is not claimed fixed.
+- Procurement and payment-monitoring PDF responses begin with a PDF signature.
+- Real browser through a temporary loopback-only SSH tunnel: login homepage
+  and policy links, guest Dashboard, UA/EN switching and logout. No browser
+  console errors were observed. The test tab was closed after logout.
+- Separate network, read-only dedicated OAuth mount, demo source links,
+  noindex/robots and initially empty business tables were checked before seeding.
+
+The operational scripts used for these checks are root-only in the review
+directory. `verify_private_review.py` is an **initial empty-installation**
+check and must not be rerun unchanged now that demo records and an admin exist.
+`exercise_private_review.py` intentionally replaces only the synthetic review
+registers and checks the fixed known totals. Neither script uses a production URL.
+
+## Remaining before Google review
+
+1. DNS owner adds `A review -> 2.24.162.154`, without changing root, www, mail,
+   nameservers or other records. No AAAA record until IPv6 is configured.
+2. Check public DNS, then enable only the review HTTPS overlay:
+
+   ```sh
+   cd /docker/oms-google-review
+   docker compose --env-file .env.prepared -f docker-compose.yml -f docker-compose.https.yml config --quiet
+   docker compose --env-file .env.prepared -f docker-compose.yml -f docker-compose.https.yml up -d --no-deps review-app
+   ```
+
+3. Verify the certificate, HTTP redirect, secure cookie behavior and both
+   administrator and guest login on `https://review.ua-oms.com` in a fresh browser.
+   An HTTP loopback tunnel does **not** prove public HTTPS or OAuth callbacks.
+4. Use an independent Google test account with access only to the two private
+   synthetic workbooks. Do not revoke the production account's Google grant.
+   Test real consent, Picker selection/cancellation/wrong workbook, expiry,
+   token/ticket separation, replacement totals and manual XLSX fallback.
+5. Set reviewer access expiry, agree a private credential-delivery channel and
+   record the new English demonstration. Do not send the verification response
+   draft or claim Google approval before these checks actually pass.
+
+To disable public review routing without touching production, recreate only
+`review-app` using the **base** Compose file and the same `.env.prepared`.
+Do not use `down -v`: the demo data need not be deleted to disable the route.

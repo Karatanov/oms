@@ -28,6 +28,12 @@ test('review Compose resolves to isolated resources without production routing',
     assert.equal(config.volumes['review-db-data'].name, 'oms-google-review_review-db-data');
     assert.equal(app.environment.OMS_UPLOAD_DIR, '/var/lib/oms-review/uploads');
     assert.equal(app.environment.OMS_GOOGLE_DRIVE_MODE, 'picker');
+    // A short-form secret mounts without '.json'. Keep the actual filename
+    // aligned with the OAuth reader rather than testing env variables alone.
+    const oauthSecret = app.secrets.find(secret => secret.source === 'review-oauth');
+    assert.ok(oauthSecret);
+    assert.equal(app.environment.OMS_GOOGLE_OAUTH_CLIENT_FILE, '/run/secrets/' + oauthSecret.target);
+    assert.equal(config.secrets['review-oauth'].file, '/tmp/fixture-oauth.json');
     const httpsConfig = JSON.parse(execFileSync('docker', ['compose', '-f', 'deploy/google-review/docker-compose.yml',
         '-f', 'deploy/google-review/docker-compose.https.yml', 'config', '--format', 'json'], { encoding: 'utf8', env }));
     const publicApp = httpsConfig.services['review-app'];
@@ -36,6 +42,7 @@ test('review Compose resolves to isolated resources without production routing',
     assert.equal(httpsConfig.networks['review-private'].name, 'oms-google-review-private');
     assert.deepEqual(Object.keys(publicApp.networks), ['review-private']);
     assert.deepEqual(publicApp.volumes, app.volumes);
+    assert.deepEqual(publicApp.secrets, app.secrets);
     assert.equal(publicApp.labels['traefik.http.routers.oms-google-review.tls.certresolver'], 'letsencrypt');
 });
 

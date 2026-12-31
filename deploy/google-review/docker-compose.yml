@@ -53,7 +53,9 @@ services:
       PROCUREMENT_AUTO_REFRESH_ENABLED: "false"
       SUBPROJECT_AUTO_REFRESH_ENABLED: "false"
       PAYMENT_MONITORING_AUTO_REFRESH_ENABLED: "false"
-    secrets: [review-oauth]
+    secrets:
+      - source: review-oauth
+        target: review-oauth.json
     volumes:
       - review-uploads:/var/lib/oms-review/uploads
     healthcheck:

@@ -1,5 +1,10 @@
 # Isolated Google verification environment — prepared, not publicly deployed
 
+The private VPS installation is now running on loopback with dedicated Google
+credentials and synthetic data. See [the verified installation status](PRIVATE_STATUS.md)
+before repeating setup: its administrator and database already exist. The
+public HTTPS overlay is still disabled pending DNS and the external checks.
+
 This is a **standalone** Compose project, not an overlay for `/docker/oms`.
 Never point it at the production `.env`, DB, Docker network, uploads, OAuth JSON
 or existing workbook snapshots. Never copy the production database for a demo.
@@ -72,7 +77,7 @@ or existing workbook snapshots. Never copy the production database for a demo.
 6. After checking isolation, run the existing interactive first-user bootstrap:
 
    ```sh
-   docker compose exec review-app java -cp '/opt/oms/lib/*' oms.urp3.config.BootstrapAdminKt
+   docker compose --env-file .env.prepared exec review-app java -cp '/opt/oms/lib/*' oms.urp3.config.BootstrapAdminKt
    ```
 
    This refuses production and requires an empty user registry. Set a strong
