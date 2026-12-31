@@ -68,6 +68,11 @@ These checks ran on the actual private installation, not just parser fixtures:
   console errors were observed. The test tab was closed after logout.
 - Separate network, read-only dedicated OAuth mount, demo source links,
   noindex/robots and initially empty business tables were checked before seeding.
+- The private app was restarted without recreating its image or restarting the
+  review DB. Complete project, procurement and payment snapshots (including
+  amounts and timestamps) matched afterward. The pre-restart review bearer and
+  signed session cookie were accepted by the local API. This checks persistence,
+  not public HTTPS browser-cookie behavior or Google-grant continuity.
 
 The operational scripts used for these checks are root-only in the review
 directory. `verify_private_review.py` is an **initial empty-installation**
@@ -96,6 +101,14 @@ python3 /docker/oms-google-review/check-google-review-readiness.py
   Unexpected addresses or an unconfigured AAAA result block the next step.
 - Five unit tests cover missing, expected, duplicate, mixed/wrong and IPv6 DNS
   results. On the VPS the actual result is still `DNS: PENDING`.
+- An explicit opt-in persistence check is also available:
+  `python3 /docker/oms-google-review/check-google-review-restart.py --restart-review-app`.
+  It restarts only the hardcoded private review app after checking its name,
+  network, marker and loopback binding. Six guard tests reject non-review/public
+  targets. It does not restart MySQL, recreate images or change volumes.
+
+The [English reviewer runbook](REVIEWER_RUNBOOK.md) is a draft with exact demo
+sources/control totals and a short narration. It has not been sent to Google.
 
 ## Remaining before Google review
 

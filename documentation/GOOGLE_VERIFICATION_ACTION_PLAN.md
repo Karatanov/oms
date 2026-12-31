@@ -3,6 +3,20 @@
 This checklist records implementation and blockers, not a declaration of compliance.
 Never include passwords, OAuth secrets or reviewer credentials in this repository.
 
+## Current status — private review running, public DNS pending
+
+The owner-authorized review OAuth client/key are installed on an isolated,
+loopback-only VPS stack. A separate administrator and synthetic registers exist.
+Manual imports, failure preservation, PDF responses, local OAuth rejection paths
+and app-restart persistence have been checked on that stack. No Google reviewer
+has been given access, and real consent/Picker, public HTTPS, domain ownership
+and the new English video are still pending. Production credentials, scopes,
+settings and data were not changed during this review preparation.
+
+Use [the current installation status](../deploy/google-review/PRIVATE_STATUS.md)
+and [the draft reviewer runbook](../deploy/google-review/REVIEWER_RUNBOOK.md).
+The older checkpoints below are historical, not the current provisioning state.
+
 ## Prepared in source
 
 - Public unauthenticated UA/EN homepage description identifies OMS functionality,
@@ -31,6 +45,10 @@ Never include passwords, OAuth secrets or reviewer credentials in this repositor
 - The key value is not recorded here or committed. The key remains managed in
   Google Cloud. No production environment value or OAuth scope was changed;
   creation of this key alone does not activate Picker in OMS.
+- Separately, `OMS Review Web` uses only `https://review.ua-oms.com` and its
+  exact `/api/v1/auth/google/callback` redirect. `OMS Review Picker` is limited
+  to `https://review.ua-oms.com/*`, `https://docs.google.com/*`, Drive and Picker
+  APIs. Both are installed only on review. The working OAuth client was not edited.
 
 ## Confirmed external blockers
 
@@ -43,10 +61,11 @@ Never include passwords, OAuth secrets or reviewer credentials in this repositor
   account displays "No domains to manage yet" in DNS Zone Editor. No DNS record
   was changed. The owner must sign in to the account managing the actual zone;
   do not replace nameservers or unrelated records to work around missing access.
-- A safe reviewer environment/account is not yet provisioned. Do not give a
-  reviewer production administrator credentials or clone live private records
-  into a publicly accessible demo. Establish a separate database, reviewed demo
-  workbook, HTTPS origin, expiry/removal plan and appropriate minimum access.
+- The private review environment/account and synthetic workbooks are provisioned,
+  but the DNS A record and public HTTPS are not. Before handing over access,
+  validate the complete Google flow, agree a private credential-delivery channel
+  and set an expiry/removal plan. Never provide production admin credentials or
+  clone live private records into the demo.
 - The submitted video predates Picker. It is not evidence of the new flow.
   An accessible MP4/upload is needed for frame-by-frame video-tool review; do
   not guess that unrelated local raw recordings equal the published edit.
@@ -55,7 +74,8 @@ Never include passwords, OAuth secrets or reviewer credentials in this repositor
 
 1. Complete domain ownership using the actual DNS-zone owner's account. Limited
    API-key creation and enabling Picker API are complete, not production rollout.
-2. Provision isolated reviewer access; validate the complete new flow there.
+2. Activate review HTTPS after its DNS A record is present; validate the complete
+   new flow and private reviewer access there. The isolated stack already exists.
 3. Coordinate Cloud scopes and rollout; keep manual XLSX available throughout.
 4. Record/review a matching English consent + Picker + import demo.
 5. Reply in the existing Google verification email thread with verified facts,
@@ -67,7 +87,10 @@ CASA is not ordered automatically. If restricted scopes remain, wait for
 Google's assurance-level instructions; per-file scope alone does not certify
 the rest of the application.
 
-## Executed local checks
+## Historical implementation checkpoints
+
+These capture earlier preparation stages. For the running review installation,
+its candidate overlay and completed HTTP/browser checks, use the status linked above.
 
 ### Follow-up preparation
 
