@@ -65,4 +65,20 @@ class ProcurementWorkbookDownloadTest {
         }
         assertTrue(error.message.orEmpty().contains("Refresh from Google Drive"))
     }
+
+    @Test fun `private native Sheets export retains bearer only on Google API`() {
+        val requests = mutableListOf<URI>()
+        val exported = Response()
+        val bytes = ProcurementWorkbookSource.download(null, "user-oauth", { "per-file-token" }) { uri ->
+            requests += uri
+            assertEquals("www.googleapis.com", uri.host)
+            if (uri.path.endsWith("/export")) exported else Response(status = 403)
+        }
+        assertEquals(2, requests.size)
+        assertEquals(requests[0].path + "/export", requests[1].path)
+        assertContentEquals(byteArrayOf(0x50, 0x4b), bytes)
+        assertEquals("Bearer per-file-token", exported.getRequestProperty("Authorization"))
+        assertFalse(exported.instanceFollowRedirects)
+        assertTrue(exported.disconnected)
+    }
 }

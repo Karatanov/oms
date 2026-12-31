@@ -95,6 +95,32 @@ the rest of the application.
   VPS environment. No reviewer administrator or public test endpoint was created.
 - [Response draft](GOOGLE_REVIEW_RESPONSE_DRAFT.md) is prepared but not sent.
 
+### Approved hostname and synthetic sources
+
+- Owner approved `review.ua-oms.com`. The required new DNS record is documented
+  in [the DNS request](../deploy/google-review/DNS_REQUEST.md). HTTPS routing is
+  an opt-in overlay; it has not been enabled and no certificate is claimed.
+- Both demo workbooks were created from scratch with Artifact Tool, converted
+  to native Google Sheets in the owner's ChatGPT folder, and read back through
+  the connector. Missing date cells from the initial OOXML date representation
+  were repaired with numeric date cells and verified; the generator now emits
+  POI-compatible numeric dates. No source records were copied from live books.
+- Both native Google exports pass the actual release parsers in a read-only,
+  network-disabled container, with all demo totals and dates checked. All five
+  sheets were visually checked through the native XLSX export because browser
+  tabs could not attach. Actual Google OAuth/Picker import is still untested.
+- Fixed the authenticated procurement native-Sheets export path: alt=media
+  errors can use Google API XLSX export with the same token and no redirects,
+  instead of immediately losing private-file access through a public URL.
+  Six focused Kotlin/JUnit download checks passed, including the authenticated
+  native export, custom-source credential isolation and unchanged XLSX download.
+- HTTPS Compose merge checks, inactive-settings tests and 19 Node regression
+  checks passed. No certificate or public route has been activated. The review
+  hostname's Google Cloud credentials remain a separate required setup step.
+- Dedicated review OAuth client/key and reviewer access are still outstanding.
+  No production scope/registry/database change or Google verification reply was
+  made as part of this preparation.
+
 - 22 Node regression tests passed (Picker, OAuth popup protections, public
   disclosures, packaging and documentation contracts).
 - Six focused Kotlin/JUnit OAuth tests compiled and passed using the cached

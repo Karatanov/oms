@@ -69,3 +69,4 @@ volumes:
   review-uploads:
 networks:
   review-private:
+    name: oms-google-review-private

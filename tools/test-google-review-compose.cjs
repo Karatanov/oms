@@ -28,6 +28,15 @@ test('review Compose resolves to isolated resources without production routing',
     assert.equal(config.volumes['review-db-data'].name, 'oms-google-review_review-db-data');
     assert.equal(app.environment.OMS_UPLOAD_DIR, '/var/lib/oms-review/uploads');
     assert.equal(app.environment.OMS_GOOGLE_DRIVE_MODE, 'picker');
+    const httpsConfig = JSON.parse(execFileSync('docker', ['compose', '-f', 'deploy/google-review/docker-compose.yml',
+        '-f', 'deploy/google-review/docker-compose.https.yml', 'config', '--format', 'json'], { encoding: 'utf8', env }));
+    const publicApp = httpsConfig.services['review-app'];
+    assert.equal(publicApp.labels['traefik.http.routers.oms-google-review.rule'], 'Host(`review.ua-oms.com`)');
+    assert.equal(publicApp.labels['traefik.docker.network'], 'oms-google-review-private');
+    assert.equal(httpsConfig.networks['review-private'].name, 'oms-google-review-private');
+    assert.deepEqual(Object.keys(publicApp.networks), ['review-private']);
+    assert.deepEqual(publicApp.volumes, app.volumes);
+    assert.equal(publicApp.labels['traefik.http.routers.oms-google-review.tls.certresolver'], 'letsencrypt');
 });
 
 test('isolated review cannot seed the production payment snapshot or scheduled sources', () => {

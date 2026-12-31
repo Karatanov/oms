@@ -1,0 +1,15 @@
+# Opt-in only after DNS, credentials, synthetic books and private smoke checks.
+# The existing Traefik runs in host-network mode and can reach this bridge.
+# The review application never joins oms-internal or shares production volumes.
+services:
+  review-app:
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: oms-google-review-private
+      traefik.http.routers.oms-google-review.rule: Host(`review.ua-oms.com`)
+      traefik.http.routers.oms-google-review.entrypoints: websecure
+      traefik.http.routers.oms-google-review.tls: "true"
+      traefik.http.routers.oms-google-review.tls.certresolver: letsencrypt
+      traefik.http.routers.oms-google-review.middlewares: oms-google-review-compress
+      traefik.http.middlewares.oms-google-review-compress.compress: "true"
+      traefik.http.services.oms-google-review.loadbalancer.server.port: "8080"

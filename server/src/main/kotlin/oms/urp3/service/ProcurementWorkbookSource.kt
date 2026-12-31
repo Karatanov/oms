@@ -171,6 +171,16 @@ object ProcurementWorkbookSource {
                 // is published as a Google Sheet and can safely fall back to
                 // its dedicated XLSX-export URL.
                 if (overrideUrl != null) throw primaryError
+                // Native Google Sheets cannot be read via alt=media. Keep
+                // their export authenticated; a public URL loses drive.file
+                // access to the selected private review/approved workbook.
+                if (token != null && (primaryError.message?.contains("HTTP 403") == true ||
+                        primaryError.message?.contains("HTTP 400") == true)) {
+                    try {
+                        return downloadFrom("https://www.googleapis.com/drive/v3/files/$sourceFileId/export?mimeType=application%2Fvnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            token, false, openConnection)
+                    } catch (_: IllegalArgumentException) { /* Preserve the existing access diagnostics below. */ }
+                }
                 try {
                     downloadFrom(publicExportUrl, null, true, openConnection)
                 } catch (exportError: IllegalArgumentException) {

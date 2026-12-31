@@ -20,13 +20,22 @@ or existing workbook snapshots. Never copy the production database for a demo.
 
 ## Remaining prerequisites (not done by this commit)
 
-1. Choose an owner-approved HTTPS review origin, e.g. `review.ua-oms.com`.
-   DNS access is still pending. Do not substitute an unrelated third-party domain.
+1. The owner approved `https://review.ua-oms.com`. DNS access is still pending.
+   Send [this A-record request](DNS_REQUEST.md) to the DNS owner. Do not substitute
+   an unrelated third-party domain or change the production root record.
 2. Prepare two synthetic Google workbooks, preserving the **schema** of procurement
    and payment sheets but not their real records, financials, hyperlinks or users.
    Use a test code such as `DM08_01` and `DM08_01_W`, fictional organizations and
    small known totals. Procurement requires at least one valid demo contract link.
    A raw copy of a live workbook is not a safe demo.
+   These private workbooks have now been created in the owner's `ChatGPT` folder:
+   [procurement](https://docs.google.com/spreadsheets/d/1i83RlK0CfOsNtDeXS7-u2iUU8-yp_CxQfmgstoQyvXc)
+   and [payments](https://docs.google.com/spreadsheets/d/1KZeOJeTYqTheJJ1S197jHBubc4DnPuVwlj-vNojesqs).
+   Controls: 3 contracts, gross 105000 UAH, approved EIB 84000 UAH / 1680 EUR;
+   4 dated payments, 21000 UAH / 420 EUR; payment dashboard E4 = 21000 UAH.
+   Both local workbooks and the native Google XLSX exports passed the release
+   parsers in a network-disabled, read-only container with no database mounts.
+   This does not prove a Google OAuth import or replacement transaction.
 3. Configure a dedicated OAuth web client and restricted browser key for that
    exact origin in the same Google project. Add only the exact review callback,
    and referrers for that origin plus `https://docs.google.com/*`. These credential
@@ -38,6 +47,11 @@ or existing workbook snapshots. Never copy the production database for a demo.
 4. Put the review OAuth JSON outside Git and restrict host access. Generate
    independent DB/JWT secrets. Configure these Compose input variables in a
    private `.env` in a directory such as `/docker/oms-google-review`, not `/docker/oms`:
+
+   `python3 prepare.py <full-image-revision>` creates `.env.prepared` with fresh
+   DB/JWT values and the demo source IDs, mode 0600. It refuses overwrites, leaves
+   the Picker key blank and does not create `.env`, credentials or services.
+   Complete dedicated OAuth/Picker configuration privately before activation.
 
    ```dotenv
    REVIEW_IMAGE_TAG=sha-<full-commit-with-review-support>
@@ -68,6 +82,19 @@ or existing workbook snapshots. Never copy the production database for a demo.
 7. Configure TLS routing to the review instance only after approval and validate
    cookie/token separation from production. Keep reviewer credentials private,
    set an access end date, remove access after review and retain no live data.
+
+   The optional `docker-compose.https.yml` is prepared but **not activated**.
+   It uses the existing host-network Traefik and its Let's Encrypt HTTP challenge;
+   no extra proxy or production-network connection is needed. After all private
+   checks and DNS are complete, explicitly opt in with:
+
+   ```sh
+   docker compose -f docker-compose.yml -f docker-compose.https.yml config --quiet
+   docker compose -f docker-compose.yml -f docker-compose.https.yml up -d review-app
+   ```
+
+   Until then, use only the base file (Traefik disabled). Keep nameserver, root,
+   www and mail routing unchanged. A DNS A record alone is not a working HTTPS app.
 
 ## Validation and video acceptance
 
