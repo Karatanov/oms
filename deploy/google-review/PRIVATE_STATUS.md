@@ -4,6 +4,12 @@
 
 - Isolated directory: `/docker/oms-google-review`; image pinned to
   `sha-fa55d126642485bf09084d27c8f224167c7461b0`.
+- A private candidate derived from that release is currently selected by
+  `docker-compose.payment-xlsx-review.yml`:
+  `oms-google-review:payment-xlsx-f5feed649d5b`. It replaces only the tested
+  payment-workbook source class family. Production image/settings are unchanged;
+  no registry publication or production workflow was triggered. Retain this
+  overlay in review commands until a normal release includes the fix.
 - Run Compose with `--env-file .env.prepared`. There is no default `.env`.
   Do not rerun `prepare.py`, regenerate secrets or repeat first-user bootstrap.
 - The app and MySQL are healthy. Only host loopback `127.0.0.1:18083` is
@@ -36,9 +42,18 @@ These checks ran on the actual private installation, not just parser fixtures:
   21000 UAH / 420 EUR. The payment summary is 20000 works + 400 TS + 600 CSC.
   Reimport did not add duplicate contracts or payments.
 - Invalid XLSX files did not erase either existing review register.
-  **Known limitation:** the synchronous payment import returns HTTP 500 for a
-  corrupt non-workbook instead of a friendly validation error. Preservation
-  passed; the error UX is not claimed fixed.
+  The payment-workbook opening failure is now normalized to validation before
+  replacement. On the actual candidate, plain text, empty files, truncated XLSX,
+  corrupt workbook XML and HTML masquerading as Excel all returned HTTP 400
+  `VALIDATION_ERROR`, an actionable UA/EN message and an unchanged full snapshot
+  (rows, dated payments, summary totals and refreshed timestamp). The asynchronous
+  upload also failed with the friendly message without changing the snapshot.
+  A valid upload afterward succeeded without duplicates or changed amounts.
+- Direct Kotlin/JUnit compilation against the release passed 17 tests, including
+  password-protected workbooks, valid XLS/XLSX, schema-specific validation and
+  cached/persisted snapshot preservation. Full Gradle execution was attempted
+  but failed before compilation with `Unable to establish loopback connection`;
+  a normal full Gradle build is not claimed to have passed.
 - Procurement and payment-monitoring PDF responses begin with a PDF signature.
 - Real browser through a temporary loopback-only SSH tunnel: login homepage
   and policy links, guest Dashboard, UA/EN switching and logout. No browser
@@ -60,8 +75,8 @@ registers and checks the fixed known totals. Neither script uses a production UR
 
    ```sh
    cd /docker/oms-google-review
-   docker compose --env-file .env.prepared -f docker-compose.yml -f docker-compose.https.yml config --quiet
-   docker compose --env-file .env.prepared -f docker-compose.yml -f docker-compose.https.yml up -d --no-deps review-app
+   docker compose --env-file .env.prepared -f docker-compose.yml -f docker-compose.payment-xlsx-review.yml -f docker-compose.https.yml config --quiet
+   docker compose --env-file .env.prepared -f docker-compose.yml -f docker-compose.payment-xlsx-review.yml -f docker-compose.https.yml up -d --no-deps review-app
    ```
 
 3. Verify the certificate, HTTP redirect, secure cookie behavior and both
@@ -76,5 +91,6 @@ registers and checks the fixed known totals. Neither script uses a production UR
    draft or claim Google approval before these checks actually pass.
 
 To disable public review routing without touching production, recreate only
-`review-app` using the **base** Compose file and the same `.env.prepared`.
+`review-app` using the base Compose file, the private candidate overlay and the
+same `.env.prepared`, omitting the HTTPS overlay.
 Do not use `down -v`: the demo data need not be deleted to disable the route.

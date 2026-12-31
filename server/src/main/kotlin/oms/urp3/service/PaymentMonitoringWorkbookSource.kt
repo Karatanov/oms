@@ -3,6 +3,7 @@ package oms.urp3.service
 import java.util.Locale
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
 import com.google.auth.oauth2.ServiceAccountCredentials
@@ -11,6 +12,10 @@ import org.apache.poi.ss.usermodel.DataFormatter
 import org.apache.poi.ss.usermodel.DateUtil
 import org.apache.poi.ss.usermodel.Row
 import org.apache.poi.ss.usermodel.WorkbookFactory
+import org.apache.poi.ss.usermodel.Workbook
+import org.apache.poi.EncryptedDocumentException
+import org.apache.poi.ooxml.POIXMLException
+import org.apache.poi.util.RecordFormatException
 
 /**
  * Reads the approved UR III SP Payment Monitoring workbook without turning its
@@ -73,7 +78,7 @@ object PaymentMonitoringWorkbookSource {
      * charts, not an OMS financial document.
      */
     fun parseWorkbookData(bytes: ByteArray): WorkbookData {
-        WorkbookFactory.create(ByteArrayInputStream(bytes)).use { workbook ->
+        openWorkbook(bytes).use { workbook ->
             val sheet = workbook.getSheet(SHEET_NAME)
                 ?: throw IllegalArgumentException("The workbook has no '$SHEET_NAME' sheet.")
             val headerIndex = (sheet.firstRowNum..sheet.lastRowNum).firstOrNull { index ->
@@ -104,6 +109,23 @@ object PaymentMonitoringWorkbookSource {
                 transactions = paymentTransactions(workbook),
                 dashboardAmountPaidTotalUah = dashboardAmountPaidTotalUah(workbook)
             )
+        }
+    }
+
+    private fun openWorkbook(bytes: ByteArray): Workbook = try {
+        WorkbookFactory.create(ByteArrayInputStream(bytes))
+    } catch (failure: Exception) {
+        // POI uses checked IO and several runtime exceptions for invalid files.
+        // Normalize only file-opening failures, before parsing or replacement;
+        // database/programming failures must not be relabelled as bad uploads.
+        when (failure) {
+            is IOException, is IllegalArgumentException, is EncryptedDocumentException,
+            is POIXMLException, is RecordFormatException -> throw IllegalArgumentException(
+                "Файл пошкоджений, захищений паролем або не є книгою Excel. " +
+                    "Завантажте нову копію XLS/XLSX. Збережені дані не змінено. / " +
+                    "The file is damaged, password-protected or not an Excel workbook. " +
+                    "Upload a fresh XLS/XLSX copy. Saved data was not changed.", failure)
+            else -> throw failure
         }
     }
 
