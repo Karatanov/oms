@@ -441,6 +441,7 @@ fun ReportsScreen(
                 }
                 if (filtersExpanded) {
                     ReportFilters(
+                        textOrder = textOrder,
                         subprojectLabels = subprojectLabels,
                         years = inspectionYears,
                         year = inspectionYear,
@@ -1590,6 +1591,7 @@ private fun ReportMobileCard(row: ReportRow, onPreview: () -> Unit, actions: @Co
 
 @Composable
 private fun ReportFilters(
+    textOrder: Comparator<String>,
     subprojectLabels: Map<String, String>,
     years: List<String>,
     year: String?,
@@ -1606,19 +1608,25 @@ private fun ReportFilters(
     authorFilter: String?,
     onAuthorFilterChange: (String?) -> Unit
 ) {
-    val subprojects = remember(subprojectLabels) {
-        subprojectLabels.keys.sortedBy { subprojectLabels.getValue(it).lowercase() }
+    val subprojects = remember(subprojectLabels, textOrder) {
+        subprojectLabels.keys.sortedWith(compareBy(textOrder) { subprojectLabels.getValue(it) })
     }
-    val partCodes = reports
-        .asSequence()
-        .filter { subprojectFilter == null || it.subprojectFilterKey() == subprojectFilter }
-        .filter { subprojectCodeFilter == null || it.subprojectCode == subprojectCodeFilter }
-        .mapNotNull { it.subprojectPartCode }
-        .distinct()
-        .sorted()
-        .toList()
-    val subprojectCodes = reports.mapNotNull { it.subprojectCode }.distinct().sorted()
-    val authors = reports.mapNotNull { it.report.authorUsername?.takeIf(String::isNotBlank) }.distinct().sorted()
+    fun options(rows: Sequence<ReportRow>, value: (ReportRow) -> String?) =
+        rows.mapNotNull(value).filter(String::isNotBlank).distinct()
+            .sortedWith(compareBy(textOrder) { it.trim() }).toList()
+
+    val partCodes = remember(reports, subprojectFilter, subprojectCodeFilter, textOrder) {
+        val matching = reports.asSequence()
+            .filter { subprojectFilter == null || it.subprojectFilterKey() == subprojectFilter }
+            .filter { subprojectCodeFilter == null || it.subprojectCode == subprojectCodeFilter }
+        options(matching) { it.subprojectPartCode }
+    }
+    val subprojectCodes = remember(reports, textOrder) {
+        options(reports.asSequence()) { it.subprojectCode }
+    }
+    val authors = remember(reports, textOrder) {
+        options(reports.asSequence()) { it.report.authorUsername }
+    }
     val statuses = listOf("draft", "pending_review", "rejected", "completed")
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
