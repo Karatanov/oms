@@ -236,7 +236,14 @@ fun ReportsScreen(
             if (failure is kotlinx.coroutines.CancellationException) throw failure
         }
     }
+    val textOrder = remember(language) {
+        oms.components.registryTextOrder(if (language == Language.EN) "en" else "uk-UA")
+    }
     val visible = remember(reports, search, status, subprojectFilter, subprojectCodeFilter, subprojectPartCodeFilter, authorFilter, inspectionYear, inspectionMonth, sort, ascending, language) {
+        fun byText(value: (ReportRow) -> String?): Comparator<ReportRow> {
+            val order = if (ascending) textOrder else textOrder.reversed()
+            return compareBy(nullsLast(order)) { row: ReportRow -> value(row)?.trim()?.takeIf(String::isNotBlank) }
+        }
         val terms = search.optionSearchTerms()
         reports.asSequence().filter {
                 it.matchesSearch(terms) &&
@@ -247,16 +254,16 @@ fun ReportsScreen(
                 (subprojectPartCodeFilter == null || it.subprojectPartCode == subprojectPartCodeFilter) &&
                 (authorFilter == null || it.report.authorUsername == authorFilter)
         }.sortedWith(
-            compareBy<ReportRow> {
-                when (sort) {
-                    ReportSort.Date -> it.report.inspectionDate
-                    ReportSort.Subproject -> it.localizedSubprojectName().orEmpty()
-                    ReportSort.SubprojectCode -> it.subprojectCode.orEmpty()
-                    ReportSort.SubprojectPartCode -> it.subprojectPartCode.orEmpty()
-                    ReportSort.Status -> it.report.status
-                    ReportSort.Author -> it.report.authorUsername.orEmpty()
-                }
-            }.let { if (ascending) it else it.reversed() }
+            when (sort) {
+                ReportSort.Date -> compareBy<ReportRow> { it.report.inspectionDate }
+                    .let { if (ascending) it else it.reversed() }
+                ReportSort.Status -> compareBy<ReportRow> { it.report.status }
+                    .let { if (ascending) it else it.reversed() }
+                ReportSort.Subproject -> byText { it.localizedSubprojectName() }
+                ReportSort.SubprojectCode -> byText { it.subprojectCode }
+                ReportSort.SubprojectPartCode -> byText { it.subprojectPartCode }
+                ReportSort.Author -> byText { it.report.authorUsername }
+            }
         ).toList()
     }
     fun selectReportProject(id: String?, code: String?, preferCode: Boolean) {
