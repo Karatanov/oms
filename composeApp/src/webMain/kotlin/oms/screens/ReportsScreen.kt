@@ -372,15 +372,47 @@ fun ReportsScreen(
         Surface(shape = MaterialTheme.shapes.large,
             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
             Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                oms.components.WorkspaceSearchField(search, { search = it.safeTextInput(200) }, LocalizationManager.t("reports_search"))
-                @OptIn(ExperimentalLayoutApi::class)
-                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                @Composable fun ReportSearch(modifier: Modifier) {
+                    oms.components.WorkspaceSearchField(search, { search = it.safeTextInput(200) },
+                        LocalizationManager.t("reports_search"), modifier = modifier)
+                }
+                @Composable fun ReportCount() {
+                    if (!loading && !loadFailed) Text(LocalizationManager.t("reports_results")
+                        .replace("{shown}", oms.components.formatGroupedNumber(visible.size.toLong()))
+                        .replace("{total}", oms.components.formatGroupedNumber(reports.size.toLong())),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                @Composable fun FilterActions() {
                     oms.components.WorkspaceOutlinedButton(onClick = { filtersExpanded = !filtersExpanded }) {
                         Icon(Icons.Default.FilterList, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
                         Text(LocalizationManager.t(if (filtersExpanded) "hide_filters" else "show_filters") +
                             if (activeFilterCount > 0) " ($activeFilterCount)" else "")
                     }
-                    if (hasSearchOrFilters) oms.components.WorkspaceTextButton(onClick = ::resetFilters) { Text(LocalizationManager.t("reset_filters")) }
+                    if (!mobileLayout || hasSearchOrFilters) {
+                        oms.components.WorkspaceTextButton(onClick = ::resetFilters, enabled = hasSearchOrFilters) {
+                            Text(LocalizationManager.t("reset_filters"))
+                        }
+                    }
+                }
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+                    if (!mobileLayout && maxWidth >= 960.dp * scale) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            ReportSearch(Modifier.weight(1f))
+                            ReportCount()
+                            FilterActions()
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            ReportSearch(Modifier.fillMaxWidth())
+                            oms.components.WrappingActions(Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (!mobileLayout) ReportCount()
+                                FilterActions()
+                            }
+                        }
+                    }
                 }
                 if (filtersExpanded) {
                     ReportFilters(
@@ -413,10 +445,7 @@ fun ReportsScreen(
                         authorFilter?.let { ActiveFilterChip(LocalizationManager.t("uploaded_by_short"), it) { authorFilter = null } }
                     }
                 }
-                if (!loading && !loadFailed) Text(LocalizationManager.t("reports_results")
-                    .replace("{shown}", oms.components.formatGroupedNumber(visible.size.toLong()))
-                    .replace("{total}", oms.components.formatGroupedNumber(reports.size.toLong())),
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (mobileLayout) ReportCount()
             }
         }
         if (!loading && !loadFailed && visible.isEmpty()) {
