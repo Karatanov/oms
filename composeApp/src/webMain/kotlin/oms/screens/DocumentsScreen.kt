@@ -400,8 +400,26 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
         }
         if (visibleDocuments.isNotEmpty()) {
             val listStart = remember { BringIntoViewRequester() }
+            val mobileList = oms.layout.LocalMobileLayout.current
+            @Composable
+            fun ListPagination(footer: Boolean) {
+                fun returnToStart() {
+                    if (footer) scope.launch { listStart.bringIntoView() }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    DocumentPagination(pageSize, currentPage, pageCount, visibleDocuments.size, {
+                        pageSize = it
+                        currentPage = 0
+                        returnToStart()
+                    }, {
+                        currentPage = it.coerceIn(0, pageCount - 1)
+                        returnToStart()
+                    })
+                }
+            }
             Spacer(Modifier.height(1.dp).bringIntoViewRequester(listStart))
-            if (oms.layout.LocalMobileLayout.current) {
+            if (!mobileList && visibleDocuments.size > 20) ListPagination(footer = false)
+            if (mobileList) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     InlineOptionPicker(
@@ -419,7 +437,7 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
             } else {
                 Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
                     oms.components.ScrollableTable(
-                        Modifier.padding(16.dp),
+                        Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                         pageScrollState = pageScrollState,
                         header = { DocumentTableHeader(sort, ascending, ::selectSort); HorizontalDivider() }
                     ) {
@@ -440,13 +458,7 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
                     }
                 }
             }
-            DocumentPagination(pageSize, currentPage, pageCount, visibleDocuments.size, {
-                pageSize = it
-                scope.launch { listStart.bringIntoView() }
-            }, {
-                currentPage = it
-                scope.launch { listStart.bringIntoView() }
-            })
+            if (mobileList || pageCount > 1) ListPagination(footer = true)
         }
     }
     SnackbarHost(uploadNotice, modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter).padding(12.dp))
