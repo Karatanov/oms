@@ -263,9 +263,17 @@ fun <T> SearchableOptionPicker(
             .onPreviewKeyEvent { event ->
                 when {
                     event.type == KeyEventType.KeyDown && event.key in setOf(Key.Enter, Key.NumPadEnter) &&
-                        host.menu?.id === id && !moreMatches && host.menu?.labels?.size == 1 -> {
-                        // Accept the unique match without relying on browser IME focus transfer.
-                        host.menu?.onChoose?.invoke(0)
+                        host.menu?.id === id && !moreMatches && query.composition == null -> {
+                        val menu = host.menu ?: return@onPreviewKeyEvent false
+                        val typed = query.text.trim()
+                        val index = when {
+                            menu.labels.size == 1 -> 0
+                            menu.searchTerms.isEmpty() || typed.isEmpty() -> null
+                            else -> menu.labels.indices.singleOrNull {
+                                menu.labels[it].trim().equals(typed, ignoreCase = true)
+                            }
+                        } ?: return@onPreviewKeyEvent false
+                        menu.onChoose(index)
                         true
                     }
                     event.type == KeyEventType.KeyDown &&
