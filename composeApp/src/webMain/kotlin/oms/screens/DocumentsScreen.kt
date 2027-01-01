@@ -190,16 +190,24 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
     val formats = remember(documents) {
         documents.map { documentExtension(it.fileName) }.filter { it.isNotEmpty() }.distinct().sorted()
     }
-    val matchingDocuments = remember(documents, search, formatFilter) {
+    val searchMatches = remember(documents, search) {
         val terms = search.optionSearchTerms()
-        if (terms.isEmpty() && formatFilter == null) documents else documents.filter { document ->
-            if (formatFilter != null && documentExtension(document.fileName) != formatFilter) return@filter false
+        if (terms.isEmpty()) documents else documents.filter { document ->
             terms.all { term ->
                 document.fileName.contains(term, ignoreCase = true) ||
                     document.projectName.contains(term, ignoreCase = true) ||
                     document.subprojectPartCode.orEmpty().contains(term, ignoreCase = true)
             }
         }
+    }
+    val formatCounts = remember(searchMatches, typeFilter) {
+        searchMatches.asSequence()
+            .filter { typeFilter.matches(it.documentType.lowercase(), it.isSirSource) }
+            .groupingBy { documentExtension(it.fileName) }.eachCount()
+    }
+    val matchingDocuments = remember(searchMatches, formatFilter) {
+        if (formatFilter == null) searchMatches
+        else searchMatches.filter { documentExtension(it.fileName) == formatFilter }
     }
     val typeCounts = remember(matchingDocuments) {
         DocumentTypeFilter.entries.associateWith { filter ->
@@ -271,6 +279,7 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
                     if (formats.isEmpty() && formatFilter == null) return
                     InlineOptionPicker(
                         options = formats, selected = formatFilter,
+                        itemLabel = { format -> "$format (${formatCounts[format] ?: 0})" },
                         prompt = LocalizationManager.t("documents_format"),
                         onSelect = { formatFilter = it },
                         clearLabel = LocalizationManager.t("all"), onClear = { formatFilter = null },
@@ -350,21 +359,32 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
                 val compact = oms.layout.LocalMobileLayout.current
                 Column(Modifier.fillMaxWidth().padding(if (compact) 12.dp else 28.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp)) {
+                    val otherFormats = if (formatFilter == null) 0 else formatCounts.values.sum()
                     val canBroadenType = typeFilter != DocumentTypeFilter.ALL && matchingDocuments.isNotEmpty()
                     val hasDocuments = documents.isNotEmpty()
                     Icon(Icons.Default.FolderOpen, null, Modifier.size(if (compact) 28.dp else 40.dp), tint = MaterialTheme.colorScheme.primary)
                     Text(LocalizationManager.t(if (hasDocuments) "documents_no_matches" else "documents_empty_title"),
                         style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     val hint = when {
-                        canBroadenType -> LocalizationManager.t("documents_other_types").replace("{count}", matchingDocuments.size.toString())
+                        canBroadenType || otherFormats > 0 -> LocalizationManager.t("documents_relax_hint")
                         hasDocuments -> LocalizationManager.t("documents_no_matches_hint")
                         else -> LocalizationManager.t("documents_empty_hint")
                     }
                     Text(hint, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    if (canBroadenType) {
-                        oms.components.WorkspaceOutlinedButton(onClick = { typeFilter = DocumentTypeFilter.ALL }) {
-                            Text(LocalizationManager.t("documents_show_all_types"))
+                    if (canBroadenType || otherFormats > 0) {
+                        oms.components.WrappingActions(Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.CenterHorizontally)) {
+                            if (otherFormats > 0) {
+                                oms.components.WorkspaceOutlinedButton(onClick = { formatFilter = null }) {
+                                    Text("${LocalizationManager.t("documents_show_all_formats")} ($otherFormats)")
+                                }
+                            }
+                            if (canBroadenType) {
+                                oms.components.WorkspaceOutlinedButton(onClick = { typeFilter = DocumentTypeFilter.ALL }) {
+                                    Text("${LocalizationManager.t("documents_show_all_types")} (${matchingDocuments.size})")
+                                }
+                            }
                         }
                     }
                 }
