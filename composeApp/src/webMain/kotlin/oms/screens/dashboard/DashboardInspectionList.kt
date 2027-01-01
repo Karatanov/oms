@@ -16,7 +16,40 @@ import kotlinx.coroutines.CancellationException
 
 private data class DashboardReportRow(val report: ApiInspectionReport, val code: String, val region: String, val project: Project? = null)
 
-/** Read-only report metadata replaces the photo download/slider on the Dashboard. */
+@Composable
+private fun InspectionPhotos(rows: List<DashboardReportRow>, onOpen: (String) -> Unit) {
+    var index by remember(rows) { mutableStateOf(0) }
+    val row = rows.getOrNull(index)
+    val uuid = row?.report?.uuid
+    var retry by remember(uuid) { mutableStateOf(0) }
+    var photos by remember(uuid, retry) { mutableStateOf<List<ApiInspectionPhoto>?>(null) }
+    var failed by remember(uuid, retry) { mutableStateOf(false) }
+    LaunchedEffect(uuid, retry) {
+        if (uuid == null) return@LaunchedEffect
+        try {
+            photos = OmsApiClient.inspectionPhotos(uuid)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            failed = true
+        }
+    }
+    DashboardPhotoSlider(
+        reportUuid = uuid,
+        inspectionDate = row?.report?.inspectionDate,
+        subprojectCode = row?.code,
+        photos = photos,
+        photosLoading = uuid != null && photos == null && !failed,
+        photosFailed = failed,
+        onRetryPhotos = { retry++ },
+        hasNewerInspection = index > 0,
+        hasOlderInspection = index < rows.lastIndex,
+        onOpenNewerInspection = { if (index > 0) index-- },
+        onOpenOlderInspection = { if (index < rows.lastIndex) index++ },
+        onOpenReport = onOpen
+    )
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DashboardInspectionList(tranche: Int?, canOpen: Boolean, fallback: List<ApiInspectionReport>, onOpen: (String) -> Unit) {
@@ -75,6 +108,10 @@ internal fun DashboardInspectionList(tranche: Int?, canOpen: Boolean, fallback: 
                         }
                     }
                     @Composable fun Reports(modifier: Modifier) {
+                        if (canOpen && !WorkspaceBrand.legacySources) {
+                            Box(modifier) { InspectionPhotos(ordered, onOpen) }
+                            return
+                        }
                         Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             if (ordered.isEmpty()) Text(LocalizationManager.t("no_search_results"))
                             ordered.drop(current * 5).take(5).forEach { row ->
