@@ -218,7 +218,7 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
             matchingDocuments.count { filter.matches(it.documentType.lowercase(), it.isSirSource) }
         }
     }
-    val visibleDocuments = remember(matchingDocuments, typeFilter, sort, ascending) {
+    val visibleDocuments = remember(matchingDocuments, typeFilter, sort, ascending, LocalizationManager.currentLanguage) {
         matchingDocuments.asSequence()
             .filter { typeFilter.matches(it.documentType.lowercase(), it.isSirSource) }
             .sortedWith(sort.comparator(ascending))
@@ -510,10 +510,16 @@ private fun DocumentSort.comparator(ascending: Boolean): Comparator<DocumentRow>
         val order = if (ascending) naturalOrder<T>() else reverseOrder<T>()
         return compareBy(nullsLast(order), value)
     }
+    fun byText(value: (DocumentRow) -> String?): Comparator<DocumentRow> {
+        val locale = if (LocalizationManager.currentLanguage == oms.localization.Language.UK) "uk-UA" else "en"
+        val order = oms.components.registryTextOrder(locale)
+        val direction = if (ascending) order else order.reversed()
+        return compareBy(nullsLast(direction)) { row: DocumentRow -> value(row)?.takeIf(String::isNotBlank) }
+    }
     return when (this) {
-        DocumentSort.Name -> byValue { it.fileName }
-        DocumentSort.Project -> byValue { it.projectName }
-        DocumentSort.SubprojectPartCode -> byValue { it.subprojectPartCode?.takeIf(String::isNotBlank) }
+        DocumentSort.Name -> byText { it.fileName }
+        DocumentSort.Project -> byText { it.projectName }
+        DocumentSort.SubprojectPartCode -> byText { it.subprojectPartCode }
         DocumentSort.Type -> byValue { it.documentType }
         DocumentSort.Date -> byValue { it.date?.takeIf(String::isNotBlank) }
         DocumentSort.Size -> byValue { it.fileSizeBytes }
