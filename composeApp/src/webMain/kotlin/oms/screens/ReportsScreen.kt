@@ -318,13 +318,12 @@ fun ReportsScreen(
                 }
             }
         }
-        if (!compact) ReportAction(LocalizationManager.t("preview_report"), Icons.Default.Visibility) { onPreviewInspection(row.report.uuid) }
         if (canCreateReports) ReportAction(LocalizationManager.t("edit_inspection"), Icons.Default.Edit) { onEditInspection(row.report.uuid) }
-        else if (!compact) Spacer(Modifier.width(48.dp))
+        else if (!compact) Spacer(Modifier.width(32.dp))
         if (canReviewReports && row.report.status == "pending_review") {
             ReportAction(LocalizationManager.t("review_report"), Icons.Default.RateReview) { reportToReview = row }
         } else if (!compact) {
-            Spacer(Modifier.width(48.dp))
+            Spacer(Modifier.width(32.dp))
         }
         ReportAction(LocalizationManager.t("open_source_file"), Icons.Default.FileDownload) {
             oms.data.openOmsDownload(oms.data.omsApiUrl("/inspection-reports/${row.report.uuid}/source-file"))
@@ -341,7 +340,7 @@ fun ReportsScreen(
                 }
                 else errorMessage = LocalizationManager.t("error_delete_report")
             } }
-        } else if (!compact) Spacer(Modifier.width(48.dp))
+        } else if (!compact) Spacer(Modifier.width(32.dp))
     }
 
     MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(onPrimary = Color.White)) {
@@ -543,14 +542,20 @@ fun ReportsScreen(
                     }
                 ) {
                     pageRows.forEach { row ->
-                        Row(Modifier.width(1_115.dp).tableRowHover().padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Column(Modifier.width(105.dp).padding(end = 6.dp),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(row.report.inspectionDate.toOmsDate())
-                                row.report.inspectionCode.takeIf { it.isNotBlank() }?.let { code ->
-                                    ExpandableTableText(code, Modifier.fillMaxWidth(), maxLines = 1,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary)
+                        Row(Modifier.width(reportTableWidth).tableRowHover().padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Row(Modifier.width(reportDateWidth), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                TableActionIconButton(LocalizationManager.t("preview_report"), Icons.Default.Visibility) {
+                                    onPreviewInspection(row.report.uuid)
+                                }
+                                Column(Modifier.weight(1f).padding(end = 6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(row.report.inspectionDate.toOmsDate())
+                                    row.report.inspectionCode.takeIf { it.isNotBlank() }?.let { code ->
+                                        ExpandableTableText(code, Modifier.fillMaxWidth(), maxLines = 1,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary)
+                                    }
                                 }
                             }
                             ReportIdentity(row, Modifier.width(220.dp).padding(end = 8.dp), mobile = false)
@@ -558,7 +563,10 @@ fun ReportsScreen(
                             ExpandableTableText(row.subprojectPartCode ?: "—", Modifier.width(160.dp).padding(end = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Box(Modifier.width(130.dp)) { ReportStatusChip(row.report.status) }
                             ExpandableTableText(row.report.authorUsername ?: "—", Modifier.width(110.dp).padding(end = 8.dp))
-                            ReportActions(row)
+                            Row(Modifier.width(reportActionsWidth), horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically) {
+                                ReportActions(row)
+                            }
                         }
                         HorizontalDivider()
                     }
@@ -1669,16 +1677,20 @@ internal fun ActiveFilterChip(label: String, value: String, onRemove: () -> Unit
     }
 }
 
+private val reportDateWidth = 144.dp
+private val reportActionsWidth = 184.dp
+private val reportTableWidth = reportDateWidth + (220 + 150 + 160 + 130 + 110).dp + reportActionsWidth
+
 @Composable
 private fun ReportTableHeader(sort: ReportSort, ascending: Boolean, onSort: (ReportSort) -> Unit) {
-    Row(Modifier.width(1_115.dp).padding(vertical = 6.dp)) {
-        SortableTableHeader(LocalizationManager.t("date"), sort == ReportSort.Date, ascending, { onSort(ReportSort.Date) }, Modifier.width(105.dp))
+    Row(Modifier.width(reportTableWidth).padding(vertical = 6.dp)) {
+        SortableTableHeader(LocalizationManager.t("date"), sort == ReportSort.Date, ascending, { onSort(ReportSort.Date) }, Modifier.width(reportDateWidth))
         SortableTableHeader(LocalizationManager.t("subproject"), sort == ReportSort.Subproject, ascending, { onSort(ReportSort.Subproject) }, Modifier.width(220.dp))
         SortableTableHeader(LocalizationManager.t("subproject_code"), sort == ReportSort.SubprojectCode, ascending, { onSort(ReportSort.SubprojectCode) }, Modifier.width(150.dp))
         SortableTableHeader(LocalizationManager.t("subproject_part_code_label"), sort == ReportSort.SubprojectPartCode, ascending, { onSort(ReportSort.SubprojectPartCode) }, Modifier.width(160.dp))
         SortableTableHeader(LocalizationManager.t("status"), sort == ReportSort.Status, ascending, { onSort(ReportSort.Status) }, Modifier.width(130.dp))
         SortableTableHeader(LocalizationManager.t("uploaded_by_short"), sort == ReportSort.Author, ascending, { onSort(ReportSort.Author) }, Modifier.width(110.dp))
-        Box(Modifier.width(240.dp).height(52.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.width(reportActionsWidth).height(52.dp), contentAlignment = Alignment.Center) {
             Text(LocalizationManager.t("actions"))
         }
     }
