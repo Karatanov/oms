@@ -179,8 +179,15 @@ fun TableScrollControls(
     showWhenStationary: Boolean = false,
     compact: Boolean = false,
     stepDistance: Float = 720f,
-    mobile: Boolean = oms.layout.LocalMobileLayout.current
+    mobile: Boolean = oms.layout.LocalMobileLayout.current,
+    desktopNavigator: Boolean = false
 ) {
+    val showEdges = compact || desktopNavigator
+    val stepSize = when {
+        compact -> 24.dp
+        desktopNavigator -> 40.dp
+        else -> 48.dp
+    }
     val maxValue = scroll.maxValue
     // Tables keep their navigator at the bottom of the screen even when a
     // wide viewport temporarily fits every column. Charts retain the compact
@@ -199,20 +206,23 @@ fun TableScrollControls(
             IconButton(
                 onClick = { scope.launch { scroll.animateScrollTo(if (end) scroll.maxValue else 0) } },
                 enabled = enabled,
-                modifier = Modifier.size(24.dp).then(if (enabled) Modifier.buttonHandCursor() else Modifier)
+                modifier = Modifier.size(if (compact) 24.dp else 32.dp).chartControlFocus().then(if (enabled) Modifier.buttonHandCursor() else Modifier)
             ) {
                 Icon(if (end) Icons.Default.LastPage else Icons.Default.FirstPage,
                     contentDescription = description, modifier = Modifier.size(18.dp))
             }
         }
     }
-    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides if (compact) 0.dp else 48.dp) {
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides if (showEdges) 0.dp else 48.dp) {
     Row(
-        Modifier.padding(horizontal = 12.dp, vertical = if (compact || mobile) 0.dp else 8.dp),
+        Modifier.padding(
+            horizontal = if (desktopNavigator) 8.dp else 12.dp,
+            vertical = if (compact || mobile) 0.dp else if (desktopNavigator) 4.dp else 8.dp
+        ),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (compact) EdgeButton(end = false)
+        if (showEdges) EdgeButton(end = false)
         HoldToScrollButton(
             tooltip = LocalizationManager.t("scroll_table_left"),
             icon = Icons.Default.KeyboardArrowLeft,
@@ -225,7 +235,7 @@ fun TableScrollControls(
             // materially faster across every shared table and bar chart.
             continuousPixelsPerFrame = 32f,
             enabled = canScroll && scroll.value > 0,
-            modifier = Modifier.size(if (compact) 24.dp else 48.dp)
+            modifier = Modifier.size(stepSize)
         )
         if (!compact) Column(
             Modifier.width(48.dp).clearAndSetSemantics {
@@ -250,9 +260,9 @@ fun TableScrollControls(
             clickDistance = stepDistance,
             continuousPixelsPerFrame = 32f,
             enabled = canScroll && scroll.value < maxValue,
-            modifier = Modifier.size(if (compact) 24.dp else 48.dp)
+            modifier = Modifier.size(stepSize)
         )
-        if (compact) EdgeButton(end = true)
+        if (showEdges) EdgeButton(end = true)
     }
 }
 }

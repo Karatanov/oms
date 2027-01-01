@@ -53,7 +53,12 @@ internal class TableScrollOverlayState {
             tonalElevation = 2.dp,
             shape = MaterialTheme.shapes.medium
         ) {
-            TableScrollControls(navigator.scroll, stepDistance = navigator.stepDistance, mobile = navigator.mobile)
+            TableScrollControls(
+                navigator.scroll,
+                stepDistance = navigator.stepDistance,
+                mobile = navigator.mobile,
+                desktopNavigator = !navigator.mobile
+            )
         }
     }
 }
