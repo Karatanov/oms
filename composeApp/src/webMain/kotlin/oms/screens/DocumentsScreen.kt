@@ -58,6 +58,35 @@ private data class DocumentRow(
     val uuid: String,
     val isSirSource: Boolean = false
 )
+@Composable
+private fun DocumentFileName(fileName: String) {
+    val extension = fileName.substringAfterLast('.', "").trimEnd().uppercase()
+    val colors = MaterialTheme.colorScheme
+    val tint = when (extension) {
+        "PDF" -> colors.error
+        "XLS", "XLSX", "XLSM", "CSV", "ODS" -> colors.tertiary
+        "DOC", "DOCX", "ODT", "RTF", "TXT" -> colors.primary
+        "PNG", "JPG", "JPEG", "WEBP", "HEIC", "TIFF", "TIF",
+        "PPT", "PPTX", "ZIP", "RAR", "7Z", "DWG", "DXF" -> colors.secondary
+        else -> null
+    }
+    Row(
+        Modifier.width(260.dp).padding(end = 8.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        if (tint != null) {
+            Surface(shape = MaterialTheme.shapes.extraSmall,
+                color = tint.copy(alpha = .1f), contentColor = tint) {
+                Text(extension, Modifier.widthIn(min = 44.dp).padding(horizontal = 4.dp, vertical = 2.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            }
+        }
+        ExpandableTableText(fileName, Modifier.weight(1f))
+    }
+}
+
 private enum class DocumentSort { Name, Project, SubprojectPartCode, Type, Date, Size }
 
 // Six data columns followed by three 48 dp action slots.
@@ -345,7 +374,7 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
                     ) {
                         pageDocuments.forEach { row ->
                             Row(Modifier.width(documentTableWidth).tableRowHover().padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                ExpandableTableText(row.fileName, Modifier.width(260.dp))
+                                DocumentFileName(row.fileName)
                                 ExpandableTableText(row.projectName, Modifier.width(210.dp))
                                 ExpandableTableText(row.subprojectPartCode ?: "—", Modifier.width(165.dp))
                                 Box(Modifier.width(140.dp)) { DocumentTypeChip(row.documentType) }
