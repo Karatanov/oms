@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -333,9 +334,24 @@ fun PageNavigation(currentPage: Int, pageCount: Int, summary: String, onPage: (I
     val lastPage = (pageCount - 1).coerceAtLeast(0)
     val mobile = oms.layout.LocalMobileLayout.current
     var editing by remember(currentPage, pageCount, mobile) { mutableStateOf(false) }
-    Text(summary, style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    if (!mobile && lastPage > 1 && !editing) {
+        val jump = LocalizationManager.t("pagination_jump")
+        OmsTooltipBox(tooltip = { Text(jump) }) {
+            WorkspaceTextButton(
+                onClick = { editing = true },
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+            ) {
+                Text(summary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f, fill = false))
+                Spacer(Modifier.width(4.dp))
+                Icon(Icons.Default.Edit, jump, Modifier.size(14.dp))
+            }
+        }
+    } else if (mobile || !editing) {
+        Text(summary, style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    }
     if (editing) {
         PageNumberEntry(pageCount, onCancel = { editing = false }) {
             editing = false
@@ -383,7 +399,14 @@ private fun PageNumberEntry(pageCount: Int, onCancel: () -> Unit, onPage: (Int) 
         OutlinedTextField(
             value = input,
             onValueChange = { value -> if (value.all { it in '0'..'9' }) input = value },
-            modifier = Modifier.weight(1f).focusRequester(focus),
+            modifier = Modifier.weight(1f).focusRequester(focus).onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) false
+                else when (event.key) {
+                    Key.Escape -> { onCancel(); true }
+                    Key.Enter, Key.NumPadEnter -> { submit(); true }
+                    else -> false
+                }
+            },
             label = { Text(jump) },
             placeholder = { Text("1–$pageCount") },
             isError = input.isNotEmpty() && target == null,
