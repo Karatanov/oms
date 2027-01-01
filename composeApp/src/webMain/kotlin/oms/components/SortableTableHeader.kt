@@ -4,6 +4,10 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -41,6 +45,10 @@ fun SortableTableHeader(
     height: Dp = OmsDimensions.TableHeaderHeight,
     maxLines: Int = 2
 ) {
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val mobile = oms.layout.LocalMobileLayout.current
+    val accent = MaterialTheme.colorScheme.primary
     var focused by remember { mutableStateOf(false) }
     val visibilityRequester = remember { BringIntoViewRequester() }
     LaunchedEffect(focused) {
@@ -63,8 +71,16 @@ fun SortableTableHeader(
     ) {
     oms.components.WorkspaceTextButton(
         onClick = onClick,
+        interactionSource = interactions,
         modifier = Modifier.fillMaxWidth().height(height).buttonHandCursor()
             .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow)
+            .drawBehind {
+                if (selected && !mobile) {
+                    val stroke = 2.dp.toPx()
+                    val y = size.height - stroke / 2
+                    drawLine(accent, Offset(0f, y), Offset(size.width, y), stroke)
+                }
+            }
             .bringIntoViewRequester(visibilityRequester)
             .onFocusChanged { focused = it.isFocused }
             .then(if (focused) Modifier.border(2.dp, MaterialTheme.colorScheme.primary) else Modifier)
@@ -77,14 +93,14 @@ fun SortableTableHeader(
             Text(title, Modifier.fillMaxWidth().padding(start = 8.dp, end = 24.dp), style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            Icon(
+            if (selected || hovered || focused || mobile) Icon(
                 when {
                     !selected -> Icons.Default.UnfoldMore
                     ascending -> Icons.Default.ArrowUpward
                     else -> Icons.Default.ArrowDownward
                 },
                 null,
-                Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).size(14.dp),
+                Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).size(if (selected) 16.dp else 14.dp),
                 tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
                     else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .6f)
             )
