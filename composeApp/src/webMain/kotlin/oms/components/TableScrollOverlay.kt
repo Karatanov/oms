@@ -45,7 +45,7 @@ internal class TableScrollOverlayState {
         if (navigator.scroll.maxValue <= 0) return
         Surface(
             modifier = Modifier.align(Alignment.BottomCenter)
-                .width(if (navigator.mobile) 176.dp else 208.dp)
+                .width(if (navigator.mobile) 176.dp else 340.dp)
                 .padding(top = 8.dp)
                 .zIndex(100f)
                 .shadow(6.dp),

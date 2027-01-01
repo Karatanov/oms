@@ -6,6 +6,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import androidx.compose.material.icons.filled.FirstPage
 import androidx.compose.material.icons.filled.LastPage
 import androidx.compose.material.icons.Icons
@@ -237,7 +238,24 @@ fun TableScrollControls(
             enabled = canScroll && scroll.value > 0,
             modifier = Modifier.size(stepSize)
         )
-        if (!compact) Column(
+        if (desktopNavigator && canScroll) {
+            val scrollLabel = LocalizationManager.t("table_scroll")
+            Slider(
+                value = scroll.value.toFloat() / maxValue,
+                onValueChange = { fraction ->
+                    val destination = (fraction * scroll.maxValue).roundToInt()
+                    scope.launch { scroll.scrollTo(destination) }
+                },
+                modifier = Modifier.weight(1f).height(40.dp).padding(horizontal = 6.dp)
+                    .semantics { contentDescription = scrollLabel }
+            )
+            Text(
+                "$percentage%",
+                modifier = Modifier.width(42.dp).clearAndSetSemantics {},
+                style = MaterialTheme.typography.labelMedium,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+        } else if (!compact) Column(
             Modifier.width(48.dp).clearAndSetSemantics {
                 contentDescription = "${LocalizationManager.t("table_scroll")}: $percentage%"
             },
