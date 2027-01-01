@@ -34,6 +34,7 @@ fun WorkspaceSearchField(value: String, onValueChange: (String) -> Unit, label: 
     modifier: Modifier = Modifier.fillMaxWidth()) {
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
+    val desktop = !oms.layout.LocalMobileLayout.current
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
     val clearSearch: () -> Unit = { onValueChange(""); focusRequester.requestFocus() }
@@ -52,20 +53,35 @@ fun WorkspaceSearchField(value: String, onValueChange: (String) -> Unit, label: 
                     MaterialTheme.shapes.small)
                 .focusRequester(focusRequester).semantics { contentDescription = label }
                 .onPreviewKeyEvent { event ->
-                    if (event.type == KeyEventType.KeyDown && event.key == Key.Escape && value.isNotEmpty()) {
-                        clearSearch(); true
-                    } else false
+                    when {
+                        event.type != KeyEventType.KeyDown || event.key != Key.Escape -> false
+                        value.isNotEmpty() -> {
+                            clearSearch()
+                            true
+                        }
+                        desktop && focused -> {
+                            focusManager.clearFocus()
+                            true
+                        }
+                        else -> false
+                    }
                 },
             decorationBox = { input ->
                 Row(Modifier.heightIn(min = 40.dp).padding(start = 8.dp, end = if (value.isEmpty()) 8.dp else 0.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Search, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OmsTooltipBox(tooltip = { Text(label) }, enabled = desktop) {
+                        Icon(Icons.Default.Search, null, Modifier.size(18.dp),
+                            tint = if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     Box(Modifier.weight(1f).padding(vertical = 4.dp), contentAlignment = Alignment.CenterStart) {
                         if (value.isEmpty()) Text(label, style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         input()
                     }
-                    if (value.isNotEmpty()) OmsTooltipBox(tooltip = { Text(LocalizationManager.t("clear_search")) }) {
+                    if (value.isNotEmpty()) OmsTooltipBox(tooltip = {
+                        val clearLabel = LocalizationManager.t("clear_search")
+                        Text(if (desktop && focused) "$clearLabel · Esc" else clearLabel)
+                    }) {
                         IconButton(onClick = clearSearch, modifier = Modifier.size(40.dp).buttonHandCursor()) {
                             Icon(Icons.Default.Close, LocalizationManager.t("clear_search"), Modifier.size(18.dp))
                         }
