@@ -231,6 +231,10 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
     }
     fun deleteDocument(row: DocumentRow) {
         val details = listOfNotNull(
+            listOfNotNull(
+                row.date.toOmsDate().takeIf(String::isNotBlank),
+                row.fileSizeBytes?.let(::formatFileSize)
+            ).joinToString(" · ").takeIf(String::isNotBlank),
             row.projectName.takeIf(String::isNotBlank)?.let { "${LocalizationManager.t("subproject")}: $it" },
             row.subprojectPartCode?.takeIf(String::isNotBlank)?.let { "${LocalizationManager.t("subproject_part_code_label")}: $it" }
         ).joinToString("\n")
@@ -422,7 +426,7 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
                                 ExpandableTableText(row.subprojectPartCode ?: "—", Modifier.width(165.dp))
                                 Box(Modifier.width(140.dp)) { DocumentTypeChip(row.documentType) }
                                 Text(row.date.toOmsDate().ifBlank { "—" }, Modifier.width(105.dp))
-                                Text(row.fileSizeBytes?.let(::formatFileSize) ?: "—", Modifier.width(90.dp))
+                                DocumentSizeCell(row.fileSizeBytes)
                                 DocumentActions(row, canManageDocuments, onDelete = { deleteDocument(row) })
                             }
                             HorizontalDivider()
@@ -730,11 +734,30 @@ private fun DocumentTableHeader(sort: DocumentSort, ascending: Boolean, onSort: 
         SortableTableHeader(LocalizationManager.t("subproject_part_code_label"), sort == DocumentSort.SubprojectPartCode, ascending, { onSort(DocumentSort.SubprojectPartCode) }, Modifier.width(165.dp))
         SortableTableHeader(LocalizationManager.t("type"), sort == DocumentSort.Type, ascending, { onSort(DocumentSort.Type) }, Modifier.width(140.dp))
         SortableTableHeader(LocalizationManager.t("date"), sort == DocumentSort.Date, ascending, { onSort(DocumentSort.Date) }, Modifier.width(105.dp))
-        SortableTableHeader(LocalizationManager.t("size"), sort == DocumentSort.Size, ascending, { onSort(DocumentSort.Size) }, Modifier.width(90.dp))
+        SortableTableHeader(LocalizationManager.t("size"), sort == DocumentSort.Size, ascending, { onSort(DocumentSort.Size) }, Modifier.width(90.dp), numeric = true)
         Box(Modifier.width(144.dp).height(oms.theme.OmsDimensions.TableHeaderHeight),
             contentAlignment = androidx.compose.ui.Alignment.Center) {
             Text(LocalizationManager.t("actions"), style = MaterialTheme.typography.labelLarge)
         }
+    }
+}
+
+@Composable
+private fun DocumentSizeCell(bytes: Long?) {
+    oms.components.OmsTooltipBox(
+        modifier = Modifier.width(90.dp),
+        enabled = bytes != null,
+        tooltip = {
+            if (bytes != null) Text("${oms.components.formatGroupedNumber(bytes)} ${LocalizationManager.t("bytes")}")
+        }
+    ) {
+        Text(
+            text = bytes?.let(::formatFileSize) ?: "—",
+            modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
+            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (bytes == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+        )
     }
 }
 
