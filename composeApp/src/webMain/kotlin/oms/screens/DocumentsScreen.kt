@@ -64,7 +64,8 @@ private fun documentExtension(fileName: String): String =
     }.orEmpty()
 
 @Composable
-private fun DocumentFileName(fileName: String) {
+private fun DocumentFileName(row: DocumentRow) {
+    val fileName = row.fileName
     val extension = documentExtension(fileName)
     val colors = MaterialTheme.colorScheme
     val tint = when (extension) {
@@ -76,10 +77,12 @@ private fun DocumentFileName(fileName: String) {
         else -> null
     }
     Row(
-        Modifier.width(260.dp).padding(end = 8.dp),
+        Modifier.width(documentNameWidth).padding(end = 8.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
+        val openLabel = LocalizationManager.t(if (row.isSirSource) "open_source_file" else "open_document")
+        TableActionIconButton("$openLabel · $fileName", Icons.AutoMirrored.Filled.OpenInNew) { openDocument(row) }
         if (tint != null) {
             Surface(shape = MaterialTheme.shapes.extraSmall,
                 color = tint.copy(alpha = .1f), contentColor = tint) {
@@ -94,8 +97,9 @@ private fun DocumentFileName(fileName: String) {
 
 private enum class DocumentSort { Name, Project, SubprojectPartCode, Type, Date, Size }
 
-// Six data columns followed by three 48 dp action slots.
-private val documentTableWidth = (260 + 210 + 165 + 140 + 105 + 90 + 144).dp
+private val documentNameWidth = 298.dp
+private val documentActionsWidth = 80.dp
+private val documentTableWidth = documentNameWidth + (210 + 165 + 140 + 105 + 90).dp + documentActionsWidth
 private enum class DocumentTypeFilter(val labelKey: String) {
     ALL("all"), CONTRACT("contract"), DESIGN("design"),
     ESTIMATE("estimate"), FINANCIAL("financial_doc"), PHOTO("photo"), SIR("sir_source_files"), OTHER("other");
@@ -421,13 +425,15 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
                     ) {
                         pageDocuments.forEach { row ->
                             Row(Modifier.width(documentTableWidth).tableRowHover().padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                DocumentFileName(row.fileName)
+                                DocumentFileName(row)
                                 ExpandableTableText(row.projectName, Modifier.width(210.dp))
                                 ExpandableTableText(row.subprojectPartCode ?: "—", Modifier.width(165.dp))
                                 Box(Modifier.width(140.dp)) { DocumentTypeChip(row.documentType) }
                                 Text(row.date.toOmsDate().ifBlank { "—" }, Modifier.width(105.dp))
                                 DocumentSizeCell(row.fileSizeBytes)
-                                DocumentActions(row, canManageDocuments, onDelete = { deleteDocument(row) })
+                                Row(Modifier.width(documentActionsWidth), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                    DocumentActions(row, canManageDocuments, onDelete = { deleteDocument(row) })
+                                }
                             }
                             HorizontalDivider()
                         }
@@ -524,7 +530,7 @@ private fun DocumentActions(row: DocumentRow, canManage: Boolean, onDelete: () -
         Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Text(if (row.isSirSource) openLabel else LocalizationManager.t("documents_open"))
-    } else TableActionIconButton(openLabel, Icons.AutoMirrored.Filled.OpenInNew) { openDocument(row) }
+    }
     if (row.isSirSource) {
         val pdfLabel = LocalizationManager.t("download_report_pdf")
         val downloadPdf = { oms.data.openOmsDownload(oms.data.omsApiUrl("/inspection-reports/${row.uuid}/export-pdf")) }
@@ -535,7 +541,7 @@ private fun DocumentActions(row: DocumentRow, canManage: Boolean, onDelete: () -
                 Text(pdfLabel)
             }
         } else TableActionIconButton(pdfLabel, Icons.Default.PictureAsPdf) { downloadPdf() }
-    } else if (!mobile) Spacer(Modifier.width(48.dp))
+    } else if (!mobile) Spacer(Modifier.width(32.dp))
     if (canManage && mobile) {
         oms.components.WorkspaceTextButton(
             onClick = onDelete,
@@ -547,7 +553,7 @@ private fun DocumentActions(row: DocumentRow, canManage: Boolean, onDelete: () -
             Text(LocalizationManager.t("delete"))
         }
     } else if (canManage) TableActionIconButton(LocalizationManager.t("delete"), Icons.Default.Delete, onDelete)
-    else if (!mobile) Spacer(Modifier.width(48.dp))
+    else if (!mobile) Spacer(Modifier.width(32.dp))
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -729,13 +735,13 @@ private fun DocumentPagination(
 @Composable
 private fun DocumentTableHeader(sort: DocumentSort, ascending: Boolean, onSort: (DocumentSort) -> Unit) {
     Row(Modifier.width(documentTableWidth).padding(vertical = 6.dp)) {
-        SortableTableHeader(LocalizationManager.t("file_name"), sort == DocumentSort.Name, ascending, { onSort(DocumentSort.Name) }, Modifier.width(260.dp))
+        SortableTableHeader(LocalizationManager.t("file_name"), sort == DocumentSort.Name, ascending, { onSort(DocumentSort.Name) }, Modifier.width(documentNameWidth))
         SortableTableHeader(LocalizationManager.t("subproject"), sort == DocumentSort.Project, ascending, { onSort(DocumentSort.Project) }, Modifier.width(210.dp))
         SortableTableHeader(LocalizationManager.t("subproject_part_code_label"), sort == DocumentSort.SubprojectPartCode, ascending, { onSort(DocumentSort.SubprojectPartCode) }, Modifier.width(165.dp))
         SortableTableHeader(LocalizationManager.t("type"), sort == DocumentSort.Type, ascending, { onSort(DocumentSort.Type) }, Modifier.width(140.dp))
         SortableTableHeader(LocalizationManager.t("date"), sort == DocumentSort.Date, ascending, { onSort(DocumentSort.Date) }, Modifier.width(105.dp))
         SortableTableHeader(LocalizationManager.t("size"), sort == DocumentSort.Size, ascending, { onSort(DocumentSort.Size) }, Modifier.width(90.dp), numeric = true)
-        Box(Modifier.width(144.dp).height(oms.theme.OmsDimensions.TableHeaderHeight),
+        Box(Modifier.width(documentActionsWidth).height(oms.theme.OmsDimensions.TableHeaderHeight),
             contentAlignment = androidx.compose.ui.Alignment.Center) {
             Text(LocalizationManager.t("actions"), style = MaterialTheme.typography.labelLarge)
         }
