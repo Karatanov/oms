@@ -234,9 +234,10 @@ fun ProcurementScreen(
         .mapNotNull { record -> (record.contractDate ?: record.estimatedContractDate)?.takeIf { it.length >= 7 }?.take(7)?.let { it to record.subProjectId } }
         .groupBy({ it.first }, { it.second })
         .mapValues { (_, codes) -> "${LocalizationManager.t("subprojects")}:\n${procurementChartCodeLines(codes)}" }
-    val hasActiveFilters = search.isNotBlank() || trancheFilter != null || oblastFilter != null ||
+    val hasColumnFilters = trancheFilter != null || oblastFilter != null ||
         subprojectFilter != null || contractTypeFilter != null || procurementMethodFilter != null ||
         statusFilter != null || signedContractMonthFilter != null
+    val hasActiveFilters = search.isNotBlank() || hasColumnFilters
     fun resetFilters() {
         search = ""; trancheFilter = null; oblastFilter = null; subprojectFilter = null
         contractTypeFilter = null; procurementMethodFilter = null; statusFilter = null; signedContractMonthFilter = null
@@ -342,26 +343,6 @@ fun ProcurementScreen(
             statusFilter?.let { add("${LocalizationManager.t("procurement_status")}: ${LocalizationManager.procurementStatus(it)}") }
             signedContractMonthFilter?.let { add("${LocalizationManager.t("signed_construction_contracts")}: $it") }
         }.joinToString(" · ")
-        val mobileFilters = oms.layout.LocalMobileLayout.current
-        if (records != null && (signedContractMonthFilter != null || (mobileFilters && hasActiveFilters))) {
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (mobileFilters) {
-                    trancheFilter?.let { ActiveFilterChip(LocalizationManager.t("tranche"), if (it == 8 || it == 1) "A" else "B") { trancheFilter = null } }
-                    oblastFilter?.let { ActiveFilterChip(LocalizationManager.t("region"), it) { oblastFilter = null } }
-                    subprojectFilter?.let { ActiveFilterChip(LocalizationManager.t("proc_subproject_id"), it) { subprojectFilter = null } }
-                    contractTypeFilter?.let { ActiveFilterChip(LocalizationManager.t("type"), procurementTypeLabel(it)) { contractTypeFilter = null } }
-                    procurementMethodFilter?.let { ActiveFilterChip(LocalizationManager.t("proc_method"), LocalizationManager.procurementValue(it)) { procurementMethodFilter = null } }
-                    statusFilter?.let { ActiveFilterChip(LocalizationManager.t("procurement_status"), LocalizationManager.procurementStatus(it)) { statusFilter = null } }
-                }
-                signedContractMonthFilter?.let { month ->
-                    ActiveFilterChip(LocalizationManager.t("signed_construction_contracts"), month) {
-                        signedContractMonthFilter = null
-                    }
-                }
-            }
-        }
-        if (records != null && visibleRecords.isEmpty()) oms.components.ContentState(LocalizationManager.t("no_search_results"))
         when {
             loadError != null -> oms.components.ContentState(loadError!!, error = true, onRetry = { reloadKey++ })
             records == null -> CircularProgressIndicator()
@@ -396,15 +377,36 @@ fun ProcurementScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp)) { ProcurementResetFiltersButton(hasActiveFilters, ::resetFilters); ExportPdf(); Pagination() }
                     }
                 }
+                if (hasColumnFilters) {
+                    FlowRow(Modifier.fillMaxWidth().padding(top = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        trancheFilter?.let { ActiveFilterChip(LocalizationManager.t("tranche"), if (it == 8 || it == 1) "A" else "B") { trancheFilter = null } }
+                        oblastFilter?.let { ActiveFilterChip(LocalizationManager.t("region"), it) { oblastFilter = null } }
+                        subprojectFilter?.let { ActiveFilterChip(LocalizationManager.t("proc_subproject_id"), it) { subprojectFilter = null } }
+                        contractTypeFilter?.let { ActiveFilterChip(LocalizationManager.t("type"), procurementTypeLabel(it)) { contractTypeFilter = null } }
+                        procurementMethodFilter?.let { ActiveFilterChip(LocalizationManager.t("proc_method"), LocalizationManager.procurementValue(it)) { procurementMethodFilter = null } }
+                        statusFilter?.let { ActiveFilterChip(LocalizationManager.t("procurement_status"), LocalizationManager.procurementStatus(it)) { statusFilter = null } }
+                        signedContractMonthFilter?.let { month ->
+                            ActiveFilterChip(LocalizationManager.t("signed_construction_contracts"), month) {
+                                signedContractMonthFilter = null
+                            }
+                        }
+                    }
+                }
                 Spacer(Modifier.height(8.dp))
                 val listStart = remember { BringIntoViewRequester() }
                 Spacer(Modifier.height(1.dp).bringIntoViewRequester(listStart))
                 Box(Modifier.onGloballyPositioned { tableTopInRootPx = it.positionInRoot().y }) {
-                    ProcurementTable(
-                        pageRecords, records.orEmpty(), trancheFilter, { trancheFilter = it }, oblastFilter, { oblastFilter = it }, subprojectFilter, { subprojectFilter = it },
-                        contractTypeFilter, { contractTypeFilter = it }, procurementMethodFilter, { procurementMethodFilter = it }, statusFilter, { statusFilter = it },
-                        contentScrollState, sortColumnIndex, sortAscending, ::selectSort
-                    )
+                    if (visibleRecords.isEmpty()) {
+                        oms.components.ContentState(LocalizationManager.t("no_search_results"))
+                    } else {
+                        ProcurementTable(
+                            pageRecords, records.orEmpty(), trancheFilter, { trancheFilter = it }, oblastFilter, { oblastFilter = it }, subprojectFilter, { subprojectFilter = it },
+                            contractTypeFilter, { contractTypeFilter = it }, procurementMethodFilter, { procurementMethodFilter = it }, statusFilter, { statusFilter = it },
+                            contentScrollState, sortColumnIndex, sortAscending, ::selectSort
+                        )
+                    }
                 }
                 if (pageCount > 1) {
                     Spacer(Modifier.height(12.dp))
