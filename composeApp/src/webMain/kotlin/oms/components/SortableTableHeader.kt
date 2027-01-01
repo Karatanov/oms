@@ -49,6 +49,7 @@ fun SortableTableHeader(
     val hovered by interactions.collectIsHoveredAsState()
     val mobile = oms.layout.LocalMobileLayout.current
     val accent = MaterialTheme.colorScheme.primary
+    val divider = MaterialTheme.colorScheme.outlineVariant
     var focused by remember { mutableStateOf(false) }
     val visibilityRequester = remember { BringIntoViewRequester() }
     LaunchedEffect(focused) {
@@ -75,6 +76,11 @@ fun SortableTableHeader(
         modifier = Modifier.fillMaxWidth().height(height).buttonHandCursor()
             .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow)
             .drawBehind {
+                if (!mobile) {
+                    val x = size.width - .5f
+                    val inset = 8.dp.toPx()
+                    drawLine(divider, Offset(x, inset), Offset(x, size.height - inset), 1f)
+                }
                 if (selected && !mobile) {
                     val stroke = 2.dp.toPx()
                     val y = size.height - stroke / 2
@@ -86,11 +92,11 @@ fun SortableTableHeader(
             .then(if (focused) Modifier.border(2.dp, MaterialTheme.colorScheme.primary) else Modifier)
             .semantics { stateDescription = sortDescription },
         shape = androidx.compose.ui.graphics.RectangleShape,
-        contentPadding = PaddingValues(horizontal = if (numeric) 8.dp else 0.dp, vertical = 4.dp),
+        contentPadding = PaddingValues(vertical = 4.dp),
         colors = ButtonDefaults.textButtonColors(contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
     ) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Text(title, Modifier.fillMaxWidth().padding(start = 8.dp, end = 24.dp), style = MaterialTheme.typography.labelLarge,
+            Text(title, Modifier.fillMaxWidth().padding(start = if (numeric) 6.dp else 8.dp, end = 24.dp), style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             if (selected || hovered || focused || mobile) Icon(
