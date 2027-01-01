@@ -332,7 +332,26 @@ fun ReportsScreen(
             oms.data.openOmsDownload(oms.data.omsApiUrl("/inspection-reports/${row.report.uuid}/export-pdf"))
         }
         if (canCreateReports) ReportAction(LocalizationManager.t("delete_report"), Icons.Default.Delete) {
-            deletion.show(row.title()) { scope.launch {
+            val report = row.report
+            val identity = listOf(
+                report.inspectionCode.trim(),
+                report.inspectionDate.toOmsDate()
+            ).filter(String::isNotBlank).joinToString(" · ").ifBlank { row.title() }
+            val project = row.localizedSubprojectName()?.takeIf(String::isNotBlank) ?: row.projectName
+            val details = buildList {
+                add(listOfNotNull(row.subprojectCode, project).filter(String::isNotBlank).distinct().joinToString(" — "))
+                row.subprojectPartCode?.takeIf(String::isNotBlank)?.let {
+                    add("${LocalizationManager.t("subproject_part_code_label")}: $it")
+                }
+                add("${LocalizationManager.t("status")}: ${LocalizationManager.t("${report.status}_status")}")
+                report.authorUsername?.takeIf(String::isNotBlank)?.let {
+                    add("${LocalizationManager.t("author")}: $it")
+                }
+                report.summary?.trim()?.takeIf {
+                    it.isNotBlank() && !it.equals(project, true) && !it.equals(report.inspectionCode.trim(), true)
+                }?.let { add(if (it.length > 180) it.take(180).trimEnd() + "…" else it) }
+            }.filter(String::isNotBlank).joinToString("\n")
+            deletion.showWithDetails(identity, details, null) { scope.launch {
                 if (OmsApiClient.deleteInspectionReport(row.report.uuid)) {
                     reports = reports.filterNot { it.report.uuid == row.report.uuid }
                     InspectionReportsScreenCache.reports = reports
