@@ -113,9 +113,13 @@ private data class ProjectActRow(
     val act: ApiFinancialRecord
 )
 
-private val financialTableWidth = if (WorkspaceBrand.legacySources) 1_681.dp else 1_586.dp
+private val ledgerAmountWidth = 176.dp
+private val ledgerActionsWidth = 96.dp
+private fun ledgerWidth(showActions: Boolean) = 1220.dp + ledgerAmountWidth +
+    (if (WorkspaceBrand.legacySources) 95.dp else 0.dp) +
+    (if (showActions) ledgerActionsWidth else 0.dp)
 
-private enum class FinancialSort { Type, Purpose, Tranche, Subproject, SubprojectCode, SubprojectPart, ActDate, Amount, Currency, Description, Author }
+private enum class FinancialSort { Type, Purpose, Tranche, Subproject, SubprojectCode, SubprojectPart, ActDate, Amount, Description }
 private enum class PaymentMonitoringSort(val labelKey: String) {
     Code("subproject_code"),
     Total("payment_monitoring_total_cost"),
@@ -409,9 +413,7 @@ fun FinancialScreen(
             FinancialSort.SubprojectPart -> it.subprojectPartName.orEmpty()
             FinancialSort.ActDate -> it.act.recordDate
             FinancialSort.Amount -> (displayCents(it.act) ?: -1L).toString().padStart(20, '0')
-            FinancialSort.Currency -> displayCurrency
             FinancialSort.Description -> (it.act.description ?: it.act.milestone).orEmpty()
-            FinancialSort.Author -> ""
         }
     }.let { if (ascending) it else it.reversed() })
     val referenceTerm = referenceQuery.trim().removePrefix("№").trim()
@@ -902,11 +904,11 @@ fun FinancialScreen(
                         HorizontalDivider()
                     }
                 },
-                header = { FinancialTableHeader(sort, ascending, ::selectSort); HorizontalDivider() }
+                header = { FinancialTableHeader(sort, ascending, displayCurrency, canManageFinancials, ::selectSort); HorizontalDivider() }
             ) {
                         pageRows.forEachIndexed { index, row ->
                             Row(
-                                Modifier.width(financialTableWidth)
+                                Modifier.width(ledgerWidth(canManageFinancials))
                                     .onGloballyPositioned { ledgerHeights[index].value = it.size.height }
                                     .tableRowHover(ledgerHover[index]).padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -918,10 +920,8 @@ fun FinancialScreen(
                                 ExpandableTableText(row.subprojectName, Modifier.width(200.dp))
                                 ExpandableTableText(row.subprojectPartName ?: "—", Modifier.width(200.dp))
                                 Text(row.act.recordDate.toOmsDate(), Modifier.width(105.dp))
-                                Text(displayCents(row.act)?.let { (it / 100.0).toMoney("").trim() } ?: "—", Modifier.width(130.dp).padding(horizontal = 8.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
-                                Text(displayCurrency, Modifier.width(65.dp))
+                                Text(displayCents(row.act)?.let { (it / 100.0).toMoney("").trim() } ?: "—", Modifier.width(ledgerAmountWidth).padding(horizontal = 8.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
                                 ExpandableTableText(row.act.description ?: row.act.milestone ?: "—", Modifier.width(250.dp).padding(end = 8.dp), maxLines = 2)
-                                Text("—", Modifier.width(75.dp))
                                 if (canManageFinancials) {
                                     TableActionIconButton(LocalizationManager.t("edit_financial_record_tooltip"), Icons.Default.Edit) { errorMessage = null; editAct = row }
                                     TableActionIconButton(LocalizationManager.t("delete_financial_record_tooltip"), Icons.Default.Delete) {
@@ -940,7 +940,7 @@ fun FinancialScreen(
                                             }
                                         }
                                     }
-                                } else Spacer(Modifier.width(96.dp))
+                                }
                             }
                             HorizontalDivider()
                         }
@@ -1716,8 +1716,8 @@ private fun FinancialRecordIdentity(row: ProjectActRow) {
 }
 
 @Composable
-private fun FinancialTableHeader(sort: FinancialSort, ascending: Boolean, onSort: (FinancialSort) -> Unit) {
-    Row(Modifier.width(financialTableWidth).padding(vertical = 6.dp)) {
+private fun FinancialTableHeader(sort: FinancialSort, ascending: Boolean, displayCurrency: String, showActions: Boolean, onSort: (FinancialSort) -> Unit) {
+    Row(Modifier.width(ledgerWidth(showActions)).padding(vertical = 6.dp)) {
         SortableTableHeader(LocalizationManager.t("subproject_code"), sort == FinancialSort.SubprojectCode, ascending, { onSort(FinancialSort.SubprojectCode) }, Modifier.width(160.dp))
         SortableTableHeader(LocalizationManager.t("type"), sort == FinancialSort.Type, ascending, { onSort(FinancialSort.Type) }, Modifier.width(95.dp))
         SortableTableHeader(LocalizationManager.t("payment_purpose"), sort == FinancialSort.Purpose, ascending, { onSort(FinancialSort.Purpose) }, Modifier.width(210.dp))
@@ -1725,11 +1725,9 @@ private fun FinancialTableHeader(sort: FinancialSort, ascending: Boolean, onSort
         SortableTableHeader(LocalizationManager.t("subproject"), sort == FinancialSort.Subproject, ascending, { onSort(FinancialSort.Subproject) }, Modifier.width(200.dp))
         SortableTableHeader(LocalizationManager.t("subproject_part"), sort == FinancialSort.SubprojectPart, ascending, { onSort(FinancialSort.SubprojectPart) }, Modifier.width(200.dp))
         SortableTableHeader(LocalizationManager.t("date"), sort == FinancialSort.ActDate, ascending, { onSort(FinancialSort.ActDate) }, Modifier.width(105.dp))
-        SortableTableHeader(LocalizationManager.t("amount"), sort == FinancialSort.Amount, ascending, { onSort(FinancialSort.Amount) }, Modifier.width(130.dp), numeric = true)
-        SortableTableHeader(LocalizationManager.t("currency_short"), sort == FinancialSort.Currency, ascending, { onSort(FinancialSort.Currency) }, Modifier.width(65.dp))
+        SortableTableHeader("${LocalizationManager.t("amount")}, $displayCurrency", sort == FinancialSort.Amount, ascending, { onSort(FinancialSort.Amount) }, Modifier.width(ledgerAmountWidth), numeric = true)
         SortableTableHeader(LocalizationManager.t("description"), sort == FinancialSort.Description, ascending, { onSort(FinancialSort.Description) }, Modifier.width(250.dp))
-        SortableTableHeader(LocalizationManager.t("author"), sort == FinancialSort.Author, ascending, { onSort(FinancialSort.Author) }, Modifier.width(75.dp))
-        Box(Modifier.width(96.dp).height(52.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { Text(LocalizationManager.t("actions"), style = MaterialTheme.typography.labelMedium) }
+        if (showActions) Box(Modifier.width(ledgerActionsWidth).height(52.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { Text(LocalizationManager.t("actions"), style = MaterialTheme.typography.labelMedium) }
     }
 }
 
