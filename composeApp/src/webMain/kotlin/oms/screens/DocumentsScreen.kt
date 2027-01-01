@@ -58,9 +58,14 @@ private data class DocumentRow(
     val uuid: String,
     val isSirSource: Boolean = false
 )
+private fun documentExtension(fileName: String): String =
+    fileName.substringAfterLast('.', "").trimEnd().uppercase().takeIf { ext ->
+        ext.length in 1..6 && ext.any { it in 'A'..'Z' } && ext.all { it in 'A'..'Z' || it in '0'..'9' }
+    }.orEmpty()
+
 @Composable
 private fun DocumentFileName(fileName: String) {
-    val extension = fileName.substringAfterLast('.', "").trimEnd().uppercase()
+    val extension = documentExtension(fileName)
     val colors = MaterialTheme.colorScheme
     val tint = when (extension) {
         "PDF" -> colors.error
@@ -116,6 +121,7 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
     var search by remember { mutableStateOf("") }
     var sort by remember { mutableStateOf(DocumentSort.Name) }
     var ascending by remember { mutableStateOf(true) }
+    var formatFilter by remember { mutableStateOf<String?>(null) }
     var typeFilter by remember { mutableStateOf(DocumentTypeFilter.ALL) }
     var loading by remember { mutableStateOf(true) }
     var loadFailed by remember { mutableStateOf(false) }
@@ -181,9 +187,13 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
             loadFailed = true
         } finally { loading = false }
     }
-    val matchingDocuments = remember(documents, search) {
+    val formats = remember(documents) {
+        documents.map { documentExtension(it.fileName) }.filter { it.isNotEmpty() }.distinct().sorted()
+    }
+    val matchingDocuments = remember(documents, search, formatFilter) {
         val terms = search.optionSearchTerms()
-        if (terms.isEmpty()) documents else documents.filter { document ->
+        if (terms.isEmpty() && formatFilter == null) documents else documents.filter { document ->
+            if (formatFilter != null && documentExtension(document.fileName) != formatFilter) return@filter false
             terms.all { term ->
                 document.fileName.contains(term, ignoreCase = true) ||
                     document.projectName.contains(term, ignoreCase = true) ||
@@ -202,7 +212,7 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
             .sortedWith(sort.comparator(ascending))
             .toList()
     }
-    LaunchedEffect(search, typeFilter, pageSize) { currentPage = 0 }
+    LaunchedEffect(search, typeFilter, formatFilter, pageSize) { currentPage = 0 }
     val pageCount = ((visibleDocuments.size + pageSize - 1) / pageSize).coerceAtLeast(1)
     if (currentPage >= pageCount) currentPage = pageCount - 1
     val pageDocuments = visibleDocuments.drop(currentPage * pageSize).take(pageSize)
@@ -249,13 +259,24 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
                 Text(LocalizationManager.t("upload_document"))
             }
         }
-        val hasFilters = search.isNotEmpty() || typeFilter != DocumentTypeFilter.ALL
+        val hasFilters = search.isNotEmpty() || formatFilter != null || typeFilter != DocumentTypeFilter.ALL
         Surface(shape = MaterialTheme.shapes.large, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
             Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val mobileDocuments = oms.layout.LocalMobileLayout.current
                 @Composable fun DocumentSearch(modifier: Modifier) {
                     oms.components.WorkspaceSearchField(search, { search = it.safeTextInput(200) },
                         LocalizationManager.t("documents_search"), modifier = modifier)
+                }
+                @Composable fun FormatPicker() {
+                    if (formats.isEmpty() && formatFilter == null) return
+                    InlineOptionPicker(
+                        options = formats, selected = formatFilter,
+                        prompt = LocalizationManager.t("documents_format"),
+                        onSelect = { formatFilter = it },
+                        clearLabel = LocalizationManager.t("all"), onClear = { formatFilter = null },
+                        showSelectionContext = true, compact = !mobileDocuments,
+                        modifier = if (mobileDocuments) Modifier.fillMaxWidth() else Modifier.width(174.dp)
+                    )
                 }
                 @Composable fun ResultControls() {
                     if (!loading && !loadFailed) {
@@ -266,26 +287,28 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
                     }
                     if (!mobileDocuments || hasFilters) {
                         oms.components.WorkspaceTextButton(
-                            onClick = { search = ""; typeFilter = DocumentTypeFilter.ALL },
+                            onClick = { search = ""; formatFilter = null; typeFilter = DocumentTypeFilter.ALL },
                             enabled = hasFilters
                         ) { Text(LocalizationManager.t("reset_filters")) }
                     }
                 }
                 if (mobileDocuments) {
                     DocumentSearch(Modifier.fillMaxWidth())
+                    FormatPicker()
                 } else {
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
                         val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
-                        if (maxWidth >= 760.dp * scale) {
+                        if (maxWidth >= 940.dp * scale) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 DocumentSearch(Modifier.weight(1f))
+                                FormatPicker()
                                 ResultControls()
                             }
                         } else {
                             Column(Modifier.fillMaxWidth()) {
                                 DocumentSearch(Modifier.fillMaxWidth())
-                                oms.components.WrappingActions(Modifier.fillMaxWidth()) { ResultControls() }
+                                oms.components.WrappingActions(Modifier.fillMaxWidth()) { FormatPicker(); ResultControls() }
                             }
                         }
                     }
