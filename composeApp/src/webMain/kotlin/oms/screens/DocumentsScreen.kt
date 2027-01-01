@@ -223,12 +223,49 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
         val hasFilters = search.isNotEmpty() || typeFilter != DocumentTypeFilter.ALL
         Surface(shape = MaterialTheme.shapes.large, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
             Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                oms.components.WorkspaceSearchField(search, { search = it.safeTextInput(200) }, LocalizationManager.t("documents_search"))
+                val mobileDocuments = oms.layout.LocalMobileLayout.current
+                @Composable fun DocumentSearch(modifier: Modifier) {
+                    oms.components.WorkspaceSearchField(search, { search = it.safeTextInput(200) },
+                        LocalizationManager.t("documents_search"), modifier = modifier)
+                }
+                @Composable fun ResultControls() {
+                    if (!loading && !loadFailed) {
+                        Text(LocalizationManager.t("documents_results")
+                            .replace("{shown}", visibleDocuments.size.toString()).replace("{total}", documents.size.toString()),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (!mobileDocuments || hasFilters) {
+                        oms.components.WorkspaceTextButton(
+                            onClick = { search = ""; typeFilter = DocumentTypeFilter.ALL },
+                            enabled = hasFilters
+                        ) { Text(LocalizationManager.t("reset_filters")) }
+                    }
+                }
+                if (mobileDocuments) {
+                    DocumentSearch(Modifier.fillMaxWidth())
+                } else {
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+                        if (maxWidth >= 760.dp * scale) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                DocumentSearch(Modifier.weight(1f))
+                                ResultControls()
+                            }
+                        } else {
+                            Column(Modifier.fillMaxWidth()) {
+                                DocumentSearch(Modifier.fillMaxWidth())
+                                oms.components.WrappingActions(Modifier.fillMaxWidth()) { ResultControls() }
+                            }
+                        }
+                    }
+                }
                 fun typeLabel(filter: DocumentTypeFilter): String {
                     val label = LocalizationManager.t(filter.labelKey)
                     return if (loading || loadFailed) label else "$label (${typeCounts.getValue(filter)})"
                 }
-                if (oms.layout.LocalMobileLayout.current) {
+                if (mobileDocuments) {
                     Text(LocalizationManager.t("type"), style = MaterialTheme.typography.labelLarge)
                     InlineOptionPicker(
                         options = DocumentTypeFilter.entries,
@@ -247,13 +284,9 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
                         }
                     }
                 }
-                oms.components.WrappingActions(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(LocalizationManager.t("documents_results")
-                        .replace("{shown}", visibleDocuments.size.toString()).replace("{total}", documents.size.toString()),
-                        Modifier, style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (hasFilters) oms.components.WorkspaceTextButton(onClick = { search = ""; typeFilter = DocumentTypeFilter.ALL }) {
-                        Text(LocalizationManager.t("reset_filters"))
+                if (mobileDocuments) {
+                    oms.components.WrappingActions(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ResultControls()
                     }
                 }
             }
