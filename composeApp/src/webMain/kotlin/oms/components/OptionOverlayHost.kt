@@ -146,22 +146,22 @@ fun OptionOverlayHost(content: @Composable () -> Unit) {
                                 Key.DirectionUp -> { active = (active - 1).coerceAtLeast(0); true }
                                 Key.MoveHome -> { active = 0; true }
                                 Key.MoveEnd -> { active = menu.labels.lastIndex.coerceAtLeast(0); true }
-                                Key.PageDown -> {
-                                    active = (active + listState.layoutInfo.visibleItemsInfo.size.coerceAtLeast(1))
-                                        .coerceAtMost(menu.labels.lastIndex.coerceAtLeast(0))
+                                Key.PageDown, Key.PageUp -> {
+                                    val layout = listState.layoutInfo
+                                    val fullRows = layout.visibleItemsInfo.count { row ->
+                                        row.offset >= layout.viewportStartOffset &&
+                                            row.offset + row.size <= layout.viewportEndOffset
+                                    }
+                                    // Keep one complete row in common between successive pages.
+                                    val step = (fullRows - 1).coerceAtLeast(1)
+                                    val delta = if (event.key == Key.PageDown) step else -step
+                                    active = (active + delta).coerceIn(0, menu.labels.lastIndex.coerceAtLeast(0))
                                     true
                                 }
-                                Key.PageUp -> {
-                                    active = (active - listState.layoutInfo.visibleItemsInfo.size.coerceAtLeast(1)).coerceAtLeast(0)
+                                Key.Spacebar, Key.Enter, Key.NumPadEnter -> {
+                                    if (active in menu.labels.indices) menu.onChoose(active)
                                     true
                                 }
-                                Key.Spacebar -> {
-                                    if (menu.multiSelect && menu.labels.isNotEmpty()) {
-                                        menu.onChoose(active)
-                                        true
-                                    } else false
-                                }
-                                Key.Enter, Key.NumPadEnter -> { if (menu.labels.isNotEmpty()) menu.onChoose(active); true }
                                 Key.Tab -> { menu.onDismiss(); true }
                                 else -> false
                             }
