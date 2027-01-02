@@ -92,7 +92,7 @@ private fun DocumentFileName(row: DocumentRow) {
                     style = MaterialTheme.typography.labelSmall, maxLines = 1)
             }
         }
-        ExpandableTableText(fileName, Modifier.weight(1f))
+        ExpandableTableText(fileName, Modifier.weight(1f), overflow = androidx.compose.ui.text.style.TextOverflow.MiddleEllipsis)
     }
 }
 

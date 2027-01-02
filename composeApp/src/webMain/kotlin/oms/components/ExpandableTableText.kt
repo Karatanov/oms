@@ -24,7 +24,8 @@ fun ExpandableTableText(
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.bodyMedium,
     color: Color = Color.Unspecified,
-    maxLines: Int = 1
+    maxLines: Int = 1,
+    overflow: TextOverflow = TextOverflow.Ellipsis
 ) {
     var truncated by remember(text) { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
@@ -44,10 +45,10 @@ fun ExpandableTableText(
             text = text,
             modifier = Modifier.fillMaxWidth(),
             maxLines = maxLines,
-            overflow = TextOverflow.Ellipsis,
+            overflow = overflow,
             style = style,
             color = if (focused && truncated) MaterialTheme.colorScheme.onPrimaryContainer else color,
-            onTextLayout = { layout -> truncated = layout.hasVisualOverflow }
+            onTextLayout = { layout -> truncated = layout.hasVisualOverflow || (layout.lineCount > 0 && layout.isLineEllipsized(0)) }
         )
     }
 }
