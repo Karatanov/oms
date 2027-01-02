@@ -435,6 +435,9 @@ fun FinancialScreen(
     val visibleActs = if (referenceKey.isEmpty()) ledgerRows else ledgerRows.filter {
         oms.urp3.financialReferenceKey(it.act.referenceNumber).contains(referenceKey, ignoreCase = true)
     }
+    val exactReferenceCount = if (referenceKey.isEmpty()) 0 else visibleActs.count {
+        oms.urp3.financialReferenceKey(it.act.referenceNumber).equals(referenceKey, ignoreCase = true)
+    }
     val pageCount = if (visibleActs.isEmpty() || pageSize == Int.MAX_VALUE) 1
     else (visibleActs.size + pageSize - 1) / pageSize
     // Filters change the data set just like on the Subprojects screen: start
@@ -806,7 +809,7 @@ fun FinancialScreen(
             var referenceTop by remember { mutableStateOf(0f) }
             fun selectReference(reference: String) {
                 val target = (pageScrollState.value + referenceTop - tableTopPaddingPx).roundToInt()
-                referenceQuery = if (referenceTerm == reference) "" else reference
+                referenceQuery = if (referenceKey.equals(oms.urp3.financialReferenceKey(reference), ignoreCase = true)) "" else reference
                 currentPage = 0
                 scope.launch {
                     withFrameNanos { }
@@ -822,6 +825,16 @@ fun FinancialScreen(
                     modifier = if (oms.layout.LocalMobileLayout.current) Modifier.fillMaxWidth() else Modifier.width(240.dp)
                         .onGloballyPositioned { referenceTop = it.positionInRoot().y }
                 )
+                if (!compactLedger && referenceKey.isNotEmpty() && visibleActs.isNotEmpty()) {
+                    val exactLabel = LocalizationManager.t("financial_exact_references")
+                        .replace("{exact}", oms.components.formatGroupedNumber(exactReferenceCount.toLong()))
+                        .replace("{found}", oms.components.formatGroupedNumber(visibleActs.size.toLong()))
+                    Box(Modifier.heightIn(min = 40.dp), contentAlignment = Alignment.CenterStart) {
+                        Text(exactLabel, style = MaterialTheme.typography.labelMedium,
+                            color = if (exactReferenceCount > 0) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
                 oms.components.CurrencySelector(displayCurrency) { displayCurrency = it }
                 if (compactLedger) {
                     oms.components.WorkspaceTextButton(onClick = { filtersExpanded = !filtersExpanded }) {
@@ -932,7 +945,7 @@ fun FinancialScreen(
                                 .tableRowHover(ledgerHover[index]).padding(vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            FinancialRecordIdentity(row, referenceTerm, ::selectReference)
+                            FinancialRecordIdentity(row, referenceKey, ::selectReference)
                         }
                         HorizontalDivider()
                     }
@@ -946,7 +959,7 @@ fun FinancialScreen(
                                     .tableRowHover(ledgerHover[index]).padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                FinancialRecordIdentity(row, referenceTerm, ::selectReference)
+                                FinancialRecordIdentity(row, referenceKey, ::selectReference)
                                 Text(LocalizationManager.t("record_type_${row.act.recordType}"), Modifier.width(95.dp))
                                 Box(Modifier.width(210.dp)) { FinancialPaymentPurposeBadge(row.act.recordType, row.act.paymentPurpose) }
                                 if (WorkspaceBrand.legacySources) Text(row.trancheNumber.financialTrancheCode(), Modifier.width(95.dp))
@@ -1744,7 +1757,8 @@ private fun FinancialRecordIdentity(row: ProjectActRow, query: String, onReferen
         row.act.referenceNumber.trim().takeIf { it.isNotEmpty() }?.let { reference ->
             val number = reference.removePrefix("№").trim()
             val label = "№ $number"
-            val action = LocalizationManager.t(if (query == number) "clear_search" else "financial_find_reference")
+            val exact = query.isNotEmpty() && oms.urp3.financialReferenceKey(number).equals(query, ignoreCase = true)
+            val action = LocalizationManager.t(if (exact) "clear_search" else "financial_find_reference")
             val hint = "$action - $label"
             oms.components.OmsTooltipBox(tooltip = { Text(hint) }) {
                 Text(
@@ -1753,6 +1767,7 @@ private fun FinancialRecordIdentity(row: ProjectActRow, query: String, onReferen
                         .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = hint) {
                             onReference(number)
                         }.padding(vertical = 2.dp),
+                    fontWeight = if (exact) FontWeight.Bold else FontWeight.Normal,
                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.MiddleEllipsis,
