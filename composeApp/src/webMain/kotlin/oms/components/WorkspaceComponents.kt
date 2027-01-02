@@ -353,7 +353,7 @@ fun PageNavigation(currentPage: Int, pageCount: Int, summary: String, onPage: (I
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
     if (editing) {
-        PageNumberEntry(pageCount, onCancel = { editing = false }) {
+        PageNumberEntry(currentPage, pageCount, onCancel = { editing = false }) {
             editing = false
             onPage(it)
         }
@@ -389,11 +389,16 @@ fun PageNavigation(currentPage: Int, pageCount: Int, summary: String, onPage: (I
 }
 
 @Composable
-private fun PageNumberEntry(pageCount: Int, onCancel: () -> Unit, onPage: (Int) -> Unit) {
+private fun PageNumberEntry(currentPage: Int, pageCount: Int, onCancel: () -> Unit, onPage: (Int) -> Unit) {
     var input by remember { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     val target = input.toIntOrNull()?.takeIf { it in 1..pageCount }
     val jump = LocalizationManager.t("pagination_jump")
+    val desktop = !oms.layout.LocalMobileLayout.current
+    fun step(delta: Int) {
+        val base = target ?: (currentPage + 1)
+        input = (base.toLong() + delta).coerceIn(1L, pageCount.toLong()).toString()
+    }
     fun submit() { if (target != null) onPage(target - 1) }
     Row(Modifier.widthIn(max = 320.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
@@ -402,6 +407,10 @@ private fun PageNumberEntry(pageCount: Int, onCancel: () -> Unit, onPage: (Int) 
             modifier = Modifier.weight(1f).focusRequester(focus).onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) false
                 else when (event.key) {
+                    Key.DirectionUp -> { step(1); true }
+                    Key.DirectionDown -> { step(-1); true }
+                    Key.PageUp -> { step(10); true }
+                    Key.PageDown -> { step(-10); true }
                     Key.Escape -> { onCancel(); true }
                     Key.Enter, Key.NumPadEnter -> { submit(); true }
                     else -> false
@@ -412,6 +421,8 @@ private fun PageNumberEntry(pageCount: Int, onCancel: () -> Unit, onPage: (Int) 
             isError = input.isNotEmpty() && target == null,
             supportingText = if (input.isNotEmpty() && target == null) {
                 { Text("1–$pageCount") }
+            } else if (desktop) {
+                { Text(LocalizationManager.t("pagination_steps")) }
             } else null,
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
