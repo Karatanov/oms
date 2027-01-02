@@ -202,7 +202,11 @@ fun TableScrollControls(
     val scope = rememberCoroutineScope()
     @Composable
     fun EdgeButton(end: Boolean) {
-        val description = LocalizationManager.t(if (end) "chart_scroll_end" else "chart_scroll_start")
+        val description = LocalizationManager.t(
+            if (desktopNavigator) {
+                if (end) "table_scroll_end" else "table_scroll_start"
+            } else if (end) "chart_scroll_end" else "chart_scroll_start"
+        )
         val enabled = canScroll && if (end) scroll.value < maxValue else scroll.value > 0
         OmsTooltipBox(tooltip = { Text(description) }) {
             IconButton(
@@ -241,30 +245,40 @@ fun TableScrollControls(
         )
         if (desktopNavigator && canScroll) {
             val scrollLabel = LocalizationManager.t("table_scroll")
-            Slider(
-                value = scroll.value.toFloat() / maxValue,
-                onValueChange = { fraction ->
-                    val destination = (fraction * scroll.maxValue).roundToInt()
-                    scope.launch { scroll.scrollTo(destination) }
-                },
-                modifier = Modifier.weight(1f).height(40.dp).padding(horizontal = 6.dp)
-                    .onPreviewKeyEvent { event ->
-                        if (event.type != KeyEventType.KeyDown || event.isAltPressed ||
-                            event.isCtrlPressed || event.isMetaPressed || event.isShiftPressed
-                        ) return@onPreviewKeyEvent false
-                        val step = stepDistance.roundToInt().coerceAtLeast(1)
-                        val target = when (event.key) {
-                            Key.MoveHome -> 0
-                            Key.MoveEnd -> scroll.maxValue
-                            Key.PageUp -> (scroll.value - step).coerceAtLeast(0)
-                            Key.PageDown -> scroll.value + minOf(step, scroll.maxValue - scroll.value)
-                            else -> return@onPreviewKeyEvent false
-                        }
-                        scope.launch { scroll.scrollTo(target) }
-                        true
+            OmsTooltipBox(
+                modifier = Modifier.weight(1f),
+                tooltip = {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(scrollLabel, style = MaterialTheme.typography.labelLarge)
+                        Text(LocalizationManager.t("table_scroll_keys"), style = MaterialTheme.typography.bodySmall)
                     }
-                    .semantics { contentDescription = scrollLabel }
-            )
+                }
+            ) {
+                Slider(
+                    value = scroll.value.toFloat() / maxValue,
+                    onValueChange = { fraction ->
+                        val destination = (fraction * scroll.maxValue).roundToInt()
+                        scope.launch { scroll.scrollTo(destination) }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 6.dp)
+                        .onPreviewKeyEvent { event ->
+                            if (event.type != KeyEventType.KeyDown || event.isAltPressed ||
+                                event.isCtrlPressed || event.isMetaPressed || event.isShiftPressed
+                            ) return@onPreviewKeyEvent false
+                            val step = stepDistance.roundToInt().coerceAtLeast(1)
+                            val target = when (event.key) {
+                                Key.MoveHome -> 0
+                                Key.MoveEnd -> scroll.maxValue
+                                Key.PageUp -> (scroll.value - step).coerceAtLeast(0)
+                                Key.PageDown -> scroll.value + minOf(step, scroll.maxValue - scroll.value)
+                                else -> return@onPreviewKeyEvent false
+                            }
+                            scope.launch { scroll.scrollTo(target) }
+                            true
+                        }
+                        .semantics { contentDescription = scrollLabel }
+                )
+            }
             Text(
                 "$percentage%",
                 modifier = Modifier.width(42.dp).clearAndSetSemantics {},
