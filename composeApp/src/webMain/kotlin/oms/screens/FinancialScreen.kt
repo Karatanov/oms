@@ -2246,13 +2246,43 @@ private fun PaymentMonitoringTransactionTable(
     val totals = remember(filteredRows) { paymentTransactionTotals(filteredRows) }
     LaunchedEffect(normalizedQuery, exactCode, selectedMonth) { page = 0 }
     if (transactions.isEmpty() && normalizedQuery.isBlank()) return
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-        val backLabel = LocalizationManager.t("payment_back_to_search")
-        oms.components.OmsTooltipBox(tooltip = { Text(backLabel) }) {
-            oms.components.WorkspaceIconButton(onClick = onReturnToSearch, modifier = Modifier.size(40.dp)) {
-                Icon(Icons.Default.KeyboardArrowUp, backLabel, Modifier.size(20.dp))
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val showTotals = rows.size > 8 && maxWidth >= 900.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            if (showTotals) {
+                val amounts = listOfNotNull(
+                    totals.amountUah?.toMoney(LocalizationManager.currencyLabel("UAH")),
+                    totals.amountEur?.toMoney("EUR")
+                )
+                if (amounts.isNotEmpty()) {
+                    oms.components.OmsTooltipBox(
+                        modifier = Modifier.widthIn(max = maxWidth * 0.5f),
+                        tooltip = { Text(LocalizationManager.t("table_totals_hint")) }
+                    ) {
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.surfaceContainerLow
+                        ) {
+                            Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(LocalizationManager.t("table_total"), style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(amounts.joinToString(" · "),
+                                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                                    color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                    }
+                }
+            }
+            val backLabel = LocalizationManager.t("payment_back_to_search")
+            oms.components.OmsTooltipBox(tooltip = { Text(backLabel) }) {
+                oms.components.WorkspaceIconButton(onClick = onReturnToSearch, modifier = Modifier.size(40.dp)) {
+                    Icon(Icons.Default.KeyboardArrowUp, backLabel, Modifier.size(20.dp))
+                }
             }
         }
     }
