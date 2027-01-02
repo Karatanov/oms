@@ -580,7 +580,7 @@ fun ProjectsTable(
     }
     var expandedParentIds by if (searchTerms.isEmpty()) normalExpansion else searchExpansion
     var pageSize by rememberTablePageSize("projects")
-    var currentPage by remember(projects, searchTerms, sortColumn, ascending, pageSize) { mutableStateOf(0) }
+    var currentPage by remember(projects, searchTerms, sortColumn, ascending) { mutableStateOf(0) }
 
     val parentIds = remember(projects) {
         val referenced = projects.filterNot { it.projectType.equals("project", true) }
@@ -672,7 +672,7 @@ fun ProjectsTable(
                             Text(LocalizationManager.t("export_pdf"))
                         }
                     }
-                    ProjectPagination(pageSize, currentPage, pageCount, sortedProjects.size, { pageSize = it }) {
+                    ProjectPagination(pageSize, currentPage, pageCount, sortedProjects.size, { currentPage = oms.components.pageAfterResize(currentPage, pageSize, it); pageSize = it }) {
                         currentPage = it.coerceIn(0, pageCount - 1)
                     }
                 }
@@ -694,7 +694,7 @@ fun ProjectsTable(
                 oms.components.WorkspaceSearchField(value = searchText, onValueChange = onSearchTextChange, label = LocalizationManager.t("search_project"), modifier = Modifier.fillMaxWidth())
                 oms.components.WrappingActions(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                     onExportPdf?.let { export -> oms.components.WorkspaceOutlinedButton(onClick = { export(sortedProjects.map { it.project.id }) }, enabled = sortedProjects.isNotEmpty()) { Text(LocalizationManager.t("export_pdf")) } }
-                    ProjectPagination(pageSize, currentPage, pageCount, sortedProjects.size, { pageSize = it }) { currentPage = it.coerceIn(0, pageCount - 1) }
+                    ProjectPagination(pageSize, currentPage, pageCount, sortedProjects.size, { currentPage = oms.components.pageAfterResize(currentPage, pageSize, it); pageSize = it }) { currentPage = it.coerceIn(0, pageCount - 1) }
                 }
             }
         }
@@ -770,6 +770,7 @@ fun ProjectsTable(
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 ProjectPagination(pageSize, currentPage, pageCount, sortedProjects.size, {
+                    currentPage = oms.components.pageAfterResize(currentPage, pageSize, it)
                     pageSize = it
                     pagingScope.launch { listStart.bringIntoView() }
                 }) {

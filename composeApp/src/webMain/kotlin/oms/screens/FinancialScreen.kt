@@ -425,7 +425,7 @@ fun FinancialScreen(
     else (visibleActs.size + pageSize - 1) / pageSize
     // Filters change the data set just like on the Subprojects screen: start
     // from page one so the pagination status always describes visible rows.
-    LaunchedEffect(recordTypeFilter, paymentPurposeFilter, trancheFilter, subprojectFilter, regionFilter, chartMonthFilter, yearFilter, pageSize) {
+    LaunchedEffect(recordTypeFilter, paymentPurposeFilter, trancheFilter, subprojectFilter, regionFilter, chartMonthFilter, yearFilter) {
         currentPage = 0
     }
     LaunchedEffect(visibleActs.size, pageSize) { currentPage = currentPage.coerceIn(0, pageCount - 1) }
@@ -776,7 +776,7 @@ fun FinancialScreen(
                         Spacer(Modifier.width(6.dp))
                         Text(pdfLabel)
                     }
-                    FinancialPagination(pageSize, currentPage, pageCount, visibleActs.size, { pageSize = it }) {
+                    FinancialPagination(pageSize, currentPage, pageCount, visibleActs.size, { currentPage = oms.components.pageAfterResize(currentPage, pageSize, it); pageSize = it }) {
                         currentPage = it.coerceIn(0, pageCount - 1)
                     }
                 }
@@ -854,7 +854,7 @@ fun FinancialScreen(
                 }
             }
             if (compactLedger && hasRecords) {
-                FinancialPagination(pageSize, currentPage, pageCount, visibleActs.size, { pageSize = it }) {
+                FinancialPagination(pageSize, currentPage, pageCount, visibleActs.size, { currentPage = oms.components.pageAfterResize(currentPage, pageSize, it); pageSize = it }) {
                     currentPage = it.coerceIn(0, pageCount - 1)
                 }
             }
@@ -948,7 +948,7 @@ fun FinancialScreen(
 
             if (pageCount > 1) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    FinancialPagination(pageSize, currentPage, pageCount, visibleActs.size, { pageSize = it }) {
+                    FinancialPagination(pageSize, currentPage, pageCount, visibleActs.size, { currentPage = oms.components.pageAfterResize(currentPage, pageSize, it); pageSize = it }) {
                         currentPage = it.coerceIn(0, pageCount - 1)
                     }
                 }
@@ -2039,7 +2039,7 @@ private fun PaymentMonitoringCard(
                     }
                     PaymentTablePagination(safePage, pageCount, rows.size, pageSize,
                         onNavigate = { onScrollToSection(searchTop) },
-                        onPageSize = { pageSize = it; page = 0 }, onPage = { page = it })
+                        onPageSize = { page = oms.components.pageAfterResize(safePage, pageSize, it); pageSize = it }, onPage = { page = it })
                 }
                 var registerTop by remember { mutableStateOf(0f) }
                 Column(Modifier.fillMaxWidth().onGloballyPositioned {
@@ -2307,7 +2307,7 @@ private fun PaymentMonitoringTransactionTable(
     }
     PaymentTablePagination(safePage, pageCount, rows.size, pageSize,
         onNavigate = onReturnToRegister,
-        onPageSize = { pageSize = it; page = 0 }, onPage = { page = it })
+        onPageSize = { page = oms.components.pageAfterResize(safePage, pageSize, it); pageSize = it }, onPage = { page = it })
 }
 
 @Composable

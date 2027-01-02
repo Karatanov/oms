@@ -511,7 +511,7 @@ fun ReportsScreen(
         Spacer(Modifier.fillMaxWidth().height(1.dp).onGloballyPositioned { reportListTopInRoot = it.positionInRoot().y })
         var pageSize by oms.components.rememberTablePageSize("reports")
         var page by remember(search, status, subprojectFilter, subprojectCodeFilter, subprojectPartCodeFilter,
-            authorFilter, inspectionYear, inspectionMonth, sort, ascending, language, pageSize) { mutableStateOf(0) }
+            authorFilter, inspectionYear, inspectionMonth, sort, ascending, language) { mutableStateOf(0) }
         val pageCount = if (visible.isEmpty()) 1 else (visible.size - 1) / pageSize + 1
         val currentPage = page.coerceIn(0, pageCount - 1)
         val pageRows = visible.drop(currentPage * pageSize).take(pageSize)
@@ -526,6 +526,7 @@ fun ReportsScreen(
             oms.components.AdaptivePagination(sizeControls = {
                 oms.components.PageSizePicker(pageSize, {
                     if (it != pageSize) {
+                        page = oms.components.pageAfterResize(currentPage, pageSize, it)
                         pageSize = it
                         returnToList()
                     }

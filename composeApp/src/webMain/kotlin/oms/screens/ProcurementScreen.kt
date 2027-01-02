@@ -329,7 +329,7 @@ fun ProcurementScreen(
                 sortAscending = true
             }
         }
-        LaunchedEffect(search, trancheFilter, oblastFilter, subprojectFilter, contractTypeFilter, procurementMethodFilter, statusFilter, signedContractMonthFilter, pageSize) { currentPage = 0 }
+        LaunchedEffect(search, trancheFilter, oblastFilter, subprojectFilter, contractTypeFilter, procurementMethodFilter, statusFilter, signedContractMonthFilter) { currentPage = 0 }
         val pageCount = if (visibleRecords.isEmpty() || pageSize == Int.MAX_VALUE) 1 else (visibleRecords.size + pageSize - 1) / pageSize
         if (currentPage >= pageCount) currentPage = (pageCount - 1).coerceAtLeast(0)
         val pageRecords = if (pageSize == Int.MAX_VALUE) visibleRecords else visibleRecords.drop(currentPage * pageSize).take(pageSize)
@@ -352,7 +352,7 @@ fun ProcurementScreen(
                         value = search, onValueChange = { search = it.safeTextInput(200) },
                         label = LocalizationManager.t("procurement_search"), modifier = modifier
                     )
-                    @Composable fun Pagination() = ProcurementPagination(pageSize, currentPage, pageCount, visibleRecords.size, { pageSize = it }) { currentPage = it.coerceIn(0, pageCount - 1) }
+                    @Composable fun Pagination() = ProcurementPagination(pageSize, currentPage, pageCount, visibleRecords.size, { currentPage = oms.components.pageAfterResize(currentPage, pageSize, it); pageSize = it }) { currentPage = it.coerceIn(0, pageCount - 1) }
                     @Composable fun ExportPdf() = oms.components.WorkspaceOutlinedButton(
                         onClick = {
                             oms.data.openOmsDownload(
@@ -416,7 +416,7 @@ fun ProcurementScreen(
                             currentPage = currentPage,
                             pageCount = pageCount,
                             total = visibleRecords.size,
-                            onPageSize = { pageSize = it; scope.launch { listStart.bringIntoView() } },
+                            onPageSize = { currentPage = oms.components.pageAfterResize(currentPage, pageSize, it); pageSize = it; scope.launch { listStart.bringIntoView() } },
                             onPage = { currentPage = it.coerceIn(0, pageCount - 1); scope.launch { listStart.bringIntoView() } }
                         )
                     }

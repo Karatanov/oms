@@ -59,3 +59,7 @@ fun <T> rememberTableSetting(key: String, initial: T, decode: (String) -> T): Mu
 fun rememberTablePageSize(key: String) = rememberTableSetting("$key.pageSize", 20) {
     it.toInt().also { size -> require(size in listOf(20, 50, 100, Int.MAX_VALUE)) }
 }
+
+// Keep the first record of the old page within the new page.
+internal fun pageAfterResize(page: Int, oldSize: Int, newSize: Int): Int =
+    (page.toLong() * oldSize / newSize).toInt()

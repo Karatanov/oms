@@ -224,7 +224,7 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
             .sortedWith(sort.comparator(ascending))
             .toList()
     }
-    LaunchedEffect(search, typeFilter, formatFilter, pageSize) { currentPage = 0 }
+    LaunchedEffect(search, typeFilter, formatFilter) { currentPage = 0 }
     val pageCount = ((visibleDocuments.size + pageSize - 1) / pageSize).coerceAtLeast(1)
     if (currentPage >= pageCount) currentPage = pageCount - 1
     val pageDocuments = visibleDocuments.drop(currentPage * pageSize).take(pageSize)
@@ -408,8 +408,8 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     DocumentPagination(pageSize, currentPage, pageCount, visibleDocuments.size, {
+                        currentPage = oms.components.pageAfterResize(currentPage, pageSize, it)
                         pageSize = it
-                        currentPage = 0
                         returnToStart()
                     }, {
                         currentPage = it.coerceIn(0, pageCount - 1)
