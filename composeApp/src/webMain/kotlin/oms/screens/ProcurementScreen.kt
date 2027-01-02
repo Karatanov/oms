@@ -319,20 +319,26 @@ fun ProcurementScreen(
             oms.components.registryTextOrder(if (sortLanguage == Language.EN) "en" else "uk-UA")
         }
         val candidates = records.orEmpty().filter { record ->
-            (trancheFilter == null || record.batchId == trancheFilter) &&
             (oblastFilter == null || record.oblastName == oblastFilter) &&
-            (subprojectFilter == null || record.subProjectId == subprojectFilter) &&
             (signedContractMonthFilter == null || (record.contractDate ?: record.estimatedContractDate)?.take(7) == signedContractMonthFilter) &&
             record.matchesProcurementSearch(searchTerms)
         }
         val counts = ProcurementFilterCounts()
         val visibleRecords = candidates.filter { record ->
+            val matchesTranche = trancheFilter == null || record.batchId == trancheFilter
+            val matchesProject = subprojectFilter == null || record.subProjectId == subprojectFilter
+            if (!matchesTranche && !matchesProject) return@filter false
             val type = record.procurementTypeCode()
             val method = record.procurementMethod
             val matchesType = contractTypeFilter == null || type == contractTypeFilter
             val matchesMethod = procurementMethodFilter == null || method == procurementMethodFilter
             val matchesStatus = statusFilter?.let { sameProcurementStatus(record.purchaseStatus, it) } ?: true
             // Each menu previews replacing its own selection while retaining the other filters.
+            if (matchesType && matchesMethod && matchesStatus) {
+                if (matchesTranche) counts.projects.increment(record.subProjectId)
+                if (matchesProject) counts.tranches.increment(record.batchId)
+            }
+            if (!matchesTranche || !matchesProject) return@filter false
             if (matchesMethod && matchesStatus && type != null) counts.types.increment(type)
             if (matchesType && matchesStatus && method != null) counts.methods.increment(method)
             if (matchesType && matchesMethod && !record.purchaseStatus.isNullOrBlank()) {
@@ -596,6 +602,7 @@ private fun ProcurementTable(
             pinnedStartWidth = columnWidths.first().dp,
             pinnedStartHeader = {
                 ProcurementFrozenCodeHeader(
+                    counts = counts,
                     records = allRecords,
                     subprojectFilter = subprojectFilter,
                     onSubprojectChange = onSubprojectChange,
@@ -637,6 +644,7 @@ private fun ProcurementTable(
  */
 @Composable
 private fun ProcurementFrozenCodeHeader(
+    counts: ProcurementFilterCounts,
     records: List<ApiProcurementRecord>,
     subprojectFilter: String?,
     onSubprojectChange: (String?) -> Unit,
@@ -646,7 +654,7 @@ private fun ProcurementFrozenCodeHeader(
 ) {
     Column(Modifier.width(columnWidths.first().dp).background(MaterialTheme.colorScheme.surface)) {
         Box(Modifier.height(procurementFilterHeight).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
-            ProcurementProjectPicker(records, subprojectFilter, onSubprojectChange)
+            ProcurementProjectPicker(counts, records, subprojectFilter, onSubprojectChange)
         }
         Box(Modifier.height(procurementHeaderHeight).padding(vertical = 2.dp),
             contentAlignment = Alignment.CenterStart) {
@@ -694,6 +702,7 @@ private fun ProcurementCodeCell(record: ApiProcurementRecord) {
 
 @Composable
 private fun ProcurementProjectPicker(
+    counts: ProcurementFilterCounts,
     records: List<ApiProcurementRecord>,
     selected: String?,
     onChange: (String?) -> Unit
@@ -718,13 +727,16 @@ private fun ProcurementProjectPicker(
         prompt = LocalizationManager.t("proc_subproject_id"), onSelect = onChange,
         menuLabel = { code ->
             val name = labels[code].orEmpty()
-            if (name.isBlank() || name == code) code else "$code — $name"
+            val countedCode = counts.label(code, counts.projects[code])
+            if (name.isBlank() || name == code) countedCode else "$countedCode — $name"
         },
         clearLabel = LocalizationManager.t("all"), onClear = { onChange(null) }
     )
 }
 
 private class ProcurementFilterCounts {
+    val projects = mutableMapOf<String, Int>()
+    val tranches = mutableMapOf<Int, Int>()
     val types = mutableMapOf<String, Int>()
     val methods = mutableMapOf<String, Int>()
     val statuses = mutableMapOf<String, Int>()
@@ -733,7 +745,7 @@ private class ProcurementFilterCounts {
         "$text (${oms.components.formatGroupedNumber((count ?: 0).toLong())})"
 }
 
-private fun MutableMap<String, Int>.increment(key: String) {
+private fun <K> MutableMap<K, Int>.increment(key: K) {
     this[key] = (this[key] ?: 0) + 1
 }
 
@@ -754,6 +766,11 @@ private fun ProcurementFilters(
     statusFilter: String?,
     onStatusChange: (String?) -> Unit
 ) {
+    fun trancheLabel(id: Int) = when (id) {
+        8, 1 -> LocalizationManager.t("tranche_a")
+        9, 2 -> LocalizationManager.t("tranche_b")
+        else -> id.toString()
+    }
     Row(
         Modifier.width(procurementTableWidth).height(procurementFilterHeight).padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -762,7 +779,7 @@ private fun ProcurementFilters(
             val width = columnWidths[index]
             Box(Modifier.width(width.dp).padding(horizontal = 6.dp)) {
                 when (index) {
-                    0 -> ProcurementProjectPicker(records, subprojectFilter, onSubprojectChange)
+                    0 -> ProcurementProjectPicker(counts, records, subprojectFilter, onSubprojectChange)
                     1 -> InlineOptionPicker(
                         if (WorkspaceBrand.legacySources) records.mapNotNull { it.procurementTypeCode() }.distinct().sorted()
                         else oms.urp3.StandaloneContractType.entries.map { it.code }, contractTypeFilter,
@@ -774,7 +791,8 @@ private fun ProcurementFilters(
                     2 -> InlineOptionPicker(
                         records.map { it.batchId }.distinct().sorted(), trancheFilter,
                         LocalizationManager.t("tranche"), onTrancheChange,
-                        itemLabel = { if (it == 8 || it == 1) LocalizationManager.t("tranche_a") else if (it == 9 || it == 2) LocalizationManager.t("tranche_b") else it.toString() },
+                        itemLabel = ::trancheLabel,
+                        menuLabel = { counts.label(trancheLabel(it), counts.tranches[it]) },
                         clearLabel = LocalizationManager.t("all"), onClear = { onTrancheChange(null) }
                     )
                     5 -> InlineOptionPicker(
