@@ -23,6 +23,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.*
@@ -247,12 +248,27 @@ fun TableScrollControls(
                     scope.launch { scroll.scrollTo(destination) }
                 },
                 modifier = Modifier.weight(1f).height(40.dp).padding(horizontal = 6.dp)
+                    .onPreviewKeyEvent { event ->
+                        if (event.type != KeyEventType.KeyDown || event.isAltPressed ||
+                            event.isCtrlPressed || event.isMetaPressed || event.isShiftPressed
+                        ) return@onPreviewKeyEvent false
+                        val step = stepDistance.roundToInt().coerceAtLeast(1)
+                        val target = when (event.key) {
+                            Key.MoveHome -> 0
+                            Key.MoveEnd -> scroll.maxValue
+                            Key.PageUp -> (scroll.value - step).coerceAtLeast(0)
+                            Key.PageDown -> scroll.value + minOf(step, scroll.maxValue - scroll.value)
+                            else -> return@onPreviewKeyEvent false
+                        }
+                        scope.launch { scroll.scrollTo(target) }
+                        true
+                    }
                     .semantics { contentDescription = scrollLabel }
             )
             Text(
                 "$percentage%",
                 modifier = Modifier.width(42.dp).clearAndSetSemantics {},
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
         } else if (!compact) Column(
