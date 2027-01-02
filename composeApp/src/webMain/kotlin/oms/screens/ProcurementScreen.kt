@@ -19,6 +19,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Refresh
@@ -770,28 +773,39 @@ private fun ProcurementRow(
                 oms.components.OmsBadge(value, procurementStatusColor(record?.purchaseStatus ?: value))
             } else if (!isHeader && index == 5 && value.isNotBlank()) Box(Modifier.width(width.dp).padding(horizontal = 6.dp)) {
                 oms.components.OmsBadge(value, procurementMethodColor(record?.procurementMethod ?: value))
-            } else if (!isHeader && index == 9 && value.isNotBlank()) {
-                Text(
-                    value,
-                    Modifier.width(width.dp).padding(horizontal = 6.dp)
-                        .clickable { uriHandler.openUri(record?.prozorroTenderId?.toProzorroTenderUrl() ?: value.toProzorroTenderUrl()) },
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    textDecoration = TextDecoration.Underline
-                )
-            } else if (!isHeader && index == 10 && value.isNotBlank()) {
-                Text(
-                    value,
-                    Modifier.width(width.dp).padding(horizontal = 6.dp)
-                        .clickable { uriHandler.openUri(record?.contractLink ?: value) },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    textDecoration = TextDecoration.Underline
-                )
+            } else if (index in 9..10 && value.isNotBlank()) {
+                val source = value.trim()
+                val url = if (index == 9) source.toProzorroTenderUrl() else source
+                val label = when {
+                    index == 10 -> LocalizationManager.t("contract")
+                    source.startsWith("http://", true) || source.startsWith("https://", true) ->
+                        tenderReference.find(source.substringBefore('?').substringBefore('#'))?.value
+                            ?: source.substringAfter("://").substringBefore('/').ifBlank { "Prozorro" }
+                    else -> source
+                }
+                oms.components.OmsTooltipBox(
+                    modifier = Modifier.width(width.dp).padding(horizontal = 6.dp),
+                    tooltip = { Text(url) }
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().pointerHoverIcon(PointerIcon.Hand)
+                            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = url) {
+                                uriHandler.openUri(url)
+                            }.padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)
+                    ) {
+                        Text(
+                            label, Modifier.weight(1f, fill = false),
+                            maxLines = 1, overflow = TextOverflow.MiddleEllipsis,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            textDecoration = TextDecoration.Underline
+                        )
+                        Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(14.dp),
+                            tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
             } else if (!isHeader && index == 0 && subprojectMapUrl != null) {
                 Text(
                     value,
@@ -985,6 +999,8 @@ private fun sameProcurementStatus(first: String?, second: String?): Boolean =
 
 private fun String?.isPublishedInOjeu(): Boolean =
     this?.contains("так", ignoreCase = true) == true || this?.contains("yes", ignoreCase = true) == true
+
+private val tenderReference = Regex("UA-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]+-[a-z]", RegexOption.IGNORE_CASE)
 
 private fun String.toProzorroTenderUrl(): String =
     if (startsWith("https://", ignoreCase = true) || startsWith("http://", ignoreCase = true)) this
