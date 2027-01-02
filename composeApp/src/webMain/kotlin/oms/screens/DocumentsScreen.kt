@@ -68,7 +68,7 @@ private fun documentExtension(fileName: String): String =
     }.orEmpty()
 
 @Composable
-private fun DocumentFileName(row: DocumentRow, activeFormat: String?, onFormat: (String?) -> Unit) {
+private fun DocumentFileName(row: DocumentRow, modifier: Modifier, activeFormat: String?, onFormat: (String?) -> Unit) {
     val fileName = row.fileName
     val extension = documentExtension(fileName)
     val colors = MaterialTheme.colorScheme
@@ -81,7 +81,7 @@ private fun DocumentFileName(row: DocumentRow, activeFormat: String?, onFormat: 
         else -> colors.onSurfaceVariant
     }
     Row(
-        Modifier.width(documentNameWidth).padding(end = 8.dp),
+        modifier.padding(end = 8.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -476,20 +476,21 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
                 val showActions = canManageDocuments || remember(visibleDocuments) {
                     visibleDocuments.any { it.isSirSource }
                 }
-                Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+                BoxWithConstraints(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+                    val tableWidth = (maxWidth - 32.dp).coerceAtLeast(documentTableWidth(showActions))
                     oms.components.ScrollableTable(
                         Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                         pageScrollState = pageScrollState,
-                        header = { DocumentTableHeader(sort, ascending, showActions, ::selectSort); HorizontalDivider() }
+                        header = { DocumentTableHeader(sort, ascending, tableWidth, showActions, ::selectSort); HorizontalDivider() }
                     ) {
                         pageDocuments.forEach { row ->
-                            Row(Modifier.width(documentTableWidth(showActions)).tableRowHover().padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                DocumentFileName(row, formatFilter) { format ->
+                            Row(Modifier.width(tableWidth).tableRowHover().padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                DocumentFileName(row, Modifier.weight(documentNameWidth.value), formatFilter) { format ->
                                     formatFilter = format
                                     currentPage = 0
                                     scope.launch { listStart.bringIntoView() }
                                 }
-                                ExpandableTableText(row.projectName, Modifier.width(210.dp))
+                                ExpandableTableText(row.projectName, Modifier.weight(210f))
                                 ExpandableTableText(row.subprojectPartCode ?: "—", Modifier.width(165.dp))
                                 Box(Modifier.width(140.dp)) { DocumentTypeChip(row.documentType) }
                                 Text(
@@ -800,10 +801,10 @@ private fun DocumentPagination(
 }
 
 @Composable
-private fun DocumentTableHeader(sort: DocumentSort, ascending: Boolean, showActions: Boolean, onSort: (DocumentSort) -> Unit) {
-    Row(Modifier.width(documentTableWidth(showActions)).padding(vertical = 6.dp)) {
-        SortableTableHeader(LocalizationManager.t("file_name"), sort == DocumentSort.Name, ascending, { onSort(DocumentSort.Name) }, Modifier.width(documentNameWidth))
-        SortableTableHeader(LocalizationManager.t("subproject"), sort == DocumentSort.Project, ascending, { onSort(DocumentSort.Project) }, Modifier.width(210.dp))
+private fun DocumentTableHeader(sort: DocumentSort, ascending: Boolean, tableWidth: androidx.compose.ui.unit.Dp, showActions: Boolean, onSort: (DocumentSort) -> Unit) {
+    Row(Modifier.width(tableWidth).padding(vertical = 6.dp)) {
+        SortableTableHeader(LocalizationManager.t("file_name"), sort == DocumentSort.Name, ascending, { onSort(DocumentSort.Name) }, Modifier.weight(documentNameWidth.value))
+        SortableTableHeader(LocalizationManager.t("subproject"), sort == DocumentSort.Project, ascending, { onSort(DocumentSort.Project) }, Modifier.weight(210f))
         SortableTableHeader(LocalizationManager.t("subproject_part_code_label"), sort == DocumentSort.SubprojectPartCode, ascending, { onSort(DocumentSort.SubprojectPartCode) }, Modifier.width(165.dp))
         SortableTableHeader(LocalizationManager.t("type"), sort == DocumentSort.Type, ascending, { onSort(DocumentSort.Type) }, Modifier.width(140.dp))
         SortableTableHeader(LocalizationManager.t("date"), sort == DocumentSort.Date, ascending, { onSort(DocumentSort.Date) }, Modifier.width(105.dp))

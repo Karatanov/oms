@@ -560,17 +560,18 @@ fun ReportsScreen(
             // Card clips translated children in Web/Wasm.  A drawn surface keeps
             // the same light table background while allowing its header to stick
             // above the scrolling page.
-            Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+            BoxWithConstraints(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+                val tableWidth = (maxWidth - 32.dp).coerceAtLeast(reportTableWidth)
                 oms.components.ScrollableTable(
                     Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 16.dp),
                     pageScrollState = contentScrollState,
                     header = {
-                        ReportTableHeader(sort, ascending, ::selectSort)
+                        ReportTableHeader(sort, ascending, tableWidth, ::selectSort)
                         HorizontalDivider()
                     }
                 ) {
                     pageRows.forEach { row ->
-                        Row(Modifier.width(reportTableWidth).tableRowHover().padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Row(Modifier.width(tableWidth).tableRowHover().padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Row(Modifier.width(reportDateWidth), verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 TableActionIconButton(LocalizationManager.t("preview_report"), Icons.Default.Visibility) {
@@ -586,7 +587,7 @@ fun ReportsScreen(
                                     }
                                 }
                             }
-                            ReportIdentity(row, Modifier.width(220.dp).padding(end = 8.dp), mobile = false)
+                            ReportIdentity(row, Modifier.weight(1f).padding(end = 8.dp), mobile = false)
                             ExpandableTableText(row.subprojectCode ?: "—", Modifier.width(150.dp).padding(end = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             ExpandableTableText(row.subprojectPartCode ?: "—", Modifier.width(160.dp).padding(end = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Box(Modifier.width(130.dp)) { ReportStatusChip(row.report.status) }
@@ -1732,10 +1733,10 @@ private val reportActionsWidth = 184.dp
 private val reportTableWidth = reportDateWidth + (220 + 150 + 160 + 130 + 110).dp + reportActionsWidth
 
 @Composable
-private fun ReportTableHeader(sort: ReportSort, ascending: Boolean, onSort: (ReportSort) -> Unit) {
-    Row(Modifier.width(reportTableWidth).padding(vertical = 6.dp)) {
+private fun ReportTableHeader(sort: ReportSort, ascending: Boolean, tableWidth: androidx.compose.ui.unit.Dp, onSort: (ReportSort) -> Unit) {
+    Row(Modifier.width(tableWidth).padding(vertical = 6.dp)) {
         SortableTableHeader(LocalizationManager.t("date"), sort == ReportSort.Date, ascending, { onSort(ReportSort.Date) }, Modifier.width(reportDateWidth))
-        SortableTableHeader(LocalizationManager.t("subproject"), sort == ReportSort.Subproject, ascending, { onSort(ReportSort.Subproject) }, Modifier.width(220.dp))
+        SortableTableHeader(LocalizationManager.t("subproject"), sort == ReportSort.Subproject, ascending, { onSort(ReportSort.Subproject) }, Modifier.weight(1f))
         SortableTableHeader(LocalizationManager.t("subproject_code"), sort == ReportSort.SubprojectCode, ascending, { onSort(ReportSort.SubprojectCode) }, Modifier.width(150.dp))
         SortableTableHeader(LocalizationManager.t("subproject_part_code_label"), sort == ReportSort.SubprojectPartCode, ascending, { onSort(ReportSort.SubprojectPartCode) }, Modifier.width(160.dp))
         SortableTableHeader(LocalizationManager.t("status"), sort == ReportSort.Status, ascending, { onSort(ReportSort.Status) }, Modifier.width(130.dp))
