@@ -488,7 +488,11 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
                                 ExpandableTableText(row.projectName, Modifier.width(210.dp))
                                 ExpandableTableText(row.subprojectPartCode ?: "—", Modifier.width(165.dp))
                                 Box(Modifier.width(140.dp)) { DocumentTypeChip(row.documentType) }
-                                Text(row.date.toOmsDate().ifBlank { "—" }, Modifier.width(105.dp))
+                                Text(
+                                    row.date.toOmsDate().ifBlank { "—" }, Modifier.width(105.dp),
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                )
                                 DocumentSizeCell(row.fileSizeBytes)
                                 Row(Modifier.width(documentActionsWidth), horizontalArrangement = Arrangement.SpaceEvenly) {
                                     DocumentActions(row, canManageDocuments, onDelete = { deleteDocument(row) })
@@ -816,27 +820,44 @@ private fun DocumentSizeCell(bytes: Long?) {
             if (bytes != null) Text("${oms.components.formatGroupedNumber(bytes)} ${LocalizationManager.t("bytes")}")
         }
     ) {
-        Text(
-            text = bytes?.let(::formatFileSize) ?: "—",
-            modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
-            textAlign = androidx.compose.ui.text.style.TextAlign.End,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (bytes == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
-        )
+        val size = bytes?.let(::fileSizeParts)
+        Row(Modifier.fillMaxWidth().padding(end = 6.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(
+                text = size?.first ?: "—",
+                modifier = Modifier.weight(1f),
+                textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                color = if (size == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = size?.second.orEmpty(),
+                modifier = Modifier.width(28.dp).padding(start = 4.dp),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
 private fun formatFileSize(bytes: Long): String {
+    val (amount, unit) = fileSizeParts(bytes)
+    return "$amount $unit"
+}
+
+private fun fileSizeParts(bytes: Long): Pair<String, String> {
+    // Promote values that would round to 1000.0 in the smaller unit.
     val (divisor, unit) = when {
-        bytes >= 1_000_000_000 -> 1_000_000_000L to "GB"
-        bytes >= 1_000_000 -> 1_000_000L to "MB"
-        bytes >= 1_000 -> 1_000L to "KB"
-        else -> return "$bytes B"
+        bytes >= 999_950_000_000L -> 1_000_000_000_000L to "TB"
+        bytes >= 999_950_000L -> 1_000_000_000L to "GB"
+        bytes >= 999_950L -> 1_000_000L to "MB"
+        bytes >= 1_000L -> 1_000L to "KB"
+        else -> return bytes.toString() to "B"
     }
     val tenths = (bytes / divisor) * 10 + ((bytes % divisor) * 10 + divisor / 2) / divisor
     val whole = tenths / 10
     val fraction = tenths % 10
-    if (fraction == 0L) return "$whole $unit"
+    if (fraction == 0L) return whole.toString() to unit
     val separator = if (LocalizationManager.currentLanguage == oms.localization.Language.UK) ',' else '.'
-    return "$whole$separator$fraction $unit"
+    return "$whole$separator$fraction" to unit
 }
