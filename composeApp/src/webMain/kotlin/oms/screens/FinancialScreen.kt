@@ -803,6 +803,16 @@ fun FinancialScreen(
                     }
                 }
             }
+            var referenceTop by remember { mutableStateOf(0f) }
+            fun selectReference(reference: String) {
+                val target = (pageScrollState.value + referenceTop - tableTopPaddingPx).roundToInt()
+                referenceQuery = if (referenceTerm == reference) "" else reference
+                currentPage = 0
+                scope.launch {
+                    withFrameNanos { }
+                    pageScrollState.animateScrollTo(target.coerceIn(0, pageScrollState.maxValue))
+                }
+            }
             var filtersExpanded by remember(filterResetRevision) { mutableStateOf(false) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 oms.components.WorkspaceSearchField(
@@ -810,6 +820,7 @@ fun FinancialScreen(
                     onValueChange = { referenceQuery = it.take(500); currentPage = 0 },
                     label = LocalizationManager.t("reference_number"),
                     modifier = if (oms.layout.LocalMobileLayout.current) Modifier.fillMaxWidth() else Modifier.width(240.dp)
+                        .onGloballyPositioned { referenceTop = it.positionInRoot().y }
                 )
                 oms.components.CurrencySelector(displayCurrency) { displayCurrency = it }
                 if (compactLedger) {
@@ -921,7 +932,7 @@ fun FinancialScreen(
                                 .tableRowHover(ledgerHover[index]).padding(vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            FinancialRecordIdentity(row)
+                            FinancialRecordIdentity(row, referenceTerm, ::selectReference)
                         }
                         HorizontalDivider()
                     }
@@ -935,7 +946,7 @@ fun FinancialScreen(
                                     .tableRowHover(ledgerHover[index]).padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                FinancialRecordIdentity(row)
+                                FinancialRecordIdentity(row, referenceTerm, ::selectReference)
                                 Text(LocalizationManager.t("record_type_${row.act.recordType}"), Modifier.width(95.dp))
                                 Box(Modifier.width(210.dp)) { FinancialPaymentPurposeBadge(row.act.recordType, row.act.paymentPurpose) }
                                 if (WorkspaceBrand.legacySources) Text(row.trancheNumber.financialTrancheCode(), Modifier.width(95.dp))
@@ -1725,19 +1736,30 @@ private fun FinancialProjectLevelDropdown(
 }
 
 @Composable
-private fun FinancialRecordIdentity(row: ProjectActRow) {
+private fun FinancialRecordIdentity(row: ProjectActRow, query: String, onReference: (String) -> Unit) {
     Column(Modifier.width(160.dp).padding(end = 8.dp)) {
         ExpandableTableText(row.subprojectCode ?: "—", Modifier.fillMaxWidth(),
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             overflow = androidx.compose.ui.text.style.TextOverflow.MiddleEllipsis)
         row.act.referenceNumber.trim().takeIf { it.isNotEmpty() }?.let { reference ->
-            ExpandableTableText(
-                if (reference.startsWith("№")) reference else "№ $reference",
-                Modifier.fillMaxWidth(),
-                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                overflow = androidx.compose.ui.text.style.TextOverflow.MiddleEllipsis,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            val number = reference.removePrefix("№").trim()
+            val label = "№ $number"
+            val action = LocalizationManager.t(if (query == number) "clear_search" else "financial_find_reference")
+            val hint = "$action - $label"
+            oms.components.OmsTooltipBox(tooltip = { Text(hint) }) {
+                Text(
+                    label,
+                    Modifier.fillMaxWidth().pointerHoverIcon(PointerIcon.Hand)
+                        .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = hint) {
+                            onReference(number)
+                        }.padding(vertical = 2.dp),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.MiddleEllipsis,
+                    textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
         }
     }
 }
