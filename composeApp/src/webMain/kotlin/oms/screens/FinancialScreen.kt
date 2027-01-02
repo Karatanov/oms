@@ -22,6 +22,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
@@ -227,6 +228,7 @@ fun FinancialScreen(
     var referenceQuery by remember { mutableStateOf("") }
     var selectedPaymentCode by rememberTableSetting("financial.monitoring.exactCode", "") { it }
     var monitoringCodeQuery by rememberTableSetting("financial.monitoring.search", "") { it }
+    val exactPaymentSearch = selectedPaymentCode.isNotBlank() && selectedPaymentCode == monitoringCodeQuery
     var filterResetRevision by remember { mutableStateOf(0) }
     val resetAllFilters: () -> Unit = {
         referenceQuery = ""
@@ -584,7 +586,8 @@ fun FinancialScreen(
                 filter("type", LocalizationManager.t("record_type_$it")) { recordTypeFilter = null }
             }
             if (!useLedger && monitoringCodeQuery.isNotBlank()) {
-                filter("subproject_code", monitoringCodeQuery.trim()) {
+                val searchLabel = if (exactPaymentSearch) "payment_search_exact" else "payment_search_partial"
+                filter(searchLabel, monitoringCodeQuery.trim()) {
                     selectedPaymentCode = ""
                     monitoringCodeQuery = ""
                 }
@@ -749,7 +752,8 @@ fun FinancialScreen(
                 projects = paymentProjects,
                 context = paymentScope,
                 codeQuery = monitoringCodeQuery,
-                exactCode = selectedPaymentCode.isNotBlank() && selectedPaymentCode == monitoringCodeQuery,
+                exactCode = exactPaymentSearch,
+                onExactChange = { enabled -> selectedPaymentCode = if (enabled) monitoringCodeQuery else "" },
                 onCodeQueryChange = {
                     selectedPaymentCode = ""
                     monitoringCodeQuery = it
@@ -1982,6 +1986,7 @@ private fun PaymentMonitoringCard(
     projects: List<PaymentProjectContext>,
     context: PaymentMonitoringScope,
     exactCode: Boolean,
+    onExactChange: (Boolean) -> Unit,
     codeQuery: String,
     onFindPayments: (String) -> Unit,
     onCodeQueryChange: (String) -> Unit,
@@ -2060,6 +2065,7 @@ private fun PaymentMonitoringCard(
                 PaymentMonitoringCodeSearch(
                     modifier = Modifier.onGloballyPositioned { searchTop = it.positionInRoot().y },
                     exactCode = exactCode,
+                    onExactChange = onExactChange,
                     codeQuery = codeQuery,
                     onCodeQueryChange = { onCodeQueryChange(it.safeTextInput(100)) },
                     filteredCount = rows.size,
@@ -2175,6 +2181,7 @@ private fun paymentMonitoringTitle(
 private fun PaymentMonitoringCodeSearch(
     modifier: Modifier,
     exactCode: Boolean,
+    onExactChange: (Boolean) -> Unit,
     codeQuery: String,
     onCodeQueryChange: (String) -> Unit,
     filteredCount: Int,
@@ -2199,10 +2206,15 @@ private fun PaymentMonitoringCodeSearch(
                 label = LocalizationManager.t("subproject_code"),
                 modifier = Modifier.width(fieldWidth)
             )
-            if (exactCode) {
-                ActiveFilterChip(LocalizationManager.t("payment_exact_code"), codeQuery) {
-                    onCodeQueryChange(codeQuery)
-                }
+            if (codeQuery.isNotBlank()) {
+                oms.components.WorkspaceFilterChip(
+                    selected = exactCode,
+                    onClick = { onExactChange(!exactCode) },
+                    label = { Text(LocalizationManager.t("payment_exact_match")) },
+                    leadingIcon = if (exactCode) {
+                        { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }
+                    } else null
+                )
             }
             Text(
                 if (compact) "$shown / $total" else description,
