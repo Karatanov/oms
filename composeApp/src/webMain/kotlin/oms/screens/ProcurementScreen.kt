@@ -576,7 +576,11 @@ private fun ProcurementTable(
             },
             pinnedStartContent = {
                 records.forEachIndexed { index, record ->
-                    Column(Modifier.tableRowHover(rowHover[index])) { ProcurementFrozenCodeRow(record) }
+                    Box(Modifier.tableRowHover(rowHover[index]).height(procurementRowHeight)
+                        .padding(vertical = 4.dp), contentAlignment = Alignment.CenterStart) {
+                        ProcurementCodeCell(record)
+                    }
+                    HorizontalDivider()
                 }
             },
             header = {
@@ -621,19 +625,22 @@ private fun ProcurementFrozenCodeHeader(
                 onClear = { onSubprojectChange(null) }
             )
         }
-        SortableTableHeader(
-            procurementTableHeaderLabels().first(),
-            0 == sortColumnIndex,
-            sortAscending,
-            { onSort(0) },
-            Modifier.width(columnWidths.first().dp).height(procurementHeaderHeight)
-        )
+        Box(Modifier.height(procurementHeaderHeight).padding(vertical = 2.dp),
+            contentAlignment = Alignment.CenterStart) {
+            SortableTableHeader(
+                procurementTableHeaderLabels().first(),
+                0 == sortColumnIndex,
+                sortAscending,
+                { onSort(0) },
+                Modifier.width(columnWidths.first().dp)
+            )
+        }
         HorizontalDivider()
     }
 }
 
 @Composable
-private fun ProcurementFrozenCodeRow(record: ApiProcurementRecord) {
+private fun ProcurementCodeCell(record: ApiProcurementRecord) {
     val uriHandler = LocalUriHandler.current
     val subprojectMapUrl = ProjectRepository.projects.firstOrNull {
         it.projectType == "subproject" && it.siteNumber.equals(record.subProjectId, ignoreCase = true)
@@ -643,17 +650,15 @@ private fun ProcurementFrozenCodeRow(record: ApiProcurementRecord) {
     }?.let { project ->
         "https://www.openstreetmap.org/?mlat=${project.latitude}&mlon=${project.longitude}#map=16/${project.latitude}/${project.longitude}"
     }
-    Box(
-        Modifier
-            .width(columnWidths.first().dp)
-            .height(procurementRowHeight)
-            .padding(horizontal = 6.dp),
-        contentAlignment = Alignment.CenterStart
+    val code = record.procurementCodeLabel()
+    oms.components.OmsTooltipBox(
+        modifier = Modifier.width(columnWidths.first().dp).padding(horizontal = 6.dp),
+        tooltip = { Text(if (subprojectMapUrl == null) code else "$code - OpenStreetMap") }
     ) {
         Text(
-            record.procurementCodeLabel(),
-            Modifier.then(
-                if (subprojectMapUrl != null) Modifier.clickable { uriHandler.openUri(subprojectMapUrl) } else Modifier
+            code,
+            Modifier.fillMaxWidth().then(
+                if (subprojectMapUrl != null) Modifier.pointerHoverIcon(PointerIcon.Hand).clickable { uriHandler.openUri(subprojectMapUrl) } else Modifier
             ),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -744,16 +749,6 @@ private fun ProcurementRow(
     onSort: (Int) -> Unit = {}
 ) {
     val uriHandler = LocalUriHandler.current
-    val subprojectMapUrl = record?.let { procurement ->
-        ProjectRepository.projects.firstOrNull {
-            it.projectType == "subproject" && it.siteNumber.equals(procurement.subProjectId, ignoreCase = true)
-        }?.takeIf { project ->
-            project.latitude in -90.0..90.0 && project.longitude in -180.0..180.0 &&
-                (project.latitude != 0.0 || project.longitude != 0.0)
-        }?.let { project ->
-            "https://www.openstreetmap.org/?mlat=${project.latitude}&mlon=${project.longitude}#map=16/${project.latitude}/${project.longitude}"
-        }
-    }
     Row(
         Modifier.width(procurementTableWidth)
             .height(if (isHeader) procurementHeaderHeight else procurementRowHeight)
@@ -806,17 +801,8 @@ private fun ProcurementRow(
                             tint = MaterialTheme.colorScheme.primary)
                     }
                 }
-            } else if (!isHeader && index == 0 && subprojectMapUrl != null) {
-                Text(
-                    value,
-                    Modifier.width(width.dp).padding(horizontal = 6.dp)
-                        .clickable { uriHandler.openUri(subprojectMapUrl) },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    textDecoration = TextDecoration.Underline
-                )
+            } else if (index == 0 && record != null) {
+                ProcurementCodeCell(record)
             } else if (index in procurementNameColumns) {
                 oms.components.ExpandableTableText(
                     text = value,
