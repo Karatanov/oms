@@ -803,15 +803,27 @@ private fun ProcurementRow(
                     color = MaterialTheme.colorScheme.primary,
                     textDecoration = TextDecoration.Underline
                 )
-            } else Text(
-                value,
-                Modifier.width(width.dp).padding(horizontal = 6.dp),
-                maxLines = if (isHeader) 1 else Int.MAX_VALUE,
-                overflow = if (isHeader) TextOverflow.Ellipsis else TextOverflow.Clip,
-                style = if (isHeader) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodySmall,
-                fontWeight = if (isHeader) FontWeight.SemiBold else FontWeight.Normal,
-                textAlign = if (index in centeredProcurementColumns) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start
-            )
+            } else if (index in procurementNameColumns) {
+                oms.components.ExpandableTableText(
+                    text = value,
+                    modifier = Modifier.width(width.dp).padding(horizontal = 6.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2
+                )
+            } else {
+                val numeric = index in 16..22
+                val style = MaterialTheme.typography.bodySmall
+                Text(
+                    value,
+                    Modifier.width(width.dp).padding(horizontal = if (numeric) 12.dp else 6.dp),
+                    style = if (numeric || index in 11..14) style.copy(fontFeatureSettings = "tnum") else style,
+                    textAlign = when {
+                        numeric -> androidx.compose.ui.text.style.TextAlign.End
+                        index in centeredProcurementColumns -> androidx.compose.ui.text.style.TextAlign.Center
+                        else -> androidx.compose.ui.text.style.TextAlign.Start
+                    }
+                )
+            }
         }
     }
 }
@@ -951,7 +963,8 @@ private val procurementTableWidth = visibleProcurementColumns.sumOf { columnWidt
 private val procurementFilterHeight = 56.dp
 private val procurementHeaderHeight = 58.dp
 private val procurementRowHeight = 56.dp
-private val centeredProcurementColumns = setOf(1, 2, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22)
+private val procurementNameColumns = setOf(3, 4, 15)
+private val centeredProcurementColumns = setOf(1, 2, 7, 8, 9, 10, 11, 12, 13, 14)
 private val procurementStatuses = listOf(
     "Не розпочато / Not Started",
     "Закупівля триває / Tender Ongoing",
