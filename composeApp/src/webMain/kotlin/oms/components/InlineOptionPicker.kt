@@ -34,6 +34,7 @@ fun <T> InlineOptionPicker(
     clearLabel: String? = null, onClear: (() -> Unit)? = null,
     compact: Boolean = false,
     showSelectionContext: Boolean = false,
+    menuLabel: (T) -> String = itemLabel,
     loadOptionsOnOpen: (suspend () -> List<T>)? = null
 ) {
     val host = LocalOptionOverlay.current
@@ -49,7 +50,7 @@ fun <T> InlineOptionPicker(
     fun showMenu(openOptions: List<T>) {
         val canClear = clearLabel != null && onClear != null
         host.menu = OptionMenu(
-            id, anchor, (if (canClear) listOf(clearLabel!!) else emptyList()) + openOptions.map(itemLabel),
+            id, anchor, (if (canClear) listOf(clearLabel!!) else emptyList()) + openOptions.map(menuLabel),
             openOptions.indexOf(selected).let { if (it < 0) 0 else it + if (canClear) 1 else 0 },
             onChoose = { index ->
                 host.dismiss(id)

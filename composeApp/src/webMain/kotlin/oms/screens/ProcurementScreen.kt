@@ -616,14 +616,7 @@ private fun ProcurementFrozenCodeHeader(
 ) {
     Column(Modifier.width(columnWidths.first().dp).background(MaterialTheme.colorScheme.surface)) {
         Box(Modifier.height(procurementFilterHeight).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
-            InlineOptionPicker(
-                records.map { it.subProjectId }.filter(String::isNotBlank).distinct().sorted(),
-                subprojectFilter,
-                LocalizationManager.t("proc_subproject_id"),
-                onSubprojectChange,
-                clearLabel = LocalizationManager.t("all"),
-                onClear = { onSubprojectChange(null) }
-            )
+            ProcurementProjectPicker(records, subprojectFilter, onSubprojectChange)
         }
         Box(Modifier.height(procurementHeaderHeight).padding(vertical = 2.dp),
             contentAlignment = Alignment.CenterStart) {
@@ -670,6 +663,38 @@ private fun ProcurementCodeCell(record: ApiProcurementRecord) {
 }
 
 @Composable
+private fun ProcurementProjectPicker(
+    records: List<ApiProcurementRecord>,
+    selected: String?,
+    onChange: (String?) -> Unit
+) {
+    val language = LocalizationManager.currentLanguage
+    val labels = remember(records, language) {
+        val names = mutableMapOf<String, String>()
+        for (record in records) {
+            val code = record.subProjectId
+            if (code.isBlank() || names[code]?.isNotBlank() == true) continue
+            val en = record.subprojectNameEn?.trim().orEmpty()
+            val uk = record.subprojectNameUk?.trim().orEmpty()
+            names[code] = if (language == Language.EN) en.ifBlank { uk } else uk.ifBlank { en }
+        }
+        names
+    }
+    val codes = remember(labels, language) {
+        labels.keys.sortedWith(oms.components.registryTextOrder(if (language == Language.EN) "en" else "uk-UA"))
+    }
+    InlineOptionPicker(
+        options = codes, selected = selected,
+        prompt = LocalizationManager.t("proc_subproject_id"), onSelect = onChange,
+        menuLabel = { code ->
+            val name = labels[code].orEmpty()
+            if (name.isBlank() || name == code) code else "$code — $name"
+        },
+        clearLabel = LocalizationManager.t("all"), onClear = { onChange(null) }
+    )
+}
+
+@Composable
 private fun ProcurementFilters(
     records: List<ApiProcurementRecord>,
     trancheFilter: Int?,
@@ -693,11 +718,7 @@ private fun ProcurementFilters(
             val width = columnWidths[index]
             Box(Modifier.width(width.dp).padding(horizontal = 6.dp)) {
                 when (index) {
-                    0 -> InlineOptionPicker(
-                        records.map { it.subProjectId }.filter(String::isNotBlank).distinct().sorted(), subprojectFilter,
-                        LocalizationManager.t("proc_subproject_id"), onSubprojectChange,
-                        clearLabel = LocalizationManager.t("all"), onClear = { onSubprojectChange(null) }
-                    )
+                    0 -> ProcurementProjectPicker(records, subprojectFilter, onSubprojectChange)
                     1 -> InlineOptionPicker(
                         if (WorkspaceBrand.legacySources) records.mapNotNull { it.procurementTypeCode() }.distinct().sorted()
                         else oms.urp3.StandaloneContractType.entries.map { it.code }, contractTypeFilter,
