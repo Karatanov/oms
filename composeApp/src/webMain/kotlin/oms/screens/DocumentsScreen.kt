@@ -124,7 +124,8 @@ private enum class DocumentSort { Name, Project, SubprojectPartCode, Type, Date,
 
 private val documentNameWidth = 298.dp
 private val documentActionsWidth = 80.dp
-private val documentTableWidth = documentNameWidth + (210 + 165 + 140 + 105 + 90).dp + documentActionsWidth
+private fun documentTableWidth(showActions: Boolean) = documentNameWidth + (210 + 165 + 140 + 105 + 90).dp +
+    (if (showActions) documentActionsWidth else 0.dp)
 private enum class DocumentTypeFilter(val labelKey: String) {
     ALL("all"), CONTRACT("contract"), DESIGN("design"),
     ESTIMATE("estimate"), FINANCIAL("financial_doc"), PHOTO("photo"), SIR("sir_source_files"), OTHER("other");
@@ -472,14 +473,17 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
                     DocumentMobileCard(row, canManageDocuments, onDelete = { deleteDocument(row) })
                 }
             } else {
+                val showActions = canManageDocuments || remember(visibleDocuments) {
+                    visibleDocuments.any { it.isSirSource }
+                }
                 Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
                     oms.components.ScrollableTable(
                         Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                         pageScrollState = pageScrollState,
-                        header = { DocumentTableHeader(sort, ascending, ::selectSort); HorizontalDivider() }
+                        header = { DocumentTableHeader(sort, ascending, showActions, ::selectSort); HorizontalDivider() }
                     ) {
                         pageDocuments.forEach { row ->
-                            Row(Modifier.width(documentTableWidth).tableRowHover().padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Row(Modifier.width(documentTableWidth(showActions)).tableRowHover().padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 DocumentFileName(row, formatFilter) { format ->
                                     formatFilter = format
                                     currentPage = 0
@@ -494,7 +498,7 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                                 )
                                 DocumentSizeCell(row.fileSizeBytes)
-                                Row(Modifier.width(documentActionsWidth), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                if (showActions) Row(Modifier.width(documentActionsWidth), horizontalArrangement = Arrangement.SpaceEvenly) {
                                     DocumentActions(row, canManageDocuments, onDelete = { deleteDocument(row) })
                                 }
                             }
@@ -603,8 +607,8 @@ private fun DocumentActions(row: DocumentRow, canManage: Boolean, onDelete: () -
                 Spacer(Modifier.width(8.dp))
                 Text(pdfLabel)
             }
-        } else TableActionIconButton(pdfLabel, Icons.Default.PictureAsPdf) { downloadPdf() }
-    } else if (!mobile) Spacer(Modifier.width(32.dp))
+        } else TableActionIconButton("$pdfLabel · ${row.fileName}", Icons.Default.PictureAsPdf) { downloadPdf() }
+    } else if (!mobile && canManage) Spacer(Modifier.width(32.dp))
     if (canManage && mobile) {
         oms.components.WorkspaceTextButton(
             onClick = onDelete,
@@ -615,9 +619,9 @@ private fun DocumentActions(row: DocumentRow, canManage: Boolean, onDelete: () -
             Spacer(Modifier.width(6.dp))
             Text(LocalizationManager.t("delete"))
         }
-    } else if (canManage) TableActionIconButton(LocalizationManager.t("delete"), Icons.Default.Delete, onDelete)
-    else if (!mobile) Spacer(Modifier.width(32.dp))
+    } else if (canManage) TableActionIconButton("${LocalizationManager.t("delete")} · ${row.fileName}", Icons.Default.Delete, onDelete)
 }
+
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -796,15 +800,15 @@ private fun DocumentPagination(
 }
 
 @Composable
-private fun DocumentTableHeader(sort: DocumentSort, ascending: Boolean, onSort: (DocumentSort) -> Unit) {
-    Row(Modifier.width(documentTableWidth).padding(vertical = 6.dp)) {
+private fun DocumentTableHeader(sort: DocumentSort, ascending: Boolean, showActions: Boolean, onSort: (DocumentSort) -> Unit) {
+    Row(Modifier.width(documentTableWidth(showActions)).padding(vertical = 6.dp)) {
         SortableTableHeader(LocalizationManager.t("file_name"), sort == DocumentSort.Name, ascending, { onSort(DocumentSort.Name) }, Modifier.width(documentNameWidth))
         SortableTableHeader(LocalizationManager.t("subproject"), sort == DocumentSort.Project, ascending, { onSort(DocumentSort.Project) }, Modifier.width(210.dp))
         SortableTableHeader(LocalizationManager.t("subproject_part_code_label"), sort == DocumentSort.SubprojectPartCode, ascending, { onSort(DocumentSort.SubprojectPartCode) }, Modifier.width(165.dp))
         SortableTableHeader(LocalizationManager.t("type"), sort == DocumentSort.Type, ascending, { onSort(DocumentSort.Type) }, Modifier.width(140.dp))
         SortableTableHeader(LocalizationManager.t("date"), sort == DocumentSort.Date, ascending, { onSort(DocumentSort.Date) }, Modifier.width(105.dp))
         SortableTableHeader(LocalizationManager.t("size"), sort == DocumentSort.Size, ascending, { onSort(DocumentSort.Size) }, Modifier.width(90.dp), numeric = true)
-        Box(Modifier.width(documentActionsWidth).height(oms.theme.OmsDimensions.TableHeaderHeight),
+        if (showActions) Box(Modifier.width(documentActionsWidth).height(oms.theme.OmsDimensions.TableHeaderHeight),
             contentAlignment = androidx.compose.ui.Alignment.Center) {
             Text(LocalizationManager.t("actions"), style = MaterialTheme.typography.labelLarge)
         }
