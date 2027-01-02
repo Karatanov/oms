@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Delete
@@ -279,6 +280,7 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
         Surface(shape = MaterialTheme.shapes.large, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
             Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val mobileDocuments = oms.layout.LocalMobileLayout.current
+                fun countLabel(count: Int) = oms.components.formatGroupedNumber(count.toLong())
                 @Composable fun DocumentSearch(modifier: Modifier) {
                     oms.components.WorkspaceSearchField(search, { search = it.safeTextInput(200) },
                         LocalizationManager.t("documents_search"), modifier = modifier)
@@ -287,7 +289,7 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
                     if (formats.isEmpty() && formatFilter == null) return
                     InlineOptionPicker(
                         options = formats, selected = formatFilter,
-                        itemLabel = { format -> "$format (${formatCounts[format] ?: 0})" },
+                        itemLabel = { format -> "$format (${countLabel(formatCounts[format] ?: 0)})" },
                         prompt = LocalizationManager.t("documents_format"),
                         onSelect = { formatFilter = it },
                         clearLabel = LocalizationManager.t("all"), onClear = { formatFilter = null },
@@ -298,7 +300,7 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
                 @Composable fun ResultControls() {
                     if (!loading && !loadFailed) {
                         Text(LocalizationManager.t("documents_results")
-                            .replace("{shown}", visibleDocuments.size.toString()).replace("{total}", documents.size.toString()),
+                            .replace("{shown}", countLabel(visibleDocuments.size)).replace("{total}", countLabel(documents.size)),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -332,7 +334,7 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
                 }
                 fun typeLabel(filter: DocumentTypeFilter): String {
                     val label = LocalizationManager.t(filter.labelKey)
-                    return if (loading || loadFailed) label else "$label (${typeCounts.getValue(filter)})"
+                    return if (loading || loadFailed) label else "$label (${countLabel(typeCounts.getValue(filter))})"
                 }
                 if (mobileDocuments) {
                     Text(LocalizationManager.t("type"), style = MaterialTheme.typography.labelLarge)
@@ -348,8 +350,19 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
                     @OptIn(ExperimentalLayoutApi::class)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         DocumentTypeFilter.entries.forEach { filter ->
-                            oms.components.WorkspaceFilterChip(selected = typeFilter == filter, onClick = { typeFilter = filter },
-                                label = { Text(typeLabel(filter)) })
+                            val selected = typeFilter == filter
+                            val removable = selected && filter != DocumentTypeFilter.ALL
+                            val removeLabel = "${LocalizationManager.t("remove_filter")} - ${LocalizationManager.t(filter.labelKey)}"
+                            oms.components.OmsTooltipBox(enabled = removable, tooltip = { Text(removeLabel) }) {
+                                oms.components.WorkspaceFilterChip(
+                                    selected = selected,
+                                    onClick = { typeFilter = if (removable) DocumentTypeFilter.ALL else filter },
+                                    label = { Text(typeLabel(filter)) },
+                                    trailingIcon = if (removable) {
+                                        { Icon(Icons.Default.Close, removeLabel, Modifier.size(16.dp)) }
+                                    } else null
+                                )
+                            }
                         }
                     }
                 }
