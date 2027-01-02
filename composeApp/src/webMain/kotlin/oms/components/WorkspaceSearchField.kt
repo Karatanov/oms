@@ -67,23 +67,41 @@ fun WorkspaceSearchField(value: String, onValueChange: (String) -> Unit, label: 
                     }
                 },
             decorationBox = { input ->
-                Row(Modifier.heightIn(min = 40.dp).padding(start = 8.dp, end = if (value.isEmpty()) 8.dp else 0.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OmsTooltipBox(tooltip = { Text(label) }, enabled = desktop) {
-                        Icon(Icons.Default.Search, null, Modifier.size(18.dp),
-                            tint = if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Box(Modifier.weight(1f).padding(vertical = 4.dp), contentAlignment = Alignment.CenterStart) {
-                        if (value.isEmpty()) Text(label, style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        input()
-                    }
-                    if (value.isNotEmpty()) OmsTooltipBox(tooltip = {
-                        val clearLabel = LocalizationManager.t("clear_search")
-                        Text(if (desktop && focused) "$clearLabel · Esc" else clearLabel)
-                    }) {
-                        IconButton(onClick = clearSearch, modifier = Modifier.size(40.dp).buttonHandCursor()) {
-                            Icon(Icons.Default.Close, LocalizationManager.t("clear_search"), Modifier.size(18.dp))
+                BoxWithConstraints {
+                    val showEscape = desktop && focused && maxWidth >= 280.dp &&
+                        androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.3f
+                    Row(Modifier.heightIn(min = 40.dp).padding(start = 8.dp, end = if (value.isEmpty()) 8.dp else 0.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OmsTooltipBox(tooltip = { Text(label) }, enabled = desktop) {
+                            Icon(Icons.Default.Search, null, Modifier.size(18.dp),
+                                tint = if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Box(Modifier.weight(1f).padding(vertical = 4.dp), contentAlignment = Alignment.CenterStart) {
+                            if (value.isEmpty()) Text(label, style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            input()
+                        }
+                        if (value.isNotEmpty()) OmsTooltipBox(tooltip = {
+                            val clearLabel = LocalizationManager.t("clear_search")
+                            Text(if (desktop && focused) "$clearLabel · Esc" else clearLabel)
+                        }) {
+                            IconButton(onClick = clearSearch, modifier = Modifier.size(40.dp).buttonHandCursor()) {
+                                if (showEscape) {
+                                    val clearLabel = LocalizationManager.t("clear_search")
+                                    Text(
+                                        "Esc",
+                                        modifier = Modifier
+                                            .semantics { contentDescription = clearLabel }
+                                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.extraSmall)
+                                            .padding(horizontal = 4.dp, vertical = 1.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        maxLines = 1,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                } else {
+                                    Icon(Icons.Default.Close, LocalizationManager.t("clear_search"), Modifier.size(18.dp))
+                                }
+                            }
                         }
                     }
                 }
