@@ -931,7 +931,7 @@ fun FinancialScreen(
                         pageRows.forEachIndexed { index, row ->
                             Row(
                                 Modifier.width(ledgerWidth(canManageFinancials))
-                                    .onGloballyPositioned { ledgerHeights[index].value = it.size.height }
+                                    .onSizeChanged { ledgerHeights[index].value = it.height }
                                     .tableRowHover(ledgerHover[index]).padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -1727,12 +1727,15 @@ private fun FinancialProjectLevelDropdown(
 @Composable
 private fun FinancialRecordIdentity(row: ProjectActRow) {
     Column(Modifier.width(160.dp).padding(end = 8.dp)) {
-        ExpandableTableText(row.subprojectCode ?: "—", Modifier.fillMaxWidth())
+        ExpandableTableText(row.subprojectCode ?: "—", Modifier.fillMaxWidth(),
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            overflow = androidx.compose.ui.text.style.TextOverflow.MiddleEllipsis)
         row.act.referenceNumber.trim().takeIf { it.isNotEmpty() }?.let { reference ->
             ExpandableTableText(
                 if (reference.startsWith("№")) reference else "№ $reference",
                 Modifier.fillMaxWidth(),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                overflow = androidx.compose.ui.text.style.TextOverflow.MiddleEllipsis,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -1751,7 +1754,7 @@ private fun FinancialTableHeader(sort: FinancialSort, ascending: Boolean, displa
         SortableTableHeader(LocalizationManager.t("date"), sort == FinancialSort.ActDate, ascending, { onSort(FinancialSort.ActDate) }, Modifier.width(105.dp))
         SortableTableHeader("${LocalizationManager.t("amount")}, $displayCurrency", sort == FinancialSort.Amount, ascending, { onSort(FinancialSort.Amount) }, Modifier.width(ledgerAmountWidth), numeric = true)
         SortableTableHeader(LocalizationManager.t("description"), sort == FinancialSort.Description, ascending, { onSort(FinancialSort.Description) }, Modifier.width(250.dp))
-        if (showActions) Box(Modifier.width(ledgerActionsWidth).height(52.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { Text(LocalizationManager.t("actions"), style = MaterialTheme.typography.labelMedium) }
+        if (showActions) Box(Modifier.width(ledgerActionsWidth).height(oms.theme.OmsDimensions.TableHeaderHeight), contentAlignment = androidx.compose.ui.Alignment.Center) { Text(LocalizationManager.t("actions"), style = MaterialTheme.typography.labelMedium) }
     }
 }
 
