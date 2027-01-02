@@ -15,6 +15,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.Add
@@ -65,7 +68,7 @@ private fun documentExtension(fileName: String): String =
     }.orEmpty()
 
 @Composable
-private fun DocumentFileName(row: DocumentRow) {
+private fun DocumentFileName(row: DocumentRow, activeFormat: String?, onFormat: (String?) -> Unit) {
     val fileName = row.fileName
     val extension = documentExtension(fileName)
     val colors = MaterialTheme.colorScheme
@@ -75,7 +78,7 @@ private fun DocumentFileName(row: DocumentRow) {
         "DOC", "DOCX", "ODT", "RTF", "TXT" -> colors.primary
         "PNG", "JPG", "JPEG", "WEBP", "HEIC", "TIFF", "TIF",
         "PPT", "PPTX", "ZIP", "RAR", "7Z", "DWG", "DXF" -> colors.secondary
-        else -> null
+        else -> colors.onSurfaceVariant
     }
     Row(
         Modifier.width(documentNameWidth).padding(end = 8.dp),
@@ -84,12 +87,33 @@ private fun DocumentFileName(row: DocumentRow) {
     ) {
         val openLabel = LocalizationManager.t(if (row.isSirSource) "open_source_file" else "open_document")
         TableActionIconButton("$openLabel · $fileName", Icons.AutoMirrored.Filled.OpenInNew) { openDocument(row) }
-        if (tint != null) {
-            Surface(shape = MaterialTheme.shapes.extraSmall,
-                color = tint.copy(alpha = .1f), contentColor = tint) {
-                Text(extension, Modifier.widthIn(min = 44.dp).padding(horizontal = 4.dp, vertical = 2.dp),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        val badgeWidth = 56.dp
+        if (extension.isEmpty()) {
+            Spacer(Modifier.width(badgeWidth))
+        } else {
+            val selected = extension == activeFormat
+            val action = LocalizationManager.t(if (selected) "remove_filter" else "documents_format")
+            val hint = "$action: $extension"
+            oms.components.OmsTooltipBox(tooltip = { Text(hint) }) {
+                Surface(
+                    modifier = Modifier.width(badgeWidth),
+                    shape = MaterialTheme.shapes.extraSmall,
+                    color = tint.copy(alpha = if (selected) .18f else .1f),
+                    contentColor = tint,
+                    border = if (selected) androidx.compose.foundation.BorderStroke(1.dp, tint) else null
+                ) {
+                    Text(
+                        extension,
+                        Modifier.pointerHoverIcon(PointerIcon.Hand)
+                            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = hint) {
+                                onFormat(if (selected) null else extension)
+                            }
+                            .padding(vertical = 5.dp),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        style = MaterialTheme.typography.labelSmall, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    )
+                }
             }
         }
         ExpandableTableText(fileName, Modifier.weight(1f), overflow = androidx.compose.ui.text.style.TextOverflow.MiddleEllipsis)
@@ -456,7 +480,11 @@ fun DocumentsScreen(canManageDocuments: Boolean = true) {
                     ) {
                         pageDocuments.forEach { row ->
                             Row(Modifier.width(documentTableWidth).tableRowHover().padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                DocumentFileName(row)
+                                DocumentFileName(row, formatFilter) { format ->
+                                    formatFilter = format
+                                    currentPage = 0
+                                    scope.launch { listStart.bringIntoView() }
+                                }
                                 ExpandableTableText(row.projectName, Modifier.width(210.dp))
                                 ExpandableTableText(row.subprojectPartCode ?: "—", Modifier.width(165.dp))
                                 Box(Modifier.width(140.dp)) { DocumentTypeChip(row.documentType) }
