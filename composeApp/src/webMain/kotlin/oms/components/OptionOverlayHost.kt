@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import oms.localization.LocalizationManager
@@ -83,8 +84,24 @@ fun OptionOverlayHost(content: @Composable () -> Unit) {
                 val mobile = maxWidth < 600.dp
                 val availableWidth = (maxWidth - margin * 2).coerceAtLeast(1.dp)
                 val rowHeight = if (mobile) 44.dp else 40.dp
-                val width = if (mobile) availableWidth else
-                    with(density) { menu.anchor.width.toDp() }.coerceAtLeast(240.dp).coerceAtMost(availableWidth)
+                val width = if (mobile) availableWidth else {
+                    val anchorWidth = with(density) { menu.anchor.width.toDp() }.coerceAtLeast(240.dp)
+                    val preferredLimit = 520.dp.coerceAtMost(availableWidth)
+                    if (anchorWidth >= preferredLimit) anchorWidth.coerceAtMost(availableWidth)
+                    else {
+                        val measurer = rememberTextMeasurer()
+                        val style = MaterialTheme.typography.bodyMedium
+                        // Measure one representative label, even for registries with thousands of rows.
+                        val labelWidth = remember(menu.labels, measurer, style, density) {
+                            val longest = menu.labels.maxByOrNull { it.length }.orEmpty()
+                            val pixels = measurer.measure(longest.take(100), style, softWrap = false).size.width
+                            with(density) { pixels.toDp() }
+                        }
+                        // Reserve space for padding, the gap and the trailing checkmark or checkbox.
+                        val chrome = if (menu.multiSelect) 64.dp else 56.dp
+                        (labelWidth + chrome).coerceIn(anchorWidth, preferredLimit)
+                    }
+                }
                 val left = with(density) { menu.anchor.left.toDp() }.coerceIn(margin, (maxWidth - width - margin).coerceAtLeast(margin))
                 val viewportBottom = (maxHeight - margin).coerceAtLeast(margin)
                 val top = with(density) { menu.anchor.top.toDp() }.coerceIn(margin, viewportBottom)
