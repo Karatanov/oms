@@ -416,15 +416,28 @@ fun ProcurementScreen(
                 Spacer(Modifier.height(8.dp))
                 val listStart = remember { BringIntoViewRequester() }
                 Spacer(Modifier.height(1.dp).bringIntoViewRequester(listStart))
-                Box(Modifier.onGloballyPositioned { tableTopInRootPx = it.positionInRoot().y }) {
-                    if (visibleRecords.isEmpty()) {
-                        oms.components.ContentState(LocalizationManager.t("no_search_results"))
-                    } else {
+                Column(Modifier.fillMaxWidth().onGloballyPositioned { tableTopInRootPx = it.positionInRoot().y }) {
+                    // Keep the header and horizontal scroll position while refining an empty result.
+                    if (!records.isNullOrEmpty()) {
                         ProcurementTable(
                             pageRecords, records.orEmpty(), counts, trancheFilter, { trancheFilter = it }, oblastFilter, { oblastFilter = it }, subprojectFilter, { subprojectFilter = it },
                             contractTypeFilter, { contractTypeFilter = it }, procurementMethodFilter, { procurementMethodFilter = it }, statusFilter, { statusFilter = it },
                             contentScrollState, sortColumnIndex, sortAscending, ::selectSort
                         )
+                    }
+                    if (visibleRecords.isEmpty()) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            oms.components.ContentState(LocalizationManager.t("no_search_results"))
+                            if (search.isNotBlank()) {
+                                oms.components.WorkspaceTextButton(onClick = { search = "" }) {
+                                    Text(LocalizationManager.t("clear_search"))
+                                }
+                            }
+                        }
                     }
                 }
                 if (pageCount > 1) {
