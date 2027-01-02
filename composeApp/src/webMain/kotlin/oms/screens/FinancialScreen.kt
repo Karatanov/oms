@@ -400,7 +400,8 @@ fun FinancialScreen(
     }
     val selectedMonthLabel = chartMonthFilter?.let { "${it.toMonthName()} ${it.take(4)}" }
     val selectedPaymentScopeLabel = listOfNotNull(selectedChartScopeLabel, selectedMonthLabel).joinToString(" · ").ifBlank { null }
-    val ledgerRows = acts.filter {
+    val ledgerTextOrder = rememberFinancialTextOrder(ascending)
+    val filteredLedger = acts.filter {
         (recordTypeFilter == null || it.act.recordType == recordTypeFilter) &&
             (paymentPurposeFilter == null || it.act.paymentPurpose == paymentPurposeFilter) &&
             (trancheFilter == null || it.trancheNumber.isFinancialTranche(trancheFilter!!)) &&
@@ -408,19 +409,27 @@ fun FinancialScreen(
             (regionFilter == null || it.region == regionFilter) &&
             (chartMonthFilter == null || (it.act.paymentDate ?: it.act.recordDate).take(7) == chartMonthFilter) &&
             (yearFilter == null || (it.act.paymentDate ?: it.act.recordDate).take(4).toIntOrNull() == yearFilter)
-    }.sortedWith(compareBy<ProjectActRow> {
-        when (sort) {
-            FinancialSort.Type -> it.act.recordType
-            FinancialSort.Purpose -> it.act.paymentPurpose
-            FinancialSort.Tranche -> it.trancheNumber.toString()
-            FinancialSort.Subproject -> it.subprojectName
-            FinancialSort.SubprojectCode -> it.subprojectCode.orEmpty()
-            FinancialSort.SubprojectPart -> it.subprojectPartName.orEmpty()
-            FinancialSort.ActDate -> it.act.recordDate
-            FinancialSort.Amount -> (displayCents(it.act) ?: -1L).toString().padStart(20, '0')
-            FinancialSort.Description -> (it.act.description ?: it.act.milestone).orEmpty()
-        }
-    }.let { if (ascending) it else it.reversed() })
+    }
+    // Calculate currency conversions and translated labels only once per row.
+    fun <T> orderedLedger(order: Comparator<T>, key: (ProjectActRow) -> T): List<ProjectActRow> =
+        filteredLedger.map { it to key(it) }
+            .sortedWith(compareBy(order) { it.second })
+            .map { it.first }
+    fun byLabel(key: (ProjectActRow) -> String?) =
+        orderedLedger(ledgerTextOrder) { key(it).orEmpty() }
+    val ledgerRows = when (sort) {
+        FinancialSort.Type -> byLabel { LocalizationManager.t("record_type_${it.act.recordType}") }
+        FinancialSort.Purpose -> byLabel { paymentPurposeLabel(it.act.recordType, it.act.paymentPurpose) }
+        FinancialSort.Tranche -> byLabel { it.trancheNumber.financialTrancheCode() }
+        FinancialSort.Subproject -> byLabel { it.subprojectName }
+        FinancialSort.SubprojectCode -> byLabel { it.subprojectCode }
+        FinancialSort.SubprojectPart -> byLabel { it.subprojectPartName }
+        FinancialSort.ActDate -> byLabel { it.act.recordDate }
+        FinancialSort.Amount -> orderedLedger(
+            nullsLast(if (ascending) naturalOrder<Long>() else reverseOrder<Long>())
+        ) { displayCents(it.act) }
+        FinancialSort.Description -> byLabel { it.act.description ?: it.act.milestone }
+    }
     val referenceTerm = referenceQuery.trim().removePrefix("№").trim()
     val referenceKey = oms.urp3.financialReferenceKey(referenceTerm)
     val visibleActs = if (referenceKey.isEmpty()) ledgerRows else ledgerRows.filter {
@@ -462,7 +471,10 @@ fun FinancialScreen(
         "advance" -> "no_advances"
         else -> "no_financial_records"
     }
-    fun selectSort(column: FinancialSort) { if (sort == column) ascending = !ascending else { sort = column; ascending = true } }
+    fun selectSort(column: FinancialSort) {
+        if (sort == column) ascending = !ascending else { sort = column; ascending = true }
+        currentPage = 0
+    }
     fun selectRecordType(type: String?) {
         recordTypeFilter = type
         scope.launch {
@@ -1948,7 +1960,7 @@ private fun PaymentMonitoringCard(
             else normalizedQuery.isBlank() || row.code.lowercase().contains(normalizedQuery)
         }
     }
-    val codeOrder = rememberPaymentCodeOrder(ascending)
+    val codeOrder = rememberFinancialTextOrder(ascending)
     val rows = remember(filteredRows, sort, ascending, codeOrder) {
         filteredRows.sortedWith { left, right -> comparePaymentMonitoringRows(left, right, sort, ascending, codeOrder) }
     }
@@ -2178,7 +2190,7 @@ private fun compareOptionalText(left: String?, right: String?, ascending: Boolea
 }
 
 @Composable
-private fun rememberPaymentCodeOrder(ascending: Boolean): Comparator<String> {
+private fun rememberFinancialTextOrder(ascending: Boolean): Comparator<String> {
     val language = LocalizationManager.currentLanguage
     val order = remember(language) {
         oms.components.registryTextOrder(if (language == oms.localization.Language.EN) "en" else "uk-UA")
@@ -2255,7 +2267,7 @@ private fun PaymentMonitoringTransactionTable(
             else normalizedQuery.isBlank() || row.code.lowercase().contains(normalizedQuery)
         }
     }
-    val codeOrder = rememberPaymentCodeOrder(ascending)
+    val codeOrder = rememberFinancialTextOrder(ascending)
     val rows = remember(filteredRows, sort, ascending, codeOrder) {
         filteredRows.sortedWith { left, right -> comparePaymentTransactions(left, right, sort, ascending, codeOrder) }
     }
@@ -2650,19 +2662,25 @@ private fun String?.asReadableComplianceStatus(): String = this
     ?.takeIf(String::isNotBlank)
     ?: "—"
 
-@Composable
-private fun FinancialPaymentPurposeBadge(recordType: String, purpose: String) {
-    if (recordType !in setOf("payment", "advance")) {
-        Text("—", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        return
-    }
+private fun paymentPurposeLabel(recordType: String, purpose: String): String? {
+    if (recordType != "payment" && recordType != "advance") return null
     val labelKey = when (purpose) {
         "equipment" -> "payment_purpose_equipment"
         "technical_supervision" -> "payment_purpose_technical_supervision"
         "engineer_consultant" -> "payment_purpose_engineer_consultant"
         else -> "payment_purpose_works"
     }
-    oms.components.OmsBadge(LocalizationManager.t(labelKey), oms.theme.paymentPurposeColor(purpose))
+    return LocalizationManager.t(labelKey)
+}
+
+@Composable
+private fun FinancialPaymentPurposeBadge(recordType: String, purpose: String) {
+    val label = paymentPurposeLabel(recordType, purpose)
+    if (label == null) {
+        Text("—", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    } else {
+        oms.components.OmsBadge(label, oms.theme.paymentPurposeColor(purpose))
+    }
 }
 
 @Composable
