@@ -1681,9 +1681,22 @@ private fun ReportSearchFilter(
 @Composable
 internal fun ActiveFilterChip(label: String, value: String, onRemove: () -> Unit) {
     val text = "$label: $value"
+    val mobile = oms.layout.LocalMobileLayout.current
+    val displayText = remember(text, value, mobile) {
+        androidx.compose.ui.text.buildAnnotatedString {
+            append(text)
+            if (!mobile && value.isNotEmpty()) {
+                addStyle(
+                    androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                    text.length - value.length, text.length
+                )
+            }
+        }
+    }
     var truncated by remember(text) { mutableStateOf(false) }
     val removeLabel = "${LocalizationManager.t("remove_filter")} · $text"
     Surface(
+        modifier = if (mobile) Modifier else Modifier.widthIn(max = 380.dp),
         shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer
@@ -1696,17 +1709,19 @@ internal fun ActiveFilterChip(label: String, value: String, onRemove: () -> Unit
                 openOnPress = truncated
             ) {
                 Text(
-                    text, modifier = Modifier.padding(vertical = 6.dp),
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    displayText, modifier = Modifier.padding(vertical = if (mobile) 6.dp else 4.dp),
+                    style = if (mobile) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium,
+                    maxLines = if (mobile) 2 else 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     onTextLayout = { truncated = it.hasVisualOverflow }
                 )
             }
-            oms.components.WorkspaceIconButton(
-                onClick = onRemove,
-                modifier = Modifier.size(if (oms.layout.LocalMobileLayout.current) 40.dp else 32.dp)
-            ) {
-                Icon(Icons.Default.Close, removeLabel, Modifier.size(16.dp))
+            oms.components.OmsTooltipBox(enabled = !mobile, tooltip = { Text(removeLabel) }) {
+                oms.components.WorkspaceIconButton(
+                    onClick = onRemove,
+                    modifier = Modifier.size(if (mobile) 40.dp else 32.dp)
+                ) {
+                    Icon(Icons.Default.Close, removeLabel, Modifier.size(16.dp))
+                }
             }
         }
     }
