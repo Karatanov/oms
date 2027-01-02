@@ -224,6 +224,7 @@ fun FinancialScreen(
     var pageSize by rememberTablePageSize("financial")
     var currentPage by remember { mutableStateOf(0) }
     var referenceQuery by remember { mutableStateOf("") }
+    var selectedPaymentCode by rememberTableSetting("financial.monitoring.exactCode", "") { it }
     var monitoringCodeQuery by rememberTableSetting("financial.monitoring.search", "") { it }
     var filterResetRevision by remember { mutableStateOf(0) }
     val resetAllFilters: () -> Unit = {
@@ -235,6 +236,7 @@ fun FinancialScreen(
         regionFilter = null
         chartMonthFilter = null
         yearFilter = null
+        selectedPaymentCode = ""
         monitoringCodeQuery = ""
         currentPage = 0
         filterResetRevision++
@@ -721,8 +723,13 @@ fun FinancialScreen(
                 projects = paymentProjects,
                 context = paymentScope,
                 codeQuery = monitoringCodeQuery,
-                onCodeQueryChange = { monitoringCodeQuery = it },
+                exactCode = selectedPaymentCode.isNotBlank() && selectedPaymentCode == monitoringCodeQuery,
+                onCodeQueryChange = {
+                    selectedPaymentCode = ""
+                    monitoringCodeQuery = it
+                },
                 onFindPayments = { code ->
+                    selectedPaymentCode = code.trim()
                     monitoringCodeQuery = code.trim()
                     registerRequest++
                 },
@@ -1911,6 +1918,7 @@ private fun PaymentMonitoringCard(
     selectedMonth: String?,
     projects: List<PaymentProjectContext>,
     context: PaymentMonitoringScope,
+    exactCode: Boolean,
     codeQuery: String,
     onFindPayments: (String) -> Unit,
     onCodeQueryChange: (String) -> Unit,
@@ -1933,16 +1941,17 @@ private fun PaymentMonitoringCard(
     val scopedItems = remember(snapshot.items, projects, context.tranche, context.subproject, context.region) {
         scopePaymentItems(snapshot.items, projects, context)
     }
-    val filteredRows = remember(scopedItems, normalizedQuery) {
+    val filteredRows = remember(scopedItems, normalizedQuery, exactCode) {
         scopedItems.filter { row ->
-            normalizedQuery.isBlank() || row.code.lowercase().contains(normalizedQuery)
+            if (exactCode) row.code.trim().equals(normalizedQuery, ignoreCase = true)
+            else normalizedQuery.isBlank() || row.code.lowercase().contains(normalizedQuery)
         }
     }
     val rows = remember(filteredRows, sort, ascending) {
         filteredRows.sortedWith { left, right -> comparePaymentMonitoringRows(left, right, sort, ascending) }
     }
     val totals = remember(filteredRows) { paymentMonitoringTotals(filteredRows) }
-    LaunchedEffect(normalizedQuery, context) { page = 0 }
+    LaunchedEffect(normalizedQuery, exactCode, context) { page = 0 }
     var pageSize by rememberTablePageSize("financial.monitoring")
     val pageCount = if (rows.isEmpty()) 1 else (rows.size - 1) / pageSize + 1
     val safePage = page.coerceIn(0, pageCount - 1)
@@ -1958,7 +1967,7 @@ private fun PaymentMonitoringCard(
                         OmsApiClient.paymentMonitoringPdfExportUrl(
                             if (LocalizationManager.currentLanguage == oms.localization.Language.EN) "en" else "uk",
                             code = codeQuery.trim(), sort = sort.name, ascending = ascending,
-                            selectedCodes = scopedItems.map { it.code },
+                            selectedCodes = (if (exactCode) filteredRows else scopedItems).map { it.code },
                             month = context.month, year = context.year, purpose = context.purpose
                         )
                     )
@@ -1986,6 +1995,7 @@ private fun PaymentMonitoringCard(
                 var searchTop by remember { mutableStateOf(0f) }
                 PaymentMonitoringCodeSearch(
                     modifier = Modifier.onGloballyPositioned { searchTop = it.positionInRoot().y },
+                    exactCode = exactCode,
                     codeQuery = codeQuery,
                     onCodeQueryChange = { onCodeQueryChange(it.safeTextInput(100)) },
                     filteredCount = rows.size,
@@ -2051,7 +2061,7 @@ private fun PaymentMonitoringCard(
                     onRegisterPosition(registerTop)
                 },
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PaymentMonitoringTransactionTable(scopePaymentTransactions(snapshot.transactions, projects, context), selectedMonth, codeQuery,
+                    PaymentMonitoringTransactionTable(scopePaymentTransactions(snapshot.transactions, projects, context), selectedMonth, exactCode, codeQuery,
                         onReturnToSearch = { onScrollToSection(searchTop) },
                         onReturnToRegister = { onScrollToSection(registerTop) },
                         title = paymentMonitoringTitle(context.copy(month = selectedMonth ?: context.month), projects, codeQuery, includePeriod = true),
@@ -2087,6 +2097,7 @@ private fun paymentMonitoringTitle(
 @Composable
 private fun PaymentMonitoringCodeSearch(
     modifier: Modifier,
+    exactCode: Boolean,
     codeQuery: String,
     onCodeQueryChange: (String) -> Unit,
     filteredCount: Int,
@@ -2111,6 +2122,11 @@ private fun PaymentMonitoringCodeSearch(
                 label = LocalizationManager.t("subproject_code"),
                 modifier = Modifier.width(fieldWidth)
             )
+            if (exactCode) {
+                ActiveFilterChip(LocalizationManager.t("payment_exact_code"), codeQuery) {
+                    onCodeQueryChange(codeQuery)
+                }
+            }
             Text(
                 if (compact) "$shown / $total" else description,
                 modifier = Modifier.clearAndSetSemantics { contentDescription = description },
@@ -2186,6 +2202,7 @@ private fun comparePaymentTransactions(
 private fun PaymentMonitoringTransactionTable(
     transactions: List<ApiPaymentMonitoringTransaction>,
     selectedMonth: String?,
+    exactCode: Boolean,
     codeQuery: String,
     title: String,
     onReturnToSearch: () -> Unit,
@@ -2203,16 +2220,17 @@ private fun PaymentMonitoringTransactionTable(
     val scopedTransactions = remember(transactions, selectedMonth) {
         transactions.filter { row -> selectedMonth == null || row.paymentDate.startsWith(selectedMonth) }
     }
-    val filteredRows = remember(scopedTransactions, normalizedQuery) {
+    val filteredRows = remember(scopedTransactions, normalizedQuery, exactCode) {
         scopedTransactions.filter { row ->
-            normalizedQuery.isBlank() || row.code.lowercase().contains(normalizedQuery)
+            if (exactCode) row.code.trim().equals(normalizedQuery, ignoreCase = true)
+            else normalizedQuery.isBlank() || row.code.lowercase().contains(normalizedQuery)
         }
     }
     val rows = remember(filteredRows, sort, ascending) {
         filteredRows.sortedWith { left, right -> comparePaymentTransactions(left, right, sort, ascending) }
     }
     val totals = remember(filteredRows) { paymentTransactionTotals(filteredRows) }
-    LaunchedEffect(normalizedQuery, selectedMonth) { page = 0 }
+    LaunchedEffect(normalizedQuery, exactCode, selectedMonth) { page = 0 }
     if (transactions.isEmpty() && normalizedQuery.isBlank()) return
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
