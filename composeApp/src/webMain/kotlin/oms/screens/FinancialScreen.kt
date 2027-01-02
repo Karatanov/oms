@@ -1,6 +1,8 @@
 package oms.screens
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 
@@ -2021,7 +2023,7 @@ private fun PaymentMonitoringCard(
                                 pinnedStartHeader = { PaymentMonitoringHeaderCell("subproject_code", 130.dp, PaymentMonitoringSort.Code, sort, ascending, ::selectSort) },
                                 pinnedStartContent = {
                                     visibleRows.forEachIndexed { index, row ->
-                                        Row(Modifier.width(130.dp).tableRowHover(paymentHover[index]).padding(vertical = 4.dp)) { PaymentMonitoringCell(row.code, 130.dp) }
+                                        Row(Modifier.width(130.dp).tableRowHover(paymentHover[index]).padding(vertical = 4.dp)) { MonitoringCodeLink(row.code, onFindPayments) }
                                         HorizontalDivider()
                                     }
                                     Row(Modifier.width(130.dp).height(44.dp).background(MaterialTheme.colorScheme.surfaceContainerLow),
@@ -2031,10 +2033,10 @@ private fun PaymentMonitoringCard(
                                 header = { PaymentMonitoringHeader(sort, ascending, ::selectSort) }
                             ) {
                                 visibleRows.forEachIndexed { index, row ->
-                                    Box(Modifier.tableRowHover(paymentHover[index])) { PaymentMonitoringRow(row) }
+                                    Box(Modifier.tableRowHover(paymentHover[index])) { PaymentMonitoringRow(row, onFindPayments) }
                                     HorizontalDivider()
                                 }
-                                PaymentMonitoringRow(totals, heading = true)
+                                PaymentMonitoringRow(totals, onFindPayments, heading = true)
                                 HorizontalDivider()
                             }
                         }
@@ -2435,10 +2437,42 @@ private fun MobileMonitoringItem(
 }
 
 @Composable
-private fun PaymentMonitoringRow(row: oms.data.ApiPaymentMonitoringItem, heading: Boolean = false) {
+private fun MonitoringCodeLink(code: String, onFindPayments: (String) -> Unit) {
+    if (code.isBlank()) {
+        PaymentMonitoringCell(code, 130.dp)
+        return
+    }
+    val action = "${LocalizationManager.t("payment_register_title")} - $code"
+    oms.components.OmsTooltipBox(modifier = Modifier.width(130.dp), tooltip = { Text(action) }) {
+        Row(
+            Modifier.fillMaxWidth().pointerHoverIcon(PointerIcon.Hand)
+                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = action) {
+                    onFindPayments(code)
+                }.padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                code, Modifier.weight(1f, fill = false),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+                maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+            Icon(Icons.Default.KeyboardArrowDown, null, Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+@Composable
+private fun PaymentMonitoringRow(
+    row: oms.data.ApiPaymentMonitoringItem,
+    onFindPayments: (String) -> Unit,
+    heading: Boolean = false
+) {
     Row(Modifier.width(1_565.dp).then(if (heading) Modifier.height(44.dp).background(MaterialTheme.colorScheme.surfaceContainerLow)
         else Modifier.padding(vertical = 4.dp)), verticalAlignment = if (heading) Alignment.CenterVertically else Alignment.Top) {
-        if (heading) PaymentMonitoringTotalLabel(130.dp) else PaymentMonitoringCell(row.code, 130.dp)
+        if (heading) PaymentMonitoringTotalLabel(130.dp) else MonitoringCodeLink(row.code, onFindPayments)
         PaymentMonitoringCell(row.totalInvestmentUah.asUahTableValue(), 165.dp, heading, numeric = true)
         PaymentMonitoringCell(row.eibInvestmentUah.asUahTableValue(), 180.dp, heading, numeric = true)
         PaymentMonitoringCell(row.localCoFinancingUah.asUahTableValue(), 170.dp, heading, numeric = true)
