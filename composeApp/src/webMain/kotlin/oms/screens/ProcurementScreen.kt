@@ -318,15 +318,27 @@ fun ProcurementScreen(
         val textOrder = remember(sortLanguage) {
             oms.components.registryTextOrder(if (sortLanguage == Language.EN) "en" else "uk-UA")
         }
-        val visibleRecords = records.orEmpty().filter { record ->
+        val candidates = records.orEmpty().filter { record ->
             (trancheFilter == null || record.batchId == trancheFilter) &&
             (oblastFilter == null || record.oblastName == oblastFilter) &&
             (subprojectFilter == null || record.subProjectId == subprojectFilter) &&
-            (contractTypeFilter == null || record.procurementTypeCode() == contractTypeFilter) &&
-            (procurementMethodFilter == null || record.procurementMethod == procurementMethodFilter) &&
-            (statusFilter?.let { sameProcurementStatus(record.purchaseStatus, it) } ?: true) &&
             (signedContractMonthFilter == null || (record.contractDate ?: record.estimatedContractDate)?.take(7) == signedContractMonthFilter) &&
             record.matchesProcurementSearch(searchTerms)
+        }
+        val counts = ProcurementFilterCounts()
+        val visibleRecords = candidates.filter { record ->
+            val type = record.procurementTypeCode()
+            val method = record.procurementMethod
+            val matchesType = contractTypeFilter == null || type == contractTypeFilter
+            val matchesMethod = procurementMethodFilter == null || method == procurementMethodFilter
+            val matchesStatus = statusFilter?.let { sameProcurementStatus(record.purchaseStatus, it) } ?: true
+            // Each menu previews replacing its own selection while retaining the other filters.
+            if (matchesMethod && matchesStatus && type != null) counts.types.increment(type)
+            if (matchesType && matchesStatus && method != null) counts.methods.increment(method)
+            if (matchesType && matchesMethod && !record.purchaseStatus.isNullOrBlank()) {
+                counts.statuses.increment(LocalizationManager.procurementStatus(record.purchaseStatus.orEmpty()).lowercase())
+            }
+            matchesType && matchesMethod && matchesStatus
         }.sortedForRegistry(sortColumnIndex, sortAscending, textOrder)
         fun selectSort(columnIndex: Int) {
             currentPage = 0
@@ -409,7 +421,7 @@ fun ProcurementScreen(
                         oms.components.ContentState(LocalizationManager.t("no_search_results"))
                     } else {
                         ProcurementTable(
-                            pageRecords, records.orEmpty(), trancheFilter, { trancheFilter = it }, oblastFilter, { oblastFilter = it }, subprojectFilter, { subprojectFilter = it },
+                            pageRecords, records.orEmpty(), counts, trancheFilter, { trancheFilter = it }, oblastFilter, { oblastFilter = it }, subprojectFilter, { subprojectFilter = it },
                             contractTypeFilter, { contractTypeFilter = it }, procurementMethodFilter, { procurementMethodFilter = it }, statusFilter, { statusFilter = it },
                             contentScrollState, sortColumnIndex, sortAscending, ::selectSort
                         )
@@ -542,6 +554,7 @@ private fun ProcurementPagination(
 private fun ProcurementTable(
     records: List<ApiProcurementRecord>,
     allRecords: List<ApiProcurementRecord>,
+    counts: ProcurementFilterCounts,
     trancheFilter: Int?,
     onTrancheChange: (Int?) -> Unit,
     oblastFilter: String?,
@@ -588,7 +601,7 @@ private fun ProcurementTable(
                 }
             },
             header = {
-                ProcurementFilters(allRecords, trancheFilter, onTrancheChange, oblastFilter, onOblastChange, subprojectFilter, onSubprojectChange,
+                ProcurementFilters(allRecords, counts, trancheFilter, onTrancheChange, oblastFilter, onOblastChange, subprojectFilter, onSubprojectChange,
                     contractTypeFilter, onContractTypeChange, procurementMethodFilter, onProcurementMethodChange, statusFilter, onStatusChange)
                 ProcurementRow(procurementTableHeaderLabels(), isHeader = true,
                     sortColumnIndex = sortColumnIndex, sortAscending = sortAscending, onSort = onSort)
@@ -698,9 +711,23 @@ private fun ProcurementProjectPicker(
     )
 }
 
+private class ProcurementFilterCounts {
+    val types = mutableMapOf<String, Int>()
+    val methods = mutableMapOf<String, Int>()
+    val statuses = mutableMapOf<String, Int>()
+
+    fun label(text: String, count: Int?) =
+        "$text (${oms.components.formatGroupedNumber((count ?: 0).toLong())})"
+}
+
+private fun MutableMap<String, Int>.increment(key: String) {
+    this[key] = (this[key] ?: 0) + 1
+}
+
 @Composable
 private fun ProcurementFilters(
     records: List<ApiProcurementRecord>,
+    counts: ProcurementFilterCounts,
     trancheFilter: Int?,
     onTrancheChange: (Int?) -> Unit,
     oblastFilter: String?,
@@ -728,6 +755,7 @@ private fun ProcurementFilters(
                         else oms.urp3.StandaloneContractType.entries.map { it.code }, contractTypeFilter,
                         LocalizationManager.t("type"), onContractTypeChange,
                         itemLabel = ::procurementTypeLabel,
+                        menuLabel = { counts.label(procurementTypeLabel(it), counts.types[it]) },
                         clearLabel = LocalizationManager.t("all"), onClear = { onContractTypeChange(null) }
                     )
                     2 -> InlineOptionPicker(
@@ -740,11 +768,16 @@ private fun ProcurementFilters(
                         records.mapNotNull { it.procurementMethod?.takeIf(String::isNotBlank) }.distinct().sorted(),
                         procurementMethodFilter, LocalizationManager.t("proc_method"), onProcurementMethodChange,
                         LocalizationManager::procurementValue,
+                        menuLabel = { counts.label(LocalizationManager.procurementValue(it), counts.methods[it]) },
                         clearLabel = LocalizationManager.t("all"), onClear = { onProcurementMethodChange(null) }
                     )
                     6 -> InlineOptionPicker(
                         procurementStatuses, statusFilter, LocalizationManager.t("procurement_status"), onStatusChange,
                         LocalizationManager::procurementStatus,
+                        menuLabel = {
+                            val label = LocalizationManager.procurementStatus(it)
+                            counts.label(label, counts.statuses[label.lowercase()])
+                        },
                         clearLabel = LocalizationManager.t("all"), onClear = { onStatusChange(null) }
                     )
                 }
