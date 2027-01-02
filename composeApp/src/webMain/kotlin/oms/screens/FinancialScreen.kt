@@ -2247,10 +2247,17 @@ private fun PaymentMonitoringTransactionTable(
     LaunchedEffect(normalizedQuery, exactCode, selectedMonth) { page = 0 }
     if (transactions.isEmpty() && normalizedQuery.isBlank()) return
     BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val totalsMaxWidth = maxWidth * 0.5f
         val showTotals = rows.size > 8 && maxWidth >= 900.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            if (showTotals) {
+                oms.components.ExpandableTableText(
+                    title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 2
+                )
+            } else {
+                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            }
             if (showTotals) {
                 val amounts = listOfNotNull(
                     totals.amountUah?.toMoney(LocalizationManager.currencyLabel("UAH")),
@@ -2258,7 +2265,7 @@ private fun PaymentMonitoringTransactionTable(
                 )
                 if (amounts.isNotEmpty()) {
                     oms.components.OmsTooltipBox(
-                        modifier = Modifier.widthIn(max = maxWidth * 0.5f),
+                        modifier = Modifier.widthIn(max = totalsMaxWidth),
                         tooltip = { Text(LocalizationManager.t("table_totals_hint")) }
                     ) {
                         Surface(
@@ -2270,9 +2277,19 @@ private fun PaymentMonitoringTransactionTable(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(LocalizationManager.t("table_total"), style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(amounts.joinToString(" · "),
-                                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                                    color = MaterialTheme.colorScheme.primary)
+                                @OptIn(ExperimentalLayoutApi::class)
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    amounts.forEach { amount ->
+                                        Text(
+                                            amount.replace(' ', '\u00A0'),
+                                            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
