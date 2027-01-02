@@ -224,15 +224,21 @@ fun AdaptiveChartRow(first: @Composable () -> Unit, second: @Composable () -> Un
 @Composable
 internal fun pageSummary(currentPage: Int, pageCount: Int, pageSize: Int, total: Int): String {
     val count = formatGroupedNumber(total.toLong())
-    if (oms.layout.LocalMobileLayout.current) {
-        if (total == 0) return "0 / 0"
-        val offset = currentPage.toLong() * pageSize
-        val end = minOf(offset + pageSize, total.toLong())
-        return "${formatGroupedNumber(offset + 1)}–${formatGroupedNumber(end)} / $count"
+    val mobile = oms.layout.LocalMobileLayout.current
+    if (!mobile && (pageCount <= 1 || total == 0)) {
+        return LocalizationManager.t("pagination_total").replace("{total}", count)
     }
+    if (total == 0) return "0 / 0"
+    val page = currentPage.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+    val start = page.toLong() * pageSize + 1
+    val end = minOf(start + pageSize - 1, total.toLong())
+    val range = if (start == end) formatGroupedNumber(start)
+        else "${formatGroupedNumber(start)}–${formatGroupedNumber(end)}"
+    if (mobile) return "$range / $count"
     return LocalizationManager.t("page_of")
-        .replace("{page}", if (total == 0) "0" else formatGroupedNumber(currentPage.toLong() + 1))
-        .replace("{pages}", if (total == 0) "0" else formatGroupedNumber(pageCount.toLong()))
+        .replace("{range}", range)
+        .replace("{page}", formatGroupedNumber(page.toLong() + 1))
+        .replace("{pages}", formatGroupedNumber(pageCount.toLong()))
         .replace("{total}", count)
 }
 
