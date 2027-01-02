@@ -1948,8 +1948,9 @@ private fun PaymentMonitoringCard(
             else normalizedQuery.isBlank() || row.code.lowercase().contains(normalizedQuery)
         }
     }
-    val rows = remember(filteredRows, sort, ascending) {
-        filteredRows.sortedWith { left, right -> comparePaymentMonitoringRows(left, right, sort, ascending) }
+    val codeOrder = rememberPaymentCodeOrder(ascending)
+    val rows = remember(filteredRows, sort, ascending, codeOrder) {
+        filteredRows.sortedWith { left, right -> comparePaymentMonitoringRows(left, right, sort, ascending, codeOrder) }
     }
     val totals = remember(filteredRows) { paymentMonitoringTotals(filteredRows) }
     LaunchedEffect(normalizedQuery, exactCode, context) { page = 0 }
@@ -2176,13 +2177,26 @@ private fun compareOptionalText(left: String?, right: String?, ascending: Boolea
     else -> compareText(left, right, ascending)
 }
 
+@Composable
+private fun rememberPaymentCodeOrder(ascending: Boolean): Comparator<String> {
+    val language = LocalizationManager.currentLanguage
+    val order = remember(language) {
+        oms.components.registryTextOrder(if (language == oms.localization.Language.EN) "en" else "uk-UA")
+    }
+    return remember(order, ascending) {
+        val direction = if (ascending) order else order.reversed()
+        compareBy(nullsLast(direction)) { code: String -> code.trim().takeIf(String::isNotBlank) }
+    }
+}
+
 private fun comparePaymentMonitoringRows(
     left: ApiPaymentMonitoringItem,
     right: ApiPaymentMonitoringItem,
     sort: PaymentMonitoringSort,
-    ascending: Boolean
+    ascending: Boolean,
+    codeOrder: Comparator<String>
 ): Int = when (sort) {
-    PaymentMonitoringSort.Code -> compareText(left.code, right.code, ascending)
+    PaymentMonitoringSort.Code -> codeOrder.compare(left.code, right.code)
     PaymentMonitoringSort.Total -> compareOptionalNumber(left.totalInvestmentUah, right.totalInvestmentUah, ascending)
     PaymentMonitoringSort.Eib -> compareOptionalNumber(left.eibInvestmentUah, right.eibInvestmentUah, ascending)
     PaymentMonitoringSort.Local -> compareOptionalNumber(left.localCoFinancingUah, right.localCoFinancingUah, ascending)
@@ -2198,10 +2212,11 @@ private fun comparePaymentTransactions(
     left: ApiPaymentMonitoringTransaction,
     right: ApiPaymentMonitoringTransaction,
     sort: PaymentMonitoringTransactionSort,
-    ascending: Boolean
+    ascending: Boolean,
+    codeOrder: Comparator<String>
 ): Int = when (sort) {
     PaymentMonitoringTransactionSort.Date -> compareText(left.paymentDate, right.paymentDate, ascending)
-    PaymentMonitoringTransactionSort.Code -> compareText(left.code, right.code, ascending)
+    PaymentMonitoringTransactionSort.Code -> codeOrder.compare(left.code, right.code)
     PaymentMonitoringTransactionSort.Tranche -> compareOptionalInt(left.batchId, right.batchId, ascending)
     PaymentMonitoringTransactionSort.Uah -> compareOptionalNumber(left.amountUah, right.amountUah, ascending)
     PaymentMonitoringTransactionSort.Eur -> compareOptionalNumber(left.amountEur, right.amountEur, ascending)
@@ -2240,8 +2255,9 @@ private fun PaymentMonitoringTransactionTable(
             else normalizedQuery.isBlank() || row.code.lowercase().contains(normalizedQuery)
         }
     }
-    val rows = remember(filteredRows, sort, ascending) {
-        filteredRows.sortedWith { left, right -> comparePaymentTransactions(left, right, sort, ascending) }
+    val codeOrder = rememberPaymentCodeOrder(ascending)
+    val rows = remember(filteredRows, sort, ascending, codeOrder) {
+        filteredRows.sortedWith { left, right -> comparePaymentTransactions(left, right, sort, ascending, codeOrder) }
     }
     val totals = remember(filteredRows) { paymentTransactionTotals(filteredRows) }
     LaunchedEffect(normalizedQuery, exactCode, selectedMonth) { page = 0 }
