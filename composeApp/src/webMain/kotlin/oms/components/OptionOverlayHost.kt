@@ -109,8 +109,13 @@ fun OptionOverlayHost(content: @Composable () -> Unit) {
                 val below = (maxHeight - bottom - margin).coerceAtLeast(0.dp)
                 val above = (top - margin).coerceAtLeast(0.dp)
                 // Use single-line rows only to choose a side. Wrapped rows can use the remaining space.
-                val menuLimit = 320.dp
-                val desired = (rowHeight * menu.labels.size.coerceAtLeast(1) + 8.dp + if (menu.multiSelect) 44.dp else 0.dp).coerceAtMost(menuLimit)
+                val menuChrome = 8.dp + if (menu.multiSelect) 45.dp else 0.dp
+                val menuLimit = if (mobile) 320.dp else {
+                    // Budget whole single-line rows, leaving page context around the menu.
+                    val rows = ((maxHeight * 0.45f - menuChrome) / rowHeight).toInt().coerceIn(8, 14)
+                    rowHeight * rows + menuChrome
+                }
+                val desired = (rowHeight * menu.labels.size.coerceAtLeast(1) + menuChrome).coerceAtMost(menuLimit)
                 val openBelow = below >= desired || below >= above
                 val height = menuLimit.coerceAtMost(if (openBelow) below else above).coerceAtLeast(1.dp)
                 val y = (if (openBelow) bottom else top - height)
