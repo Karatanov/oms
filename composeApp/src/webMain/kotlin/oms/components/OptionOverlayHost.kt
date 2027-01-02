@@ -103,9 +103,10 @@ fun OptionOverlayHost(content: @Composable () -> Unit) {
                 var headerFocused by remember(menu.id) { mutableStateOf(false) }
                 var returnToTop by remember(menu.id, menu.labels) { mutableStateOf(false) }
                 var active by remember(menu.id, menu.labels, menu.selectedIndex) { mutableStateOf(menu.selectedIndex.coerceIn(0, (menu.labels.size - 1).coerceAtLeast(0))) }
+                var selectionJump by remember(menu.id) { mutableIntStateOf(0) }
                 val listState = rememberLazyListState()
                 LaunchedEffect(menu.id, menu.focusOnOpen) { if (menu.focusOnOpen) requester.requestFocus() }
-                LaunchedEffect(menu.id, menu.labels, active, height, width, returnToTop) {
+                LaunchedEffect(menu.id, menu.labels, active, height, width, returnToTop, selectionJump) {
                     if (returnToTop) {
                         try {
                             listState.animateScrollToItem(0)
@@ -177,19 +178,37 @@ fun OptionOverlayHost(content: @Composable () -> Unit) {
                             horizontalArrangement = Arrangement.End,
                             verticalAlignment = Alignment.CenterVertically) {
                             val total = menu.labels.size - if (menu.clearIndex != null && menu.clearIndex in menu.labels.indices) 1 else 0
-                            val selectedCount = menu.selectedIndexes.count { it != menu.clearIndex }
+                            val selectedRows = remember(menu.selectedIndexes, menu.clearIndex, menu.labels.size) {
+                                menu.selectedIndexes.filter { it != menu.clearIndex && it in menu.labels.indices }.sorted()
+                            }
+                            val selectedCount = selectedRows.size
                             val countLabel = LocalizationManager.t("picker_selection_count")
                                 .replace("{count}", selectedCount.toString())
                                 .replace("{total}", total.toString())
                             BoxWithConstraints(Modifier.weight(1f).padding(start = 8.dp)) {
                                 val compactCount = maxWidth < 160.dp * density.fontScale
-                                Text(
-                                    if (compactCount) "$selectedCount / $total" else countLabel,
-                                    modifier = Modifier.clearAndSetSemantics { contentDescription = countLabel },
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = if (selectedCount > 0) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                val countText = if (compactCount) "$selectedCount / $total" else countLabel
+                                val jumpLabel = LocalizationManager.t("picker_next_selected")
+                                OmsTooltipBox(enabled = selectedCount > 0, tooltip = { Text(jumpLabel) }) {
+                                    val action = if (selectedCount == 0) Modifier else Modifier
+                                        .pointerHoverIcon(PointerIcon.Hand)
+                                        .clickable(role = Role.Button, onClickLabel = jumpLabel) {
+                                            requester.requestFocus()
+                                            returnToTop = false
+                                            active = selectedRows.firstOrNull { it > active } ?: selectedRows.first()
+                                            selectionJump++
+                                        }
+                                    Box(action.height(40.dp).padding(horizontal = 4.dp),
+                                        contentAlignment = Alignment.CenterStart) {
+                                        Text(
+                                            if (selectedCount > 0) "$countText  ↓" else countText,
+                                            modifier = Modifier.clearAndSetSemantics { contentDescription = countLabel },
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = if (selectedCount > 0) MaterialTheme.colorScheme.primary
+                                                else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
                             }
                             val clear = menu.clearIndex
                             if (clear != null && selectedCount > 0 && listState.firstVisibleItemIndex > clear) {
