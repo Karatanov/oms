@@ -41,6 +41,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.input.key.Key
@@ -2027,13 +2028,24 @@ private fun PaymentMonitoringCard(
                             }
                         } else {
                             val paymentHover = rememberTableRowHover(visibleRows)
+                            val density = LocalDensity.current
+                            val rowHeights = remember(visibleRows, density) {
+                                List(visibleRows.size) { mutableStateOf(0) }
+                            }
                             oms.components.ScrollableTable(
                                 modifier = Modifier.fillMaxWidth(),
                                 pinnedStartWidth = 130.dp,
                                 pinnedStartHeader = { PaymentMonitoringHeaderCell("subproject_code", 130.dp, PaymentMonitoringSort.Code, sort, ascending, ::selectSort) },
                                 pinnedStartContent = {
                                     visibleRows.forEachIndexed { index, row ->
-                                        Row(Modifier.width(130.dp).tableRowHover(paymentHover[index]).padding(vertical = 4.dp)) { MonitoringCodeLink(row.code, onFindPayments) }
+                                        val heightPx = rowHeights[index].value
+                                        Row(
+                                            Modifier.width(130.dp)
+                                                .then(if (heightPx > 0) Modifier.height(with(density) { heightPx.toDp() }) else Modifier)
+                                                .tableRowHover(paymentHover[index])
+                                                .padding(vertical = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) { MonitoringCodeLink(row.code, onFindPayments) }
                                         HorizontalDivider()
                                     }
                                     Row(Modifier.width(130.dp).height(44.dp).background(MaterialTheme.colorScheme.surfaceContainerLow),
@@ -2043,7 +2055,9 @@ private fun PaymentMonitoringCard(
                                 header = { PaymentMonitoringHeader(sort, ascending, ::selectSort) }
                             ) {
                                 visibleRows.forEachIndexed { index, row ->
-                                    Box(Modifier.tableRowHover(paymentHover[index])) { PaymentMonitoringRow(row, onFindPayments) }
+                                    Box(Modifier.tableRowHover(paymentHover[index]).onSizeChanged {
+                                        rowHeights[index].value = it.height
+                                    }) { PaymentMonitoringRow(row, onFindPayments) }
                                     HorizontalDivider()
                                 }
                                 PaymentMonitoringRow(totals, onFindPayments, heading = true)
@@ -2497,7 +2511,7 @@ private fun PaymentMonitoringRow(
     heading: Boolean = false
 ) {
     Row(Modifier.width(1_565.dp).then(if (heading) Modifier.height(44.dp).background(MaterialTheme.colorScheme.surfaceContainerLow)
-        else Modifier.padding(vertical = 4.dp)), verticalAlignment = if (heading) Alignment.CenterVertically else Alignment.Top) {
+        else Modifier.padding(vertical = 4.dp)), verticalAlignment = Alignment.CenterVertically) {
         if (heading) PaymentMonitoringTotalLabel(130.dp) else MonitoringCodeLink(row.code, onFindPayments)
         PaymentMonitoringCell(row.totalInvestmentUah.asUahTableValue(), 165.dp, heading, numeric = true)
         PaymentMonitoringCell(row.eibInvestmentUah.asUahTableValue(), 180.dp, heading, numeric = true)
