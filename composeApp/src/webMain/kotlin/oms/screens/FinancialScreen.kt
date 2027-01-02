@@ -919,8 +919,10 @@ fun FinancialScreen(
                                 if (WorkspaceBrand.legacySources) Text(row.trancheNumber.financialTrancheCode(), Modifier.width(95.dp))
                                 ExpandableTableText(row.subprojectName, Modifier.width(200.dp))
                                 ExpandableTableText(row.subprojectPartName ?: "—", Modifier.width(200.dp))
-                                Text(row.act.recordDate.toOmsDate(), Modifier.width(105.dp))
-                                Text(displayCents(row.act)?.let { (it / 100.0).toMoney("").trim() } ?: "—", Modifier.width(ledgerAmountWidth).padding(horizontal = 8.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                                Text(row.act.recordDate.toOmsDate(), Modifier.width(105.dp),
+                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"))
+                                Text(displayCents(row.act)?.let { (it / 100.0).toMoney("").trim() } ?: "—", Modifier.width(ledgerAmountWidth).padding(horizontal = 8.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"))
                                 ExpandableTableText(row.act.description ?: row.act.milestone ?: "—", Modifier.width(250.dp).padding(end = 8.dp), maxLines = 2)
                                 if (canManageFinancials) {
                                     TableActionIconButton(LocalizationManager.t("edit_financial_record_tooltip"), Icons.Default.Edit) { errorMessage = null; editAct = row }
@@ -2288,8 +2290,8 @@ private fun PaymentMonitoringTransactionTable(
                         PaymentMonitoringCell(row.paymentDate, 110.dp)
                         PaymentMonitoringCell(row.code, 160.dp)
                         PaymentMonitoringCell(row.batchId?.let { if (it == 8) "A" else "B" } ?: "—", 90.dp)
-                        PaymentMonitoringCell(row.amountUah.asUahTableValue(), 130.dp)
-                        PaymentMonitoringCell(row.amountEur?.formatUiAmount() ?: "—", 110.dp)
+                        PaymentMonitoringCell(row.amountUah.asUahTableValue(), 130.dp, numeric = true)
+                        PaymentMonitoringCell(row.amountEur?.formatUiAmount() ?: "—", 110.dp, numeric = true)
                     }
                     HorizontalDivider()
                 }
@@ -2298,8 +2300,8 @@ private fun PaymentMonitoringTransactionTable(
                     PaymentMonitoringTotalLabel(110.dp)
                     PaymentMonitoringCell("—", 160.dp, heading = true)
                     PaymentMonitoringCell("—", 90.dp, heading = true)
-                    PaymentMonitoringCell(totals.amountUah.asUahTableValue(), 130.dp, heading = true)
-                    PaymentMonitoringCell(totals.amountEur.asUahTableValue(), 110.dp, heading = true)
+                    PaymentMonitoringCell(totals.amountUah.asUahTableValue(), 130.dp, heading = true, numeric = true)
+                    PaymentMonitoringCell(totals.amountEur.asUahTableValue(), 110.dp, heading = true, numeric = true)
                 }
                 HorizontalDivider()
             }
@@ -2437,14 +2439,14 @@ private fun PaymentMonitoringRow(row: oms.data.ApiPaymentMonitoringItem, heading
     Row(Modifier.width(1_565.dp).then(if (heading) Modifier.height(44.dp).background(MaterialTheme.colorScheme.surfaceContainerLow)
         else Modifier.padding(vertical = 4.dp)), verticalAlignment = if (heading) Alignment.CenterVertically else Alignment.Top) {
         if (heading) PaymentMonitoringTotalLabel(130.dp) else PaymentMonitoringCell(row.code, 130.dp)
-        PaymentMonitoringCell(row.totalInvestmentUah.asUahTableValue(), 165.dp, heading)
-        PaymentMonitoringCell(row.eibInvestmentUah.asUahTableValue(), 180.dp, heading)
-        PaymentMonitoringCell(row.localCoFinancingUah.asUahTableValue(), 170.dp, heading)
-        PaymentMonitoringCell(row.paidAndInProgressUah.asUahTableValue(), 190.dp, heading)
-        PaymentMonitoringCell(row.paidUah.asUahTableValue(), 150.dp, heading)
-        PaymentMonitoringCell(row.remainingUah.asUahTableValue(), 160.dp, heading)
-        PaymentMonitoringCell(row.plannedEibSharePct.asPercent(), 130.dp, heading)
-        PaymentMonitoringCell(row.factualEibSharePct.asPercent(), 130.dp, heading)
+        PaymentMonitoringCell(row.totalInvestmentUah.asUahTableValue(), 165.dp, heading, numeric = true)
+        PaymentMonitoringCell(row.eibInvestmentUah.asUahTableValue(), 180.dp, heading, numeric = true)
+        PaymentMonitoringCell(row.localCoFinancingUah.asUahTableValue(), 170.dp, heading, numeric = true)
+        PaymentMonitoringCell(row.paidAndInProgressUah.asUahTableValue(), 190.dp, heading, numeric = true)
+        PaymentMonitoringCell(row.paidUah.asUahTableValue(), 150.dp, heading, numeric = true)
+        PaymentMonitoringCell(row.remainingUah.asUahTableValue(), 160.dp, heading, numeric = true)
+        PaymentMonitoringCell(row.plannedEibSharePct.asPercent(), 130.dp, heading, numeric = true)
+        PaymentMonitoringCell(row.factualEibSharePct.asPercent(), 130.dp, heading, numeric = true)
         PaymentMonitoringCell(row.eibShareCompliance.asReadableComplianceStatus(), 160.dp, heading)
     }
 }
@@ -2481,11 +2483,18 @@ private fun PaymentMonitoringTotalLabel(width: androidx.compose.ui.unit.Dp) {
 }
 
 @Composable
-private fun PaymentMonitoringCell(value: String, width: androidx.compose.ui.unit.Dp, heading: Boolean = false) {
+private fun PaymentMonitoringCell(
+    value: String,
+    width: androidx.compose.ui.unit.Dp,
+    heading: Boolean = false,
+    numeric: Boolean = false
+) {
+    val style = if (heading) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodySmall
     Text(
         value,
         modifier = Modifier.width(width).padding(horizontal = 6.dp),
-        style = if (heading) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodySmall,
+        style = if (numeric) style.copy(fontFeatureSettings = "tnum") else style,
+        textAlign = if (numeric) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start,
         fontWeight = if (heading) FontWeight.SemiBold else FontWeight.Normal,
         maxLines = if (heading) 3 else 2
     )
