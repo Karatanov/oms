@@ -61,12 +61,30 @@ fun SortableTableHeader(
     val sortDescription = LocalizationManager.t(
         if (!selected) "not_sorted" else if (ascending) "sorted_ascending_state" else "sorted_descending_state"
     )
+    val sortAction = LocalizationManager.t(
+        when {
+            !selected -> "table_sort_column"
+            ascending -> "table_sort_descending"
+            else -> "table_sort_ascending"
+        }
+    )
     OmsTooltipBox(
         modifier = modifier,
         tooltip = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, style = MaterialTheme.typography.labelLarge)
-                Text(sortDescription, style = MaterialTheme.typography.bodySmall)
+                if (selected) Text(sortDescription, style = MaterialTheme.typography.bodySmall)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Icon(
+                        when {
+                            !selected -> Icons.Default.UnfoldMore
+                            ascending -> Icons.Default.ArrowDownward
+                            else -> Icons.Default.ArrowUpward
+                        },
+                        contentDescription = null, modifier = Modifier.size(14.dp)
+                    )
+                    Text(sortAction, style = MaterialTheme.typography.labelMedium)
+                }
             }
         }
     ) {
@@ -90,7 +108,10 @@ fun SortableTableHeader(
             .bringIntoViewRequester(visibilityRequester)
             .onFocusChanged { focused = it.isFocused }
             .then(if (focused) Modifier.border(2.dp, MaterialTheme.colorScheme.primary) else Modifier)
-            .semantics { stateDescription = sortDescription },
+            .semantics {
+                stateDescription = sortDescription
+                this.onClick(label = sortAction, action = null)
+            },
         shape = androidx.compose.ui.graphics.RectangleShape,
         contentPadding = PaddingValues(vertical = 4.dp),
         colors = ButtonDefaults.textButtonColors(contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
