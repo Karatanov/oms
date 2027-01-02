@@ -2293,35 +2293,43 @@ private fun PaymentMonitoringTransactionTable(
                 }
             }
         } else {
+            val tableWidth = maxWidth
+            val extra = tableWidth - 600.dp
+            val dateWidth = 110.dp + extra * 0.15f
+            val codeWidth = 160.dp + extra * 0.30f
+            val trancheWidth = 90.dp + extra * 0.10f
+            val uahWidth = 130.dp + extra * 0.23f
+            val eurWidth = tableWidth - dateWidth - codeWidth - trancheWidth - uahWidth
             oms.components.ScrollableTable(
                 modifier = Modifier.fillMaxWidth(),
                 header = {
-                    Row(Modifier.width(600.dp)) {
-                        PaymentSourceHeader(LocalizationManager.t("date"), 110.dp, PaymentMonitoringTransactionSort.Date, sort, ascending, ::selectSort)
-                        PaymentSourceHeader(LocalizationManager.t("subproject_code"), 160.dp, PaymentMonitoringTransactionSort.Code, sort, ascending, ::selectSort)
-                        PaymentSourceHeader(LocalizationManager.t("tranche"), 90.dp, PaymentMonitoringTransactionSort.Tranche, sort, ascending, ::selectSort)
-                        PaymentSourceHeader(LocalizationManager.currencyLabel("UAH"), 130.dp, PaymentMonitoringTransactionSort.Uah, sort, ascending, ::selectSort, true)
-                        PaymentSourceHeader("EUR", 110.dp, PaymentMonitoringTransactionSort.Eur, sort, ascending, ::selectSort, true)
+                    Row(Modifier.width(tableWidth)) {
+                        PaymentSourceHeader(LocalizationManager.t("date"), dateWidth, PaymentMonitoringTransactionSort.Date, sort, ascending, ::selectSort)
+                        PaymentSourceHeader(LocalizationManager.t("subproject_code"), codeWidth, PaymentMonitoringTransactionSort.Code, sort, ascending, ::selectSort)
+                        PaymentSourceHeader(LocalizationManager.t("tranche"), trancheWidth, PaymentMonitoringTransactionSort.Tranche, sort, ascending, ::selectSort)
+                        PaymentSourceHeader(LocalizationManager.currencyLabel("UAH"), uahWidth, PaymentMonitoringTransactionSort.Uah, sort, ascending, ::selectSort, true)
+                        PaymentSourceHeader("EUR", eurWidth, PaymentMonitoringTransactionSort.Eur, sort, ascending, ::selectSort, true)
                     }
                 }
             ) {
                 visibleRows.forEach { row ->
-                    Row(Modifier.width(600.dp).padding(vertical = 4.dp)) {
-                        PaymentMonitoringCell(row.paymentDate, 110.dp)
-                        PaymentMonitoringCell(row.code, 160.dp)
-                        PaymentMonitoringCell(row.batchId?.let { if (it == 8) "A" else "B" } ?: "—", 90.dp)
-                        PaymentMonitoringCell(row.amountUah.asUahTableValue(), 130.dp, numeric = true)
-                        PaymentMonitoringCell(row.amountEur?.formatUiAmount() ?: "—", 110.dp, numeric = true)
+                    Row(Modifier.width(tableWidth).tableRowHover().padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        PaymentMonitoringCell(row.paymentDate.toOmsDate(), dateWidth)
+                        PaymentMonitoringCell(row.code, codeWidth)
+                        PaymentMonitoringCell(row.batchId?.let { if (it == 8) "A" else "B" } ?: "—", trancheWidth)
+                        PaymentMonitoringCell(row.amountUah.asUahTableValue(), uahWidth, numeric = true)
+                        PaymentMonitoringCell(row.amountEur?.formatUiAmount() ?: "—", eurWidth, numeric = true)
                     }
                     HorizontalDivider()
                 }
-                Row(Modifier.width(600.dp).height(44.dp).background(MaterialTheme.colorScheme.surfaceContainerLow),
+                Row(Modifier.width(tableWidth).height(44.dp).background(MaterialTheme.colorScheme.surfaceContainerLow),
                     verticalAlignment = Alignment.CenterVertically) {
-                    PaymentMonitoringTotalLabel(110.dp)
-                    PaymentMonitoringCell("—", 160.dp, heading = true)
-                    PaymentMonitoringCell("—", 90.dp, heading = true)
-                    PaymentMonitoringCell(totals.amountUah.asUahTableValue(), 130.dp, heading = true, numeric = true)
-                    PaymentMonitoringCell(totals.amountEur.asUahTableValue(), 110.dp, heading = true, numeric = true)
+                    PaymentMonitoringTotalLabel(dateWidth)
+                    PaymentMonitoringCell("—", codeWidth, heading = true)
+                    PaymentMonitoringCell("—", trancheWidth, heading = true)
+                    PaymentMonitoringCell(totals.amountUah.asUahTableValue(), uahWidth, heading = true, numeric = true)
+                    PaymentMonitoringCell(totals.amountEur.asUahTableValue(), eurWidth, heading = true, numeric = true)
                 }
                 HorizontalDivider()
             }
