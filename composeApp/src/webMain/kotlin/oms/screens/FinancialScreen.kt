@@ -377,9 +377,10 @@ fun FinancialScreen(
             )
         }
     }
-    val subprojectFilterOptions = remember(subprojectsByCode) {
+    val projectOrder = rememberFinancialTextOrder(ascending = true)
+    val subprojectFilterOptions = remember(subprojectsByCode, projectOrder) {
         subprojectsByCode.values.filter { it.siteNumber.isNotBlank() }
-            .map { it.id to it.siteNumber }.sortedBy { (_, code) -> code }
+            .map { it.id to it.siteNumber }.sortedWith(compareBy(projectOrder) { it.second })
     }
     val regionFilterOptions = acts.map { it.region }.filter(String::isNotBlank).distinct().sortedBy(::regionSortKey)
     val yearFilterOptions = acts.map { (it.act.paymentDate ?: it.act.recordDate).take(4).toIntOrNull() }
@@ -560,31 +561,40 @@ fun FinancialScreen(
                 options = subprojectFilterOptions.map { it.first }, selected = subprojectFilter,
                 label = LocalizationManager.t("subproject"), onSelect = { subprojectFilter = it },
                 placeholder = LocalizationManager.t("all_financial_subprojects"),
+                restoreSelectionOnDismiss = true,
                 itemLabel = { id -> subprojectsByUuid[id]?.let { "${it.siteNumber} — ${it.localizedName()}" }.orEmpty() },
                 modifier = Modifier.weight(1f).semantics { testTag = "financial-subproject-filter" }, enabled = !loading
             )
         }
-        val activeFilterLabels = buildList {
-            selectedRegionLabel?.let { add("${LocalizationManager.t("region")}: $it") }
-            trancheFilter?.let { add("${LocalizationManager.t("tranche")}: ${it.financialTrancheCode()}") }
-            subprojectFilter?.let {
-                add("${LocalizationManager.t("subproject_code")}: ${selectedSubprojectCode ?: "…"}")
+        val activeFilters = buildList<Triple<String, String, () -> Unit>> {
+            fun filter(key: String, value: String, remove: () -> Unit) {
+                add(Triple(LocalizationManager.t(key), value, remove))
             }
-            yearFilter?.let { add("${LocalizationManager.t("date")}: $it") }
-            selectedMonthLabel?.let { add("${LocalizationManager.t("date")}: $it") }
-            paymentPurposeFilter?.let { add("${LocalizationManager.t("payment_purpose")}: ${LocalizationManager.t("payment_purpose_$it")}") }
+            selectedRegionLabel?.let { filter("region", it) { regionFilter = null } }
+            trancheFilter?.let { filter("tranche", it.financialTrancheCode()) { trancheFilter = null } }
+            subprojectFilter?.let {
+                filter("subproject_code", selectedSubprojectCode ?: "…") { subprojectFilter = null }
+            }
+            yearFilter?.let { filter("date", it.toString()) { yearFilter = null } }
+            selectedMonthLabel?.let { filter("date", it) { chartMonthFilter = null } }
+            paymentPurposeFilter?.let {
+                filter("payment_purpose", LocalizationManager.t("payment_purpose_$it")) { paymentPurposeFilter = null }
+            }
             if (useLedger) recordTypeFilter?.let {
-                add("${LocalizationManager.t("type")}: ${LocalizationManager.t("record_type_$it")}")
+                filter("type", LocalizationManager.t("record_type_$it")) { recordTypeFilter = null }
             }
             if (!useLedger && monitoringCodeQuery.isNotBlank()) {
-                add("${LocalizationManager.t("subproject_code")}: ${monitoringCodeQuery.trim()}")
+                filter("subproject_code", monitoringCodeQuery.trim()) {
+                    selectedPaymentCode = ""
+                    monitoringCodeQuery = ""
+                }
             }
         }
-        if (activeFilterLabels.isNotEmpty()) {
+        if (activeFilters.isNotEmpty()) {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                activeFilterLabels.forEach { label ->
-                    oms.components.OmsBadge(label, MaterialTheme.colorScheme.primary)
+                activeFilters.forEach { (label, value, remove) ->
+                    ActiveFilterChip(label, value, remove)
                 }
             }
         }
