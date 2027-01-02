@@ -314,6 +314,10 @@ fun ProcurementScreen(
         )
         Spacer(Modifier.height(4.dp))
         val searchTerms = remember(search) { search.optionSearchTerms() }
+        val sortLanguage = LocalizationManager.currentLanguage
+        val textOrder = remember(sortLanguage) {
+            oms.components.registryTextOrder(if (sortLanguage == Language.EN) "en" else "uk-UA")
+        }
         val visibleRecords = records.orEmpty().filter { record ->
             (trancheFilter == null || record.batchId == trancheFilter) &&
             (oblastFilter == null || record.oblastName == oblastFilter) &&
@@ -323,9 +327,9 @@ fun ProcurementScreen(
             (statusFilter?.let { sameProcurementStatus(record.purchaseStatus, it) } ?: true) &&
             (signedContractMonthFilter == null || (record.contractDate ?: record.estimatedContractDate)?.take(7) == signedContractMonthFilter) &&
             record.matchesProcurementSearch(searchTerms)
-        }.sortedWith(compareBy<ApiProcurementRecord> { it.sortKey(sortColumnIndex) }
-            .let { comparator -> if (sortAscending) comparator else comparator.reversed() })
+        }.sortedForRegistry(sortColumnIndex, sortAscending, textOrder)
         fun selectSort(columnIndex: Int) {
+            currentPage = 0
             if (sortColumnIndex == columnIndex) sortAscending = !sortAscending
             else {
                 sortColumnIndex = columnIndex
@@ -923,22 +927,43 @@ private fun procurementMethodColor(method: String) = when {
     else -> oms.theme.OmsColors.Neutral
 }
 
-private fun ApiProcurementRecord.sortKey(columnIndex: Int): String = when (columnIndex) {
-    2 -> batchId.toString().padStart(12, '0')
-    7 -> tenderAttemptCount?.toString()?.padStart(12, '0').orEmpty()
-    16 -> (if (WorkspaceBrand.legacySources) contractAmountUah else estimatedTotalEur).sortKey()
-    17 -> (if (WorkspaceBrand.legacySources) contractAmountUahWithoutVat else contractAmountEur).sortKey()
-    18 -> dreamCoFinancingPct.sortKey()
-    19 -> estimatedEibUah.sortKey()
-    20 -> realLocalCoFinancingPct.sortKey()
-    21 -> realEibFinancingUah.sortKey()
-    22 -> bankGuarantee.sortKey()
-    else -> displayValues().getOrElse(columnIndex) { "" }.lowercase()
+private fun List<ApiProcurementRecord>.sortedForRegistry(
+    column: Int,
+    ascending: Boolean,
+    textOrder: Comparator<String>
+): List<ApiProcurementRecord> {
+    // Compute localized keys once per record, keeping missing values last in both directions.
+    fun <T : Any> ordered(order: Comparator<T>, key: (ApiProcurementRecord) -> T?): List<ApiProcurementRecord> {
+        val direction = if (ascending) order else order.reversed()
+        val keyed = map { it to key(it) }
+        return keyed.sortedWith(compareBy(nullsLast(direction)) { it.second }).map { it.first }
+    }
+    return when (column) {
+        2 -> ordered(naturalOrder<Int>()) { it.batchId }
+        7 -> ordered(naturalOrder<Int>()) { it.tenderAttemptCount?.toInt() }
+        in 16..22 -> ordered(naturalOrder<Double>()) { row ->
+            when (column) {
+                16 -> if (WorkspaceBrand.legacySources) row.contractAmountUah else row.estimatedTotalEur
+                17 -> if (WorkspaceBrand.legacySources) row.contractAmountUahWithoutVat else row.contractAmountEur
+                18 -> row.dreamCoFinancingPct
+                19 -> row.estimatedEibUah
+                20 -> row.realLocalCoFinancingPct
+                21 -> row.realEibFinancingUah
+                else -> row.bankGuarantee
+            }?.takeIf { it.isFinite() }
+        }
+        else -> ordered(textOrder) { row ->
+            val value = when (column) {
+                0 -> row.procurementCodeLabel()
+                11 -> row.contractDate
+                12 -> row.contractEndDate
+                13 -> row.actualisedContractEndDate
+                else -> row.displayValues().getOrNull(column)
+            }
+            value?.trim()?.takeIf(String::isNotBlank)
+        }
+    }
 }
-
-private fun Double?.sortKey(): String = this?.let { value ->
-    value.toString().padStart(28, '0')
-} ?: ""
 
 private fun procurementHeaderLabels(): List<String> = if (LocalizationManager.currentLanguage == Language.EN) listOf(
     "Subproject code", "Batch", "Subproject name", "Promotor name", "FB name", "Procurement method", "Procurement status",
